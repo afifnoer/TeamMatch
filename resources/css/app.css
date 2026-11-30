@@ -25,8 +25,20 @@
 }
 
 @layer base {
+    [x-cloak] {
+        display: none !important;
+    }
+
+    html {
+        scroll-behavior: smooth;
+    }
+
     body {
         background-color: var(--color-surface-canvas);
         color: var(--color-ink-primary);
+    }
+
+    section[id] {
+        scroll-margin-top: 4.5rem;
     }
 }

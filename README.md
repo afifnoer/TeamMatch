@@ -1,58 +1,108 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
-
 <p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+  <img src="public/images/logo-teammatch.svg" width="240" alt="TeamMatch Logo">
 </p>
 
-## About Laravel
+<p align="center">
+  <strong>Platform Pencarian &amp; Rekomendasi Tim Kompetisi Mahasiswa</strong><br>
+  <em>Kolaborasi Lebih Mudah, Prestasi Lebih Tinggi</em>
+</p>
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Ringkasan Proyek
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+**TeamMatch** adalah aplikasi web full-stack berbasis **Laravel 13**, **Blade**, **Tailwind CSS v4**, **Alpine.js**, dan **PostgreSQL** yang membantu mahasiswa menemukan rekan tim kompetisi (GEMASTIK, PKM, LIDM, Hackathon, dll.) secara terukur berdasarkan keahlian, bidang minat, jadwal diskusi, pengalaman, dan program studi—lengkap dengan sistem rekrutmen berbasis posisi, pengajuan **Dosen Pembimbing**, serta ruang **Chat Tim real-time**.
 
-## Learning Laravel
+## Fitur Utama
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Landing Page Publik Bebas PII (`SR-03`)** — Katalog lomba aktif (`OPEN`), pencarian cepat client-side, pratinjau skor kecocokan, dan alur *Smart Redirect* (`BR-27`).
+- **Profil Mahasiswa & Guard Kelengkapan `>= 70%`** — Pengelolaan data diri, foto profil aman di private disk (`SR-08`), keahlian beserta tingkat kemahiran, minat, dan jadwal waktu luang anti-overlap.
+- **Katalog Kompetisi Anti-Duplikat (`pg_trgm`)** — Saran otomatis live saat mengetik nama lomba, pemblokiran duplikat persis pada lomba `OPEN`, batas unggah harian mahasiswa, dan penutupan otomatis lewat scheduler.
+- **Manajemen Tim & Rekrutmen Dua Jalur** — Kebutuhan posisi spesifik (Frontend, Backend, UI/UX, Riset), kuota tim aman dari *race condition* (`lockForUpdate()`), *Join Request*, *Invitation*, *Auto-Cancel*, dan *Auto-Full*.
+- **Mesin Rekomendasi Dua Arah (5 Parameter)** — Perhitungan skor deterministik berbobot (`40%` Skill, `25%` Minat, `20%` Jadwal, `10%` Pengalaman, `5%` Prodi) dengan penjelasan alasan (`✓`) yang transparan.
+- **Portal Dosen Pembimbing & Ruang Chat Tim** — Pengajuan bimbingan multi-tim (`BR-19`), auto-join ruang percakapan real-time (Laravel Reverb), serta **Panel Admin & Audit Log immutable** (`NFR-06`).
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Teknologi Utama
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+| Lapisan | Teknologi |
+| :--- | :--- |
+| **Backend** | PHP `^8.3`, Laravel `^13.0` |
+| **Frontend** | Laravel Blade, Tailwind CSS `v4`, Alpine.js `^3.17`, Vite `v7` |
+| **Database** | PostgreSQL `16+` (dengan ekstensi `pg_trgm`, `GIN`, Partial Unique Indexes, `JSONB`) |
+| **Cache, Queue & Real-Time** | Driver `database` (dev lokal) / Redis `7+` & Laravel Reverb (produksi) |
+| **Pengujian & Kualitas Kode** | PHPUnit `^12.5`, Laravel Pint `^1.27` |
 
-## Agentic Development
+## Dokumentasi Proyek
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Seluruh spesifikasi produk, arsitektur, kontrak rute, sistem desain, dan pelacakan implementasi tersedia pada dokumen berikut:
+
+- [PRD_TeamMatch.md](docs/PRD_TeamMatch.md) — Product Requirements Document (`v2.2`)
+- [SRS_TeamMatch.md](docs/SRS_TeamMatch.md) — Software Requirements Specification & rumus rekomendasi (`v1.1`)
+- [ARCHITECTURE_TeamMatch.md](docs/ARCHITECTURE_TeamMatch.md) — Arsitektur sistem, ERD 24 tabel & topologi deployment (`v1.1`)
+- [ROUTES_CONTRACT_TeamMatch.md](docs/ROUTES_CONTRACT_TeamMatch.md) — Kontrak Web Routes, Form Validation & 3 Route JSON Internal (`v1.0`)
+- [DESIGN_TeamMatch.md](docs/DESIGN_TeamMatch.md) — UI/UX & Design System Brand TeamMatch (`v1.0`)
+- [IMPLEMENTATION_PLAN_TeamMatch.md](docs/IMPLEMENTATION_PLAN_TeamMatch.md) — Rencana Implementasi Bertahap Fase 0–11 (`v1.1`)
+- [IMPLEMENTATION_AUDIT.md](IMPLEMENTATION_AUDIT.md) — Audit Teknis & 12 Keputusan Arsitektur Terkonfirmasi (`DEC-01`–`DEC-12`)
+- [TASK.md](TASK.md) — Breakdown 60 Task Implementasi & Status Progres
+
+## Panduan Setup Lokal
+
+### Prasyarat
+- PHP `>= 8.3` dengan ekstensi `pdo_pgsql`, `pgsql`, `fileinfo`, `mbstring`, `openssl`, `intl`
+- Composer `>= 2.7`
+- Node.js `>= 20` & NPM
+- PostgreSQL `>= 16` dengan ekstensi `pg_trgm`
+
+### Langkah Instalasi
 
 ```bash
-composer require laravel/boost --dev
+# 1. Install dependensi PHP & JavaScript
+composer install
+npm install
 
-php artisan boost:install
+# 2. Salin konfigurasi environment & buat APP_KEY
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Perbarui kredensial PostgreSQL pada `.env` (`DB_DATABASE=teammatch`, `DB_USERNAME`, `DB_PASSWORD`), lalu buat database pengembangan dan pengujian di PostgreSQL:
 
-## Contributing
+```sql
+CREATE DATABASE teammatch;
+CREATE DATABASE teammatch_test;
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Selanjutnya bangun aset frontend dan jalankan server lokal:
 
-## Code of Conduct
+```bash
+# 3. Build aset produksi (atau npm run dev saat pengembangan)
+npm run build
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+# 4. Jalankan server lokal
+php artisan serve
+```
 
-## Security Vulnerabilities
+> **Catatan Fase 0:** Landing Page publik (`GET /`) sudah dapat dijalankan langsung tanpa migrasi database karena menggunakan struktur data dummy yang identik dengan skema PostgreSQL. Migrasi 24 tabel dan seeder akan dijalankan mulai **Fase 1**.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Pengujian & Standar Kode
 
-## License
+```bash
+# Jalankan suite PHPUnit (menggunakan database PostgreSQL teammatch_test)
+php artisan test
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+# Periksa gaya penulisan kode PHP (Laravel Pint)
+vendor/bin/pint --test
+
+# Build aset frontend Vite
+npm run build
+```
+
+## Konvensi Timezone & Keamanan
+
+- **Penyimpanan Waktu:** Seluruh timestamp disimpan dalam **UTC** (`APP_TIMEZONE=UTC`) dan ditampilkan ke pengguna dalam **WIB (`Asia/Jakarta`)** melalui `App\Support\DateTimeHelper`.
+- **Privasi (`SR-03`):** Halaman publik tidak mengekspos `nim`, `email`, atau kontak pribadi mahasiswa.
+- **Kualitas & Audit:** Seluruh fitur dikembangkan bertahap mengikuti `TASK-001` sampai `TASK-060` dengan pengujian otomatis per fase.
+
+## Lisensi
+
+Proyek ini dirilis di bawah lisensi [MIT](https://opensource.org/licenses/MIT).
