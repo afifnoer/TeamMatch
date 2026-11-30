@@ -1,7 +1,7 @@
 @extends('layouts.guest')
 
-@section('title', 'TeamMatch — Temukan Rekan Tim Lomba yang Benar-Benar Cocok')
-@section('description', 'Platform pencarian dan rekomendasi tim kompetisi mahasiswa berbasis keahlian, minat, dan jadwal ketersediaan—lengkap dengan pengajuan dosen pembimbing dan ruang chat tim.')
+@section('title', 'TeamMatch — Temukan Rekan Tim Terbaik untuk Kompetisi & Proyekmu')
+@section('description', 'TeamMatch membantu mahasiswa menemukan anggota tim yang tepat untuk kompetisi dan proyek dengan mudah, cepat, dan cerdas.')
 
 @section('content')
     @php
@@ -17,332 +17,119 @@
 
         $features = [
             [
-                'title' => 'Rekomendasi Dua Arah Transparan',
-                'description' => 'Skor kecocokan otomatis berbasis 5 parameter (keahlian, minat, jadwal, pengalaman, prodi) lengkap dengan alasan pencocokan yang jelas.',
-                'icon' => 'sparkles',
+                'title' => 'Rekomendasi dua arah yang transparan',
+                'description' => 'Skor kecocokan 5 parameter (keahlian, minat, jadwal, pengalaman, prodi) tampil lengkap bersama alasan pencocokan.',
             ],
             [
-                'title' => 'Rekrutmen Berbasis Posisi',
-                'description' => 'Buka atau lamar posisi spesifik seperti Frontend, Backend, UI/UX, maupun Riset dengan pelacakan sisa kuota secara otomatis.',
-                'icon' => 'users',
+                'title' => 'Rekrutmen berbasis posisi spesifik',
+                'description' => 'Buka atau lamar peran seperti Frontend, Backend, UI/UX, atau Riset dengan pelacakan sisa kuota otomatis.',
             ],
             [
-                'title' => 'Pengajuan Dosen Pembimbing',
-                'description' => 'Jelajahi direktori dosen berdasarkan bidang keahlian dan status ketersediaan, lalu ajukan bimbingan langsung dari ruang manajemen tim.',
-                'icon' => 'academic',
+                'title' => 'Direktori & pengajuan dosen pembimbing',
+                'description' => 'Pilih dosen sesuai bidang riset dan status ketersediaan langsung dari halaman manajemen tim.',
             ],
             [
-                'title' => 'Chat Tim & Privasi Terjaga',
-                'description' => 'Ruang diskusi real-time khusus anggota tim dan dosen pembimbing tanpa menampilkan NIM, email, atau kontak pribadi di halaman publik.',
-                'icon' => 'shield',
+                'title' => 'Ruang chat tim dengan privasi terjaga',
+                'description' => 'Diskusi real-time khusus anggota dan dosen pembimbing tanpa menampilkan NIM maupun email di halaman publik.',
             ],
         ];
 
         $steps = [
             [
                 'number' => '01',
-                'title' => 'Daftar & Lengkapi Profil',
-                'description' => 'Isi keahlian, bidang minat, pengalaman, serta jadwal waktu luang hingga kelengkapan profil minimal 70%.',
+                'title' => 'Lengkapi profil mahasiswa',
+                'description' => 'Tambahkan keahlian, bidang minat, pengalaman, dan jadwal luang hingga kelengkapan mencapai minimal 70%.',
             ],
             [
                 'number' => '02',
-                'title' => 'Pilih Lomba atau Buat Tim',
-                'description' => 'Telusuri katalog lomba aktif terverifikasi, lalu bergabung ke tim yang tersedia atau bentuk tim baru untuk lombamu.',
+                'title' => 'Pilih kompetisi atau buat tim',
+                'description' => 'Telusuri lomba aktif terverifikasi, lalu bergabung ke tim yang tersedia atau bentuk tim baru.',
             ],
             [
                 'number' => '03',
-                'title' => 'Rekomendasi & Rekrutmen',
-                'description' => 'Tinjau skor kecocokan dua arah, kirim lamaran ke posisi target, atau undang kandidat mahasiswa terbaik ke timmu.',
+                'title' => 'Cocokkan & rekrut anggota',
+                'description' => 'Gunakan skor rekomendasi otomatis untuk melamar posisi terbuka atau mengundang kandidat terbaik.',
             ],
             [
                 'number' => '04',
-                'title' => 'Ajukan Dosen & Kolaborasi',
-                'description' => 'Setelah anggota minimal terpenuhi, ajukan dosen pembimbing dan koordinasikan persiapan lomba di ruang chat tim.',
+                'title' => 'Ajukan pembimbing & kolaborasi',
+                'description' => 'Ajukan dosen pembimbing setelah anggota minimal terpenuhi dan mulai koordinasi di ruang chat tim.',
             ],
         ];
     @endphp
 
-    <!-- 1. Hero Section (#beranda) -->
-    <section
-        id="beranda"
-        class="relative overflow-hidden bg-gradient-to-b from-brand-mint/40 via-white to-white pt-10 pb-14 sm:pt-14 sm:pb-20"
-    >
-        <!-- Subtle Organic Background Accents -->
-        <div class="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-brand-light/30 blur-3xl" aria-hidden="true"></div>
-        <div class="pointer-events-none absolute top-40 -left-24 h-72 w-72 rounded-full bg-brand-mint/50 blur-3xl" aria-hidden="true"></div>
+    <!-- 1. Hero Section (#beranda) — Clean Editorial Composition Matching Brand Showcase Board -->
+    <section id="beranda" class="relative overflow-hidden border-b border-border-subtle/70 bg-white pt-24 sm:pt-28 lg:pt-24">
+        <!-- Organic Brand Wave Background Flowing Behind Right Column & Header Top-Right -->
+        <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            <img
+                src="{{ asset('images/hero-waves-bg.png') }}"
+                alt=""
+                style="mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.35) 28%, black 56%); -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.35) 28%, black 56%);"
+                class="absolute right-0 bottom-0 h-full w-full object-cover object-right-bottom opacity-80 lg:w-[74%] lg:opacity-95"
+            />
+        </div>
 
         <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-                <!-- Left Column: Copy & Primary CTAs -->
-                <div class="lg:col-span-7">
-                    <div class="inline-flex items-center gap-2 rounded-full border border-brand-light bg-brand-mint px-3.5 py-1.5 text-xs font-semibold text-brand-dark shadow-2xs">
-                        <span class="relative flex h-2 w-2" aria-hidden="true">
-                            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-primary opacity-75"></span>
-                            <span class="relative inline-flex h-2 w-2 rounded-full bg-brand-primary"></span>
-                        </span>
-                        <span class="tabular-nums">{{ $stats['open_competitions_count'] }} lomba sedang buka pendaftaran</span>
-                    </div>
-
-                    <h1 class="mt-5 text-4xl font-extrabold tracking-tight text-ink-primary leading-[1.12] sm:text-5xl">
-                        Temukan Rekan Tim Lomba yang
-                        <span class="text-brand-primary">Benar-Benar Cocok.</span>
+            <div class="grid min-h-[520px] items-end gap-10 lg:min-h-[580px] lg:grid-cols-12 lg:gap-8">
+                <!-- Left Column: Authoritative Typography & Dual Pill CTAs (No Cluttered Eyebrow Pill) -->
+                <div class="pb-4 lg:col-span-6 lg:self-center lg:py-16">
+                    <h1 class="text-4xl font-extrabold tracking-[-0.03em] text-ink-primary leading-[1.09] sm:text-5xl lg:text-[3.5rem]">
+                        Temukan Rekan Tim<br>
+                        Terbaik untuk<br>
+                        <span class="text-brand-primary">Kompetisi &amp; Proyekmu</span>
                     </h1>
 
-                    <p class="mt-4 max-w-xl text-base leading-relaxed text-ink-secondary sm:text-lg">
-                        Cocokkan keahlian, minat, dan jadwal diskusi mahasiswa dalam satu platform—lengkap dengan pengajuan dosen pembimbing dan ruang chat tim.
+                    <p class="mt-6 max-w-[29rem] text-base leading-[1.65] text-ink-secondary sm:text-[17px]">
+                        TeamMatch membantu mahasiswa menemukan anggota tim yang tepat dengan mudah, cepat, dan cerdas.
                     </p>
 
-                    <div class="mt-8 flex flex-wrap items-center gap-3.5">
+                    <div class="mt-9 flex flex-wrap items-center gap-3.5">
                         @auth
-                            <x-button
-                                :href="Route::has('dashboard') ? route('dashboard') : route('landing')"
-                                variant="primary"
-                                size="lg"
-                                :pill="true"
+                            <a
+                                href="{{ Route::has('dashboard') ? route('dashboard') : route('landing') }}"
+                                class="inline-flex items-center justify-center gap-2.5 rounded-full border border-brand-primary bg-brand-primary px-7 py-3.5 text-[15px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(22,163,74,0.65)] transition hover:bg-brand-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
                             >
                                 <span>Buka Dashboard</span>
                                 <span aria-hidden="true">&rarr;</span>
-                            </x-button>
+                            </a>
                         @else
-                            <x-button :href="route('register')" variant="primary" size="lg" :pill="true">
+                            <a
+                                href="{{ route('register') }}"
+                                class="inline-flex items-center justify-center gap-2.5 rounded-full border border-brand-primary bg-brand-primary px-7 py-3.5 text-[15px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(22,163,74,0.65)] transition hover:bg-brand-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+                            >
                                 <span>Mulai Sekarang</span>
                                 <span aria-hidden="true">&rarr;</span>
-                            </x-button>
+                            </a>
                         @endauth
 
-                        <x-button href="#lomba" variant="outline" size="lg" :pill="true">
-                            <span>Lihat Lomba</span>
-                        </x-button>
-                    </div>
-
-                    <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-ink-secondary">
-                        <span class="inline-flex items-center gap-1.5">
-                            <svg class="h-4 w-4 text-brand-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+                        <a
+                            href="#fitur"
+                            class="inline-flex items-center justify-center gap-2.5 rounded-full border border-brand-dark/30 bg-white/95 px-6 py-3.5 text-[15px] font-semibold text-brand-dark transition hover:border-brand-primary hover:bg-brand-mint/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+                        >
+                            <svg class="h-3.5 w-3.5 text-brand-dark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                                <path d="M4 2.868c0-.78.855-1.26 1.52-.852l8.532 5.132a1 1 0 0 1 0 1.704L5.52 13.984C4.855 14.392 4 13.912 4 13.132V2.868Z" />
                             </svg>
-                            Skor transparan 5 parameter
-                        </span>
-                        <span class="inline-flex items-center gap-1.5">
-                            <svg class="h-4 w-4 text-brand-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
-                            </svg>
-                            Privasi NIM &amp; email terjaga
-                        </span>
-                        <span class="inline-flex items-center gap-1.5">
-                            <svg class="h-4 w-4 text-brand-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
-                            </svg>
-                            Gratis untuk seluruh civitas kampus
-                        </span>
+                            <span>Pelajari Lebih Lanjut</span>
+                        </a>
                     </div>
                 </div>
 
-                <!-- Right Column: Product Match-Score Preview Card -->
-                <div class="lg:col-span-5">
-                    <div class="relative rounded-3xl border border-brand-light/70 bg-gradient-to-br from-brand-mint/90 via-brand-mint/45 to-emerald-50 p-4 shadow-sm sm:p-5">
-                        <!-- Decorative Soft Wave -->
-                        <svg class="pointer-events-none absolute right-0 bottom-0 h-28 w-44 text-brand-light/45" viewBox="0 0 200 120" fill="none" aria-hidden="true">
-                            <path d="M20 120C55 72 115 70 200 22V120H20Z" fill="currentColor" />
-                        </svg>
-
-                        <div class="relative rounded-2xl border border-border-subtle/90 bg-white p-5 shadow-md">
-                            <div class="flex items-start justify-between gap-3">
-                                <div>
-                                    <p class="text-[11px] font-bold tracking-wider text-brand-secondary uppercase">
-                                        Pratinjau Rekomendasi
-                                    </p>
-                                    <h2 class="mt-1 text-lg font-extrabold text-ink-primary">
-                                        {{ $matchPreview['team_name'] }}
-                                    </h2>
-                                    <p class="mt-0.5 text-xs text-ink-secondary">
-                                        {{ $matchPreview['competition_name'] }} &middot; {{ $matchPreview['members_summary'] }}
-                                    </p>
-                                </div>
-
-                                <span class="inline-flex shrink-0 items-center gap-1 rounded-full border border-brand-light bg-brand-mint px-3 py-1 text-xs font-extrabold text-brand-dark tabular-nums">
-                                    {{ $matchPreview['match_percentage'] }}% Match
-                                </span>
-                            </div>
-
-                            <!-- Open Position Tags -->
-                            <div class="mt-4 flex flex-wrap gap-1.5">
-                                @foreach ($matchPreview['roles'] as $role)
-                                    <span class="rounded-lg bg-brand-mint/75 px-2.5 py-1 text-xs font-semibold text-brand-dark">
-                                        Dicari: {{ $role }}
-                                    </span>
-                                @endforeach
-                            </div>
-
-                            <!-- Transparent Parameter Bars -->
-                            <div class="mt-4 space-y-2.5 rounded-xl bg-surface-canvas p-3.5 border border-border-subtle/70">
-                                @foreach ($matchPreview['breakdown'] as $metric)
-                                    <div>
-                                        <div class="mb-1 flex items-center justify-between text-xs">
-                                            <span class="font-medium text-ink-secondary">{{ $metric['label'] }}</span>
-                                            <span class="font-bold text-ink-primary tabular-nums">{{ $metric['score'] }}%</span>
-                                        </div>
-                                        <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                                            <div
-                                                class="h-full rounded-full bg-gradient-to-r from-brand-primary to-brand-secondary"
-                                                style="width: {{ $metric['score'] }}%"
-                                            ></div>
-                                        </div>
-                                    </div>
-                                @endforeach
-                            </div>
-
-                            <!-- Match Reasons -->
-                            <ul class="mt-4 space-y-2 text-xs text-ink-secondary">
-                                @foreach ($matchPreview['reasons'] as $reason)
-                                    <li class="flex items-start gap-2">
-                                        <span class="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-mint text-[10px] font-bold text-brand-primary" aria-hidden="true">
-                                            &#10003;
-                                        </span>
-                                        <span class="leading-snug text-ink-primary">{{ $reason }}</span>
-                                    </li>
-                                @endforeach
-                            </ul>
-
-                            <div class="mt-4 flex items-center justify-between border-t border-border-subtle/80 pt-3.5 text-xs">
-                                <span class="inline-flex items-center gap-1.5 font-medium text-brand-dark">
-                                    <span class="h-2 w-2 rounded-full bg-brand-primary" aria-hidden="true"></span>
-                                    Perekrutan Terbuka
-                                </span>
-                                <a
-                                    href="#lomba"
-                                    class="font-semibold text-brand-primary transition hover:text-brand-secondary focus-visible:underline focus-visible:outline-none"
-                                >
-                                    Jelajahi Lomba &rarr;
-                                </a>
-                            </div>
-                        </div>
-                    </div>
+                <!-- Right Column: Transparent Brand Collaboration Artwork Flush to Bottom Edge -->
+                <div class="relative flex items-end justify-center lg:col-span-6 lg:justify-end">
+                    <img
+                        src="{{ asset('images/hero-teamwork.png') }}"
+                        alt="Ilustrasi kolaborasi tim mahasiswa TeamMatch menggunakan laptop bersama ikon kompetisi, tim, dan puzzle"
+                        width="803"
+                        height="585"
+                        class="relative z-10 block w-full max-w-lg object-contain sm:max-w-xl lg:max-w-[615px]"
+                    />
                 </div>
             </div>
-
-            <!-- Compact Stats Bar -->
-            <div class="mt-12 rounded-2xl border border-border-subtle bg-white/95 px-5 py-4 shadow-xs sm:mt-14 sm:px-8">
-                <dl class="grid grid-cols-2 gap-4 text-center sm:grid-cols-4 sm:divide-x sm:divide-border-subtle">
-                    <div class="px-2">
-                        <dt class="text-xs font-medium text-ink-secondary">Lomba Aktif</dt>
-                        <dd class="mt-1 text-xl font-extrabold text-brand-dark tabular-nums sm:text-2xl">
-                            {{ $stats['open_competitions_count'] }}
-                        </dd>
-                    </div>
-                    <div class="px-2">
-                        <dt class="text-xs font-medium text-ink-secondary">Tim Terbentuk</dt>
-                        <dd class="mt-1 text-xl font-extrabold text-ink-primary tabular-nums sm:text-2xl">
-                            {{ $stats['teams_count'] }}+
-                        </dd>
-                    </div>
-                    <div class="px-2">
-                        <dt class="text-xs font-medium text-ink-secondary">Mahasiswa Terdaftar</dt>
-                        <dd class="mt-1 text-xl font-extrabold text-ink-primary tabular-nums sm:text-2xl">
-                            {{ $stats['students_count'] }}+
-                        </dd>
-                    </div>
-                    <div class="px-2">
-                        <dt class="text-xs font-medium text-ink-secondary">Dosen Pembimbing</dt>
-                        <dd class="mt-1 text-xl font-extrabold text-ink-primary tabular-nums sm:text-2xl">
-                            {{ $stats['lecturers_count'] }}
-                        </dd>
-                    </div>
-                </dl>
-            </div>
         </div>
     </section>
 
-    <!-- 2. Core Features Section (#fitur) -->
-    <section id="fitur" class="bg-white py-16 sm:py-20">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto max-w-2xl text-center">
-                <p class="text-xs font-bold tracking-wider text-brand-primary uppercase">Fitur Utama</p>
-                <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-ink-primary sm:text-3xl">
-                    Dirancang Khusus untuk Kolaborasi Kompetisi Kampus
-                </h2>
-                <p class="mt-3 text-sm leading-relaxed text-ink-secondary sm:text-base">
-                    Tidak perlu lagi mencari anggota tim lewat grup chat yang penuh—seluruh alur pembentukan tim hingga bimbingan dosen terstruktur rapi.
-                </p>
-            </div>
-
-            <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                @foreach ($features as $feature)
-                    <article class="flex flex-col rounded-2xl border border-border-subtle bg-surface-card p-6 shadow-xs transition duration-150 hover:border-brand-primary/40 hover:shadow-sm">
-                        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-mint text-brand-primary">
-                            @if ($feature['icon'] === 'sparkles')
-                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z" />
-                                </svg>
-                            @elseif ($feature['icon'] === 'users')
-                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
-                                </svg>
-                            @elseif ($feature['icon'] === 'academic')
-                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.438 60.438 0 0 0-.491 6.347A48.62 48.62 0 0 1 12 20.904a48.62 48.62 0 0 1 8.232-4.41 60.46 60.46 0 0 0-.491-6.347m-15.482 0a50.636 50.636 0 0 0-2.658-.813A59.906 59.906 0 0 1 12 3.493a59.903 59.903 0 0 1 10.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0 1 12 13.489a50.702 50.702 0 0 1 7.74-3.342M6.75 15a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm0 0v-3.675A55.378 55.378 0 0 1 12 8.443m-7.007 11.55A5.981 5.981 0 0 0 6.75 15.75v-1.5" />
-                                </svg>
-                            @else
-                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
-                                </svg>
-                            @endif
-                        </div>
-
-                        <h3 class="mt-4 text-base font-bold text-ink-primary">
-                            {{ $feature['title'] }}
-                        </h3>
-                        <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
-                            {{ $feature['description'] }}
-                        </p>
-                    </article>
-                @endforeach
-            </div>
-        </div>
-    </section>
-
-    <!-- 3. How It Works Section (#cara-kerja) -->
-    <section id="cara-kerja" class="border-y border-border-subtle/80 bg-surface-canvas py-16 sm:py-20">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="mx-auto max-w-2xl text-center">
-                <p class="text-xs font-bold tracking-wider text-brand-primary uppercase">Cara Kerja</p>
-                <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-ink-primary sm:text-3xl">
-                    Empat Langkah Menuju Tim Kompetisi Ideal
-                </h2>
-                <p class="mt-3 text-sm leading-relaxed text-ink-secondary sm:text-base">
-                    Alur kerja sederhana dan terukur sejak mendaftar hingga tim siap berlaga bersama dosen pembimbing.
-                </p>
-            </div>
-
-            <div class="relative mt-12">
-                <!-- Desktop Connecting Line -->
-                <div class="pointer-events-none absolute top-7 right-16 left-16 hidden h-px bg-brand-light lg:block" aria-hidden="true"></div>
-
-                <ol class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                    @foreach ($steps as $step)
-                        <li class="relative flex flex-col rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
-                            <div class="flex items-center gap-3">
-                                <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-primary text-sm font-extrabold text-white shadow-xs tabular-nums">
-                                    {{ $step['number'] }}
-                                </span>
-                                <span class="text-xs font-semibold text-brand-dark uppercase tracking-wide">
-                                    Langkah {{ (int) $step['number'] }}
-                                </span>
-                            </div>
-
-                            <h3 class="mt-4 text-base font-bold text-ink-primary">
-                                {{ $step['title'] }}
-                            </h3>
-                            <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
-                                {{ $step['description'] }}
-                            </p>
-                        </li>
-                    @endforeach
-                </ol>
-            </div>
-        </div>
-    </section>
-
-    <!-- 4. Active Competitions Section (#lomba) -->
+    <!-- 2. Active Competitions Section (#lomba) -->
     <section
         id="lomba"
         x-data="{
@@ -365,22 +152,21 @@
                 this.selectedType = 'all';
             }
         }"
-        class="bg-white py-16 sm:py-20"
+        class="bg-white py-20 sm:py-24"
     >
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                <div class="max-w-2xl">
-                    <p class="text-xs font-bold tracking-wider text-brand-primary uppercase">Katalog Lomba Aktif</p>
-                    <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-ink-primary sm:text-3xl">
-                        Kompetisi yang Sedang Buka Pendaftaran
+                <div class="max-w-xl">
+                    <h2 class="text-2xl font-extrabold tracking-[-0.02em] text-ink-primary sm:text-3xl">
+                        Kompetisi Terbuka
                     </h2>
                     <p class="mt-2.5 text-sm leading-relaxed text-ink-secondary sm:text-base">
-                        Temukan kompetisi aktif, periksa batas akhir pendaftaran (WIB), dan lihat jumlah tim yang masih membuka rekrutmen.
+                        Pilih kompetisi yang masih membuka pendaftaran dan lihat tim yang sedang mencari anggota.
                     </p>
                 </div>
 
-                <!-- Quick Search Input -->
-                <div class="w-full lg:max-w-sm">
+                <!-- Minimal Search Input -->
+                <div class="w-full lg:max-w-xs">
                     <label for="landing-competition-search" class="sr-only">Cari lomba aktif</label>
                     <div class="relative">
                         <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-ink-secondary">
@@ -393,7 +179,7 @@
                             type="search"
                             x-model="query"
                             placeholder="Cari nama lomba atau penyelenggara..."
-                            class="w-full rounded-xl border border-border-subtle bg-surface-canvas py-2.5 pr-10 pl-10 text-sm text-ink-primary placeholder:text-ink-secondary transition focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-primary/25"
+                            class="w-full rounded-full border border-border-subtle bg-surface-canvas py-2.5 pr-9 pl-10 text-sm text-ink-primary placeholder:text-ink-secondary/80 transition focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-primary/20"
                         />
                         <button
                             type="button"
@@ -401,7 +187,7 @@
                             x-cloak
                             @click="query = ''"
                             aria-label="Hapus kata kunci pencarian"
-                            class="absolute inset-y-0 right-2.5 flex items-center rounded-lg px-1.5 text-ink-secondary transition hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                            class="absolute inset-y-0 right-2.5 flex items-center rounded-full p-1 text-ink-secondary transition hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                         >
                             <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                                 <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
@@ -411,18 +197,18 @@
                 </div>
             </div>
 
-            <!-- Filter Pills & Live Counter -->
-            <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
-                <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter jenis kompetisi">
+            <!-- Clean Segmented Filter Bar & Live Count -->
+            <div class="mt-8 flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle pb-4">
+                <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter jenis kompetisi">
                     <button
                         type="button"
                         @click="selectedType = 'all'"
                         :class="selectedType === 'all'
-                            ? 'bg-brand-primary text-white border-brand-primary shadow-2xs'
-                            : 'bg-white text-ink-secondary border-border-subtle hover:border-brand-primary/50 hover:text-brand-dark'"
-                        class="cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+                            ? 'bg-ink-primary text-white'
+                            : 'text-ink-secondary hover:bg-surface-canvas hover:text-ink-primary'"
+                        class="cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
                     >
-                        Semua Lomba
+                        Semua
                     </button>
 
                     @foreach ($competitionTypes as $type)
@@ -430,23 +216,23 @@
                             type="button"
                             @click="selectedType = @js($type)"
                             :class="selectedType === @js($type)
-                                ? 'bg-brand-primary text-white border-brand-primary shadow-2xs'
-                                : 'bg-white text-ink-secondary border-border-subtle hover:border-brand-primary/50 hover:text-brand-dark'"
-                            class="cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+                                ? 'bg-ink-primary text-white'
+                                : 'text-ink-secondary hover:bg-surface-canvas hover:text-ink-primary'"
+                            class="cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
                         >
                             {{ $type }}
                         </button>
                     @endforeach
                 </div>
 
-                <p class="text-xs font-medium text-ink-secondary tabular-nums">
-                    Menampilkan <span class="font-bold text-ink-primary" x-text="visibleCount">{{ $competitions->count() }}</span>
-                    dari {{ $competitions->count() }} lomba aktif
+                <p class="text-xs text-ink-secondary tabular-nums">
+                    <span class="font-semibold text-ink-primary" x-text="visibleCount">{{ $competitions->count() }}</span>
+                    dari {{ $competitions->count() }} kompetisi aktif
                 </p>
             </div>
 
             <!-- Competition Cards Grid -->
-            <div class="mt-7 grid gap-5 md:grid-cols-2 lg:grid-cols-3" x-show="visibleCount > 0">
+            <div class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3" x-show="visibleCount > 0">
                 @foreach ($competitions as $competition)
                     <div x-show="isVisible({{ $competition['id'] }})" class="flex">
                         <x-competition-card :competition="$competition" class="w-full" />
@@ -458,7 +244,7 @@
             <div x-show="visibleCount === 0" x-cloak class="mt-8">
                 <x-empty-state
                     title="Lomba tidak ditemukan"
-                    description="Tidak ada lomba aktif yang cocok dengan kata kunci atau kategori yang kamu pilih. Coba kata kunci lain atau tampilkan semua lomba."
+                    description="Tidak ada kompetisi aktif yang cocok dengan pencarianmu. Coba kata kunci lain atau tampilkan semua kompetisi."
                 >
                     <x-button variant="outline" size="sm" :pill="true" @click="resetFilters()">
                         Reset Pencarian
@@ -466,64 +252,254 @@
                 </x-empty-state>
             </div>
 
-            <!-- Smart Redirect Context Note -->
-            <div class="mt-8 flex flex-col items-start justify-between gap-3 rounded-2xl border border-brand-light/70 bg-brand-mint/45 px-5 py-4 text-xs text-brand-dark sm:flex-row sm:items-center">
-                <p class="leading-relaxed">
-                    <span class="font-bold">Info Akses Detail Lomba:</span>
-                    Untuk menjaga privasi mahasiswa, daftar tim di setiap lomba hanya terbuka bagi akun terdaftar. Setelah masuk, kamu otomatis diarahkan kembali ke halaman lomba pilihanmu.
-                </p>
-                <a
-                    href="{{ route('login') }}"
-                    class="shrink-0 font-bold text-brand-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
-                >
-                    Masuk Sekarang &rarr;
+            <!-- Quiet Footnote -->
+            <p class="mt-7 text-xs text-ink-secondary">
+                Daftar tim di tiap kompetisi hanya tampil setelah login guna menjaga privasi mahasiswa.
+                <a href="{{ route('login') }}" class="font-semibold text-brand-dark underline decoration-brand-primary/40 underline-offset-4 transition hover:text-brand-primary">
+                    Masuk untuk melihat tim
                 </a>
+            </p>
+        </div>
+    </section>
+
+    <!-- 3. Asymmetric Product Feature Showcase (#fitur) — No Generic 4-Box Icon Grid -->
+    <section id="fitur" class="border-y border-border-subtle/80 bg-surface-canvas py-20 sm:py-24">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
+                <!-- Left Column: Editorial Feature List -->
+                <div class="lg:col-span-5">
+                    <h2 class="text-2xl font-extrabold tracking-[-0.02em] text-ink-primary sm:text-3xl">
+                        Dibangun untuk membentuk tim yang saling melengkapi
+                    </h2>
+                    <p class="mt-3 text-sm leading-relaxed text-ink-secondary sm:text-base">
+                        Setiap tahap pembentukan tim dirancang jelas—tanpa menebak kecocokan atau mencari rekan lewat grup chat yang berantakan.
+                    </p>
+
+                    <div class="mt-9 divide-y divide-border-subtle border-y border-border-subtle">
+                        @foreach ($features as $idx => $feature)
+                            <div class="group py-4 first:pt-4 last:pb-4">
+                                <div class="flex items-start gap-3.5">
+                                    <span class="mt-1 text-xs font-bold text-brand-primary tabular-nums">
+                                        0{{ $idx + 1 }}
+                                    </span>
+                                    <div>
+                                        <h3 class="text-[15px] font-bold text-ink-primary">
+                                            {{ $feature['title'] }}
+                                        </h3>
+                                        <p class="mt-1 text-sm leading-relaxed text-ink-secondary">
+                                            {{ $feature['description'] }}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                <!-- Right Column: Authentic Product UI Preview Frame -->
+                <div class="lg:col-span-7">
+                    <div class="rounded-3xl border border-border-subtle bg-white p-4 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.12)] sm:p-6">
+                        <!-- Subtle App Header Bar -->
+                        <div class="flex items-center justify-between border-b border-border-subtle pb-4">
+                            <div class="flex items-center gap-2.5">
+                                <span class="h-2.5 w-2.5 rounded-full bg-brand-primary" aria-hidden="true"></span>
+                                <span class="text-xs font-bold tracking-tight text-ink-primary">
+                                    Rekomendasi Tim Untukmu
+                                </span>
+                            </div>
+                            <span class="text-xs font-medium text-ink-secondary">
+                                5 Parameter · Real-Time
+                            </span>
+                        </div>
+
+                        <!-- Main Match Card Inside Product Frame -->
+                        <div class="mt-5 rounded-2xl border border-border-subtle/90 bg-surface-canvas/70 p-5">
+                            <div class="flex items-start justify-between gap-4">
+                                <div>
+                                    <h3 class="text-lg font-extrabold tracking-tight text-ink-primary">
+                                        {{ $matchPreview['team_name'] }}
+                                    </h3>
+                                    <p class="mt-0.5 text-xs text-ink-secondary">
+                                        {{ $matchPreview['competition_name'] }} &middot; {{ $matchPreview['members_summary'] }}
+                                    </p>
+                                </div>
+
+                                <span class="inline-flex shrink-0 items-center rounded-full bg-brand-mint px-3 py-1 text-xs font-extrabold text-brand-dark tabular-nums">
+                                    {{ $matchPreview['match_percentage'] }}% Match
+                                </span>
+                            </div>
+
+                            <!-- Roles Sought -->
+                            <div class="mt-4 flex flex-wrap gap-2">
+                                @foreach ($matchPreview['roles'] as $role)
+                                    <span class="rounded-md border border-border-subtle bg-white px-2.5 py-1 text-xs font-semibold text-ink-primary">
+                                        {{ $role }}
+                                    </span>
+                                @endforeach
+                            </div>
+
+                            <!-- Crisp Parameter Score Bars -->
+                            <div class="mt-5 grid gap-3 sm:grid-cols-3">
+                                @foreach ($matchPreview['breakdown'] as $metric)
+                                    <div class="rounded-xl border border-border-subtle/80 bg-white p-3">
+                                        <div class="flex items-center justify-between text-xs">
+                                            <span class="text-ink-secondary">{{ $metric['label'] }}</span>
+                                            <span class="font-bold text-ink-primary tabular-nums">{{ $metric['score'] }}%</span>
+                                        </div>
+                                        <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                                            <div
+                                                class="h-full rounded-full bg-brand-primary"
+                                                style="width: {{ $metric['score'] }}%"
+                                            ></div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+
+                            <!-- Match Reasons -->
+                            <ul class="mt-4 space-y-2 border-t border-border-subtle/80 pt-4 text-xs text-ink-primary">
+                                @foreach ($matchPreview['reasons'] as $reason)
+                                    <li class="flex items-start gap-2">
+                                        <svg class="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                            <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+                                        </svg>
+                                        <span>{{ $reason }}</span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+
+                        <!-- Supporting Product Signals: Advisor & Team Chat -->
+                        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                            <div class="rounded-xl border border-border-subtle/90 bg-white p-3.5">
+                                <p class="text-[11px] font-semibold text-ink-secondary">Dosen Pembimbing</p>
+                                <p class="mt-1 text-sm font-bold text-ink-primary">Dr. Hendra Wijaya, M.Kom.</p>
+                                <p class="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-brand-dark">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-brand-primary" aria-hidden="true"></span>
+                                    Bersedia membimbing · AI &amp; RPL
+                                </p>
+                            </div>
+
+                            <div class="rounded-xl border border-border-subtle/90 bg-white p-3.5">
+                                <p class="text-[11px] font-semibold text-ink-secondary">Ruang Chat Tim</p>
+                                <p class="mt-1 text-sm font-bold text-ink-primary">Diskusi Real-Time Terintegrasi</p>
+                                <p class="mt-1 text-xs text-ink-secondary">
+                                    Anggota &amp; dosen otomatis terhubung saat bergabung
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
 
-    <!-- 5. Closing CTA Banner -->
-    <section class="bg-white pt-4 pb-16 sm:pb-20">
+    <!-- 4. Open Typographic Workflow & Quiet Platform Numbers (#tentang) -->
+    <section id="tentang" class="bg-white py-20 sm:py-24">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="relative overflow-hidden rounded-3xl border border-brand-light bg-gradient-to-br from-brand-mint via-brand-mint/70 to-emerald-50 px-6 py-12 text-center shadow-xs sm:px-12 sm:py-14">
-                <!-- Decorative Layered Brand Waves -->
-                <svg class="pointer-events-none absolute right-0 bottom-0 h-44 w-72 text-brand-primary/15" viewBox="0 0 320 180" fill="none" aria-hidden="true">
-                    <path d="M0 180C75 110 175 115 320 25V180H0Z" fill="currentColor" />
-                    <path d="M90 180C155 130 230 132 320 75V180H90Z" fill="#059669" fill-opacity="0.18" />
-                </svg>
-
-                <div class="relative mx-auto max-w-2xl">
-                    <p class="text-xs font-bold tracking-wider text-brand-dark uppercase">
-                        Kolaborasi Lebih Mudah, Prestasi Lebih Tinggi
-                    </p>
-                    <h2 class="mt-2.5 text-2xl font-extrabold tracking-tight text-ink-primary sm:text-3xl">
-                        Siap Menemukan Tim Terbaik untuk Kompetisi Berikutnya?
+            <div class="grid gap-6 lg:grid-cols-12 lg:items-end">
+                <div class="lg:col-span-6">
+                    <h2 class="text-2xl font-extrabold tracking-[-0.02em] text-ink-primary sm:text-3xl">
+                        Cara Kerja TeamMatch
                     </h2>
-                    <p class="mt-3 text-sm leading-relaxed text-ink-secondary sm:text-base">
-                        Daftarkan akun mahasiswamu, lengkapi keahlian serta jadwal diskusi, dan biarkan TeamMatch merekomendasikan rekan tim yang paling selaras.
+                </div>
+                <div class="lg:col-span-6">
+                    <p class="text-sm leading-relaxed text-ink-secondary sm:text-base">
+                        Alur sederhana sejak mendaftar, menemukan rekan yang cocok, hingga siap mengikuti kompetisi bersama dosen pembimbing.
                     </p>
+                </div>
+            </div>
 
-                    <div class="mt-7 flex flex-wrap items-center justify-center gap-3.5">
-                        @auth
-                            <x-button
-                                :href="Route::has('dashboard') ? route('dashboard') : route('landing')"
-                                variant="primary"
-                                size="lg"
-                                :pill="true"
-                            >
-                                <span>Buka Dashboard</span>
-                                <span aria-hidden="true">&rarr;</span>
-                            </x-button>
-                        @else
-                            <x-button :href="route('register')" variant="primary" size="lg" :pill="true">
-                                <span>Daftar Gratis</span>
-                                <span aria-hidden="true">&rarr;</span>
-                            </x-button>
-                            <x-button :href="route('login')" variant="secondary" size="lg" :pill="true">
-                                <span>Masuk ke Akun</span>
-                            </x-button>
-                        @endauth
-                    </div>
+            <!-- Open Editorial 4-Step Row (No Heavy Boxed Cards) -->
+            <ol class="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-10">
+                @foreach ($steps as $step)
+                    <li class="border-t-2 border-border-subtle pt-5 transition-colors hover:border-brand-primary">
+                        <span class="text-xs font-extrabold tracking-widest text-brand-primary tabular-nums">
+                            {{ $step['number'] }}
+                        </span>
+                        <h3 class="mt-3 text-base font-bold text-ink-primary">
+                            {{ $step['title'] }}
+                        </h3>
+                        <p class="mt-2 text-sm leading-relaxed text-ink-secondary">
+                            {{ $step['description'] }}
+                        </p>
+                    </li>
+                @endforeach
+            </ol>
+
+            <!-- Quiet Editorial Metrics Row -->
+            <dl class="mt-16 grid grid-cols-2 gap-8 border-t border-border-subtle pt-10 sm:grid-cols-4">
+                <div>
+                    <dt class="text-xs font-medium text-ink-secondary">Kompetisi aktif</dt>
+                    <dd class="mt-1.5 text-3xl font-extrabold tracking-tight text-ink-primary tabular-nums">
+                        {{ $stats['open_competitions_count'] }}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-medium text-ink-secondary">Tim terbentuk</dt>
+                    <dd class="mt-1.5 text-3xl font-extrabold tracking-tight text-ink-primary tabular-nums">
+                        {{ $stats['teams_count'] }}+
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-medium text-ink-secondary">Mahasiswa terdaftar</dt>
+                    <dd class="mt-1.5 text-3xl font-extrabold tracking-tight text-ink-primary tabular-nums">
+                        {{ $stats['students_count'] }}+
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-medium text-ink-secondary">Dosen pembimbing</dt>
+                    <dd class="mt-1.5 text-3xl font-extrabold tracking-tight text-ink-primary tabular-nums">
+                        {{ $stats['lecturers_count'] }}
+                    </dd>
+                </div>
+            </dl>
+        </div>
+    </section>
+
+    <!-- 5. Crisp Architectural Closing CTA -->
+    <section class="bg-white pb-20 sm:pb-24">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col justify-between gap-8 rounded-3xl bg-brand-dark px-7 py-10 text-white sm:px-12 sm:py-12 lg:flex-row lg:items-center">
+                <div class="max-w-xl">
+                    <h2 class="text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">
+                        Siap menemukan tim terbaik untuk kompetisi berikutnya?
+                    </h2>
+                    <p class="mt-2.5 text-sm leading-relaxed text-emerald-100/80 sm:text-base">
+                        Buat profil mahasiswamu dalam beberapa menit dan mulai kolaborasi yang lebih terarah.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    @auth
+                        <x-button
+                            :href="Route::has('dashboard') ? route('dashboard') : route('landing')"
+                            variant="primary"
+                            size="lg"
+                            :pill="true"
+                            class="px-7 py-3.5 text-[15px] font-bold"
+                        >
+                            <span>Buka Dashboard</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </x-button>
+                    @else
+                        <x-button
+                            :href="route('register')"
+                            variant="primary"
+                            size="lg"
+                            :pill="true"
+                            class="px-7 py-3.5 text-[15px] font-bold"
+                        >
+                            <span>Daftar Gratis</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </x-button>
+                        <a
+                            href="{{ route('login') }}"
+                            class="inline-flex items-center justify-center rounded-full border border-white/25 px-6 py-3.5 text-[15px] font-semibold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light focus-visible:ring-offset-2 focus-visible:ring-offset-brand-dark"
+                        >
+                            Masuk
+                        </a>
+                    @endauth
                 </div>
             </div>
         </div>

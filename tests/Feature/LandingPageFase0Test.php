@@ -12,9 +12,14 @@ class LandingPageFase0Test extends TestCase
 
         $response->assertOk();
         $response->assertSee('TeamMatch', false);
-        $response->assertSee('Temukan Rekan Tim Lomba yang', false);
-        $response->assertSee('Fitur Utama', false);
-        $response->assertSee('Cara Kerja', false);
+        $response->assertSee('Temukan Rekan Tim', false);
+        $response->assertSee('Kompetisi &amp; Proyekmu', false);
+        $response->assertSee('Mulai Sekarang', false);
+        $response->assertSee('Pelajari Lebih Lanjut', false);
+        $response->assertSee('hero-teamwork.png', false);
+        $response->assertSee('hero-waves-bg.png', false);
+        $response->assertSee('Kompetisi Terbuka', false);
+        $response->assertSee('Cara Kerja TeamMatch', false);
         $response->assertSee('GEMASTIK 2026', false);
         $response->assertSee('PKM-KC 2026', false);
         $response->assertSee('Tim Garuda AI', false);

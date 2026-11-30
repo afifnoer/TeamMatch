@@ -21,72 +21,75 @@
         : false;
 @endphp
 
-<article {{ $attributes->merge(['class' => 'group flex flex-col justify-between rounded-2xl border border-border-subtle bg-surface-card p-5 shadow-xs transition duration-150 hover:border-brand-primary/40 hover:shadow-sm']) }}>
+<article {{ $attributes->merge(['class' => 'group flex flex-col justify-between rounded-2xl border border-border-subtle bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-primary/45 hover:shadow-[0_10px_30px_-14px_rgba(20,83,45,0.16)]']) }}>
     <div>
-        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-1.5">
+        <!-- Quiet Metadata Row (No Stacked Pill Clutter) -->
+        <div class="flex items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2 font-medium text-ink-secondary">
                 @if ($status === 'OPEN')
-                    <x-badge variant="success">Terbuka</x-badge>
+                    <span class="h-1.5 w-1.5 rounded-full bg-brand-primary" aria-hidden="true"></span>
                 @else
-                    <x-badge variant="neutral">Arsip</x-badge>
+                    <span class="h-1.5 w-1.5 rounded-full bg-slate-400" aria-hidden="true"></span>
                 @endif
-
-                @if ($type)
-                    <x-badge variant="neutral">{{ $type }}</x-badge>
-                @endif
+                <span>{{ $type ?: ($status === 'OPEN' ? 'Terbuka' : 'Arsip') }}</span>
             </div>
 
             @if ($isVerified)
-                <x-badge variant="success" title="Kompetisi terverifikasi oleh Dosen atau Admin">
+                <span
+                    title="Kompetisi terverifikasi oleh Dosen atau Admin"
+                    class="inline-flex items-center gap-1 font-semibold text-brand-dark"
+                >
                     <svg class="h-3.5 w-3.5 text-brand-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+                        <path fill-rule="evenodd" d="M16.403 12.652a3 3 0 0 0 0-5.304 3 3 0 0 0-3.75-3.751 3 3 0 0 0-5.305 0 3 3 0 0 0-3.751 3.75 3 3 0 0 0 0 5.305 3 3 0 0 0 3.75 3.751 3 3 0 0 0 5.305 0 3 3 0 0 0 3.751-3.75Zm-2.546-4.46a.75.75 0 0 0-1.214-.883l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" />
                     </svg>
-                    Terverifikasi
-                </x-badge>
+                    <span>Terverifikasi</span>
+                </span>
+            @elseif ($status !== 'OPEN')
+                <span class="font-medium text-slate-500">Arsip</span>
             @endif
         </div>
 
-        <h3 class="text-base font-bold text-ink-primary transition-colors group-hover:text-brand-dark">
+        <h3 class="mt-3.5 text-[16px] font-bold leading-snug tracking-[-0.01em] text-ink-primary transition-colors group-hover:text-brand-dark">
             {{ $name }}
         </h3>
 
-        <p class="mt-1 flex items-center gap-1.5 text-xs text-ink-secondary">
-            <svg class="h-4 w-4 shrink-0 text-ink-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />
-            </svg>
-            <span class="truncate">{{ $organizer }}</span>
+        <p class="mt-1.5 truncate text-xs text-ink-secondary">
+            {{ $organizer }}
         </p>
 
-        <div class="mt-4 space-y-2 border-t border-border-subtle/80 pt-3.5 text-xs">
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-ink-secondary">Batas Daftar</span>
-                @if ($isUrgent)
-                    <span class="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 font-semibold text-amber-800 tabular-nums">
+        <!-- Clean Tabular Key Metrics -->
+        <dl class="mt-5 grid grid-cols-2 gap-3 border-t border-border-subtle/80 pt-4 text-xs">
+            <div>
+                <dt class="text-ink-secondary">Batas Daftar</dt>
+                <dd class="mt-1 font-semibold tabular-nums {{ $isUrgent ? 'text-amber-700' : 'text-ink-primary' }}">
+                    @if ($isUrgent)
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
+                            {{ $formattedDeadline }}
+                        </span>
+                    @else
                         {{ $formattedDeadline }}
-                    </span>
-                @else
-                    <span class="font-semibold text-ink-primary tabular-nums">{{ $formattedDeadline }}</span>
-                @endif
+                    @endif
+                </dd>
             </div>
 
-            <div class="flex items-center justify-between gap-2">
-                <span class="text-ink-secondary">Tim Terbuka</span>
-                <span class="font-semibold text-brand-dark tabular-nums">
+            <div class="text-right">
+                <dt class="text-ink-secondary">Tim Mencari</dt>
+                <dd class="mt-1 font-semibold text-ink-primary tabular-nums">
                     {{ $openTeamsCount }} Tim Terbuka
-                </span>
+                </dd>
             </div>
-        </div>
+        </dl>
     </div>
 
-    <div class="mt-5">
-        <x-button
-            :href="route('competitions.show', ['competition' => $id])"
-            variant="outline"
-            size="sm"
-            class="w-full justify-between"
+    <!-- Understated Action Row -->
+    <div class="mt-5 border-t border-border-subtle/60 pt-4">
+        <a
+            href="{{ route('competitions.show', ['competition' => $id]) }}"
+            class="inline-flex w-full items-center justify-between text-xs font-bold text-brand-dark transition-colors hover:text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
         >
             <span>Lihat Detail Lomba</span>
-            <span aria-hidden="true">&rarr;</span>
-        </x-button>
+            <span class="transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true">&rarr;</span>
+        </a>
     </div>
 </article>
