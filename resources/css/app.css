@@ -1,0 +1,32 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    /* TeamMatch Brand Palette (from DESIGN_TeamMatch.md) */
+    --color-brand-primary: #16A34A;
+    --color-brand-secondary: #059669;
+    --color-brand-dark: #14532D;
+    --color-brand-mint: #DCFCE7;
+    --color-brand-light: #BBF7D0;
+
+    --color-surface-canvas: #F8FAFC;
+    --color-surface-card: #FFFFFF;
+    --color-border-subtle: #E2E8F0;
+
+    --color-ink-primary: #0F172A;
+    --color-ink-secondary: #64748B;
+
+    --font-sans: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+@layer base {
+    body {
+        background-color: var(--color-surface-canvas);
+        color: var(--color-ink-primary);
+    }
+}
