@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](file:///d:/Development/Laravel/TeamMatch/docs/IMPLEMENTATION_PLAN_TeamMatch.md) • [IMPLEMENTATION_AUDIT.md](file:///d:/Development/Laravel/TeamMatch/IMPLEMENTATION_AUDIT.md) • [PRD](file:///d:/Development/Laravel/TeamMatch/docs/PRD_TeamMatch.md) • [SRS](file:///d:/Development/Laravel/TeamMatch/docs/SRS_TeamMatch.md) • [ARCHITECTURE](file:///d:/Development/Laravel/TeamMatch/docs/ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](file:///d:/Development/Laravel/TeamMatch/docs/ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](file:///d:/Development/Laravel/TeamMatch/docs/DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **4 `DONE`**, **1 `IN PROGRESS`**, **55 `NOT STARTED`** (Fase 0 selesai secara UI & test; prasyarat DB PostgreSQL lokal menunggu `DB_PASSWORD` di `.env`) |
+| **Status Progres** | **5 `DONE`**, **55 `NOT STARTED`** (Seluruh **Fase 0** selesai & terverifikasi; PostgreSQL `teammatch` & `teammatch_test` + `pg_trgm` siap untuk Fase 1) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 12 keputusan (`DEC-01`–`DEC-12`) di [IMPLEMENTATION_AUDIT.md](file:///d:/Development/Laravel/TeamMatch/IMPLEMENTATION_AUDIT.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -46,7 +46,7 @@
 ## Fase 0 — Lingkungan Kerja, UI Kit Dasar & Landing Page (Data Dummy)
 
 #### TASK-001 — Verifikasi Prasyarat Lingkungan, Konfigurasi Database Testing PostgreSQL & Helper Timezone
-- Status: IN PROGRESS
+- Status: DONE
 - Priority: P0
 - Phase: Fase 0 — Lingkungan Kerja, UI Kit Dasar & Landing Page (Data Dummy)
 - Dependencies: None
@@ -60,8 +60,8 @@
 - File diubah/dibuat: `phpunit.xml`, `.env.example`, `config/app.php`, `config/teammatch.php`, `app/Support/DateTimeHelper.php`, `tests/Unit/Support/DateTimeHelperTest.php`.
 
 **Acceptance Criteria:**
-- [ ] `php artisan test` berjalan terhadap PostgreSQL testing database tanpa error koneksi *(terkonfigurasi di `phpunit.xml`, menunggu `DB_PASSWORD` di `.env` & pembuatan DB `teammatch`/`teammatch_test`)*.
-- [ ] Ekstensi PostgreSQL `pg_trgm` terverifikasi dapat diaktifkan di DB dev dan test *(service `postgresql-x64-18` aktif; menunggu kredensial DB lokal)*.
+- [x] `php artisan test` berjalan terhadap PostgreSQL testing database (`teammatch_test`) tanpa error koneksi.
+- [x] Ekstensi PostgreSQL `pg_trgm` (`1.6`) terverifikasi aktif di DB dev (`teammatch`) dan test (`teammatch_test`).
 - [x] Konversi tanggal WIB → UTC (untuk input) dan UTC → WIB (untuk tampilan) terdokumentasi dan teruji (`DateTimeHelperTest` 3/3 lulus; ekstensi PHP `pdo_pgsql`, `pgsql`, `fileinfo`, `mbstring`, `openssl` terverifikasi).
 
 **Verification:** Jalankan `php -m`, tes koneksi `php artisan db:show`, dan jalankan `php artisan test` pada test default.
