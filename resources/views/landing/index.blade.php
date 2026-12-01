@@ -498,18 +498,13 @@
     <section class="bg-white pt-4 pb-16 sm:pb-20">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div
-                class="relative overflow-hidden rounded-3xl border border-brand-light/90 bg-[radial-gradient(ellipse_78%_90%_at_50%_0%,_rgba(220,252,231,0.75)_0%,_rgba(248,250,252,0.88)_58%,_#ffffff_100%)] px-6 py-12 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03),0_18px_42px_-28px_rgba(20,83,45,0.22)] sm:px-12 sm:py-16">
-                <!-- Subtle Top Accent Hairline -->
-                <div class="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-brand-primary/50 to-transparent"
-                    aria-hidden="true"></div>
-
-                <!-- Whisper-Subtle Architectural Grid -->
-                <div class="pointer-events-none absolute inset-0 bg-teammatch-grid mask-center-fade"
-                    aria-hidden="true"></div>
+                class="relative overflow-hidden rounded-3xl border border-brand-light bg-cta-satin-mint px-6 py-12 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_14px_38px_-24px_rgba(20,83,45,0.22)] sm:px-12 sm:py-16">
+                <!-- Architectural Grid Echoing Hero (#beranda) -->
+                <div class="pointer-events-none absolute inset-0 bg-teammatch-grid mask-corners" aria-hidden="true"></div>
 
                 <div class="relative mx-auto max-w-2xl">
                     <p
-                        class="inline-flex items-center gap-2 rounded-full border border-brand-light bg-white/85 px-3.5 py-1 text-xs font-semibold tracking-wider text-brand-dark uppercase shadow-2xs backdrop-blur-xs">
+                        class="inline-flex items-center gap-2 rounded-full border border-brand-light bg-white/90 px-3.5 py-1 text-xs font-semibold tracking-wider text-brand-dark uppercase shadow-2xs">
                         <span class="h-1.5 w-1.5 rounded-full bg-brand-primary" aria-hidden="true"></span>
                         Kolaborasi Lebih Mudah, Prestasi Lebih Tinggi
                     </p>

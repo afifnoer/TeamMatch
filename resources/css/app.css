@@ -57,6 +57,14 @@
         background-size: 24px 24px;
     }
 
+    .bg-cta-satin-mint {
+        background-color: #ffffff;
+        background-image:
+            radial-gradient(circle at 0% 100%, rgba(187, 247, 208, 0.68) 0%, transparent 45%),
+            radial-gradient(circle at 100% 0%, rgba(209, 250, 229, 0.82) 0%, transparent 48%),
+            linear-gradient(180deg, #F8FAFC 0%, #FFFFFF 100%);
+    }
+
     .mask-radial-fade {
         mask-image: radial-gradient(ellipse 75% 65% at 65% 30%, #000 30%, transparent 100%);
         -webkit-mask-image: radial-gradient(ellipse 75% 65% at 65% 30%, #000 30%, transparent 100%);
@@ -65,5 +73,10 @@
     .mask-center-fade {
         mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, #000 35%, transparent 100%);
         -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, #000 35%, transparent 100%);
+    }
+
+    .mask-corners {
+        mask-image: radial-gradient(ellipse 65% 65% at 50% 50%, rgba(0, 0, 0, 0.2) 0%, #000 100%);
+        -webkit-mask-image: radial-gradient(ellipse 65% 65% at 50% 50%, rgba(0, 0, 0, 0.2) 0%, #000 100%);
     }
 }
