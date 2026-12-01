@@ -3,8 +3,8 @@
 | Atribut | Detail |
 | :--- | :--- |
 | **Nama Produk** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa |
-| **Versi Dokumen** | 2.2 — Final (Product & Functional Overview — Non-Teknis) |
-| **Status** | Final — Siap Lanjut ke SRS, Arsitektur, API Contract & Design |
+| **Versi Dokumen** | 2.3 — Final Terverifikasi (Product & Functional Overview — Non-Teknis) |
+| **Status** | Final — Tersinkronisasi dengan SRS v1.2, Arsitektur v1.2, Routes Contract v1.1 & Design v1.1 |
 | **Fokus Dokumen** | Gambaran sistem, peran pengguna, alur kerja, fitur, peta menu, dan aturan bisnis |
 | **Target Pembaca** | Product Owner, Stakeholder, UI/UX Designer, dan Tim Pengembang |
 
@@ -171,7 +171,7 @@ Saat situs web dibuka, pengunjung diarahkan terlebih dahulu ke **Landing Page** 
 - **Beranda (*Hero Section* — Tata Letak 2 Kolom):**
   - **Kolom Kiri:** Label status dinamis (*"● X lomba sedang buka pendaftaran"*), judul utama singkat & tegas (maks. 8 kata), sub-judul ringkas (maks. 2 baris), 1 tombol utama (**`Mulai Sekarang →`**) dan 1 tautan sekunder (**`Lihat Lomba`**).
   - **Kolom Kanan:** Pratinjau visual **kartu skor kecocokan** asli produk (nama tim, persentase kecocokan, dan daftar alasan ✓). *(Di layar HP, kedua kolom bertumpuk vertikal: teks terlebih dahulu lalu pratinjau kartu.)*
-  - **Baris Statistik Ringkas (di bawah Hero):** Satu baris teks ringkas berisi jumlah *Lomba Aktif · Tim Terbentuk · Mahasiswa* secara dinamis.
+  - **Baris Statistik Ringkas (di bawah Hero):** Satu baris teks ringkas berisi jumlah *Lomba Aktif · Tim Terbentuk · Mahasiswa · Dosen* secara dinamis.
 - **Fitur Utama:** 4 kartu ringkas yang menyoroti keunggulan inti (Rekomendasi Dua Arah & Transparan, Rekrutmen Berbasis Posisi, Pengajuan Dosen Pembimbing, serta Ruang Chat Tim & Privasi Terjaga).
 - **Cara Kerja:** Penjelasan visual **4 langkah bernomor** (Daftar & Lengkapi Profil → Pilih Lomba & Cari/Buat Tim → Rekomendasi & Rekrutmen → Ajukan Dosen & Kolaborasi).
 - **Lomba (Daftar Lomba Aktif `OPEN`):** Menampilkan pratinjau daftar lomba yang sedang buka pendaftaran lengkap dengan pencarian cepat. Setiap kartu hanya menampilkan informasi publik yang aman (nama lomba, lencana *"✓ Terverifikasi"*, penyelenggara, batas akhir pendaftaran, jumlah tim yang masih terbuka, dan tombol **`Lihat Detail Lomba →`** — tanpa menampilkan data pribadi anggota).
@@ -217,8 +217,8 @@ Saat situs web dibuka, pengunjung diarahkan terlebih dahulu ke **Landing Page** 
 - **Keluar Tim (*Self-Leave*) & Penyelesaian Tim:**
   - Selama kompetisi masih terbuka (`OPEN`), anggota biasa dapat mengundurkan diri sendiri (`LEFT`), ketua menerima notifikasi, dan slot tim bertambah 1 (status tim `FULL` tetap menunggu ketua membuka kembali perekrutan sesuai `BR-10`).
   - Saat kompetisi sudah ditutup (`CLOSED` / masa pengerjaan lomba), anggota biasa tidak dapat keluar sepihak; pelepasan hanya dilakukan oleh Ketua Tim (atau Admin jika darurat).
-  - Ketika lomba benar-benar selesai, **Ketua Tim menandai tim sebagai `COMPLETED` (Selesai)** sehingga seluruh anggota otomatis lepas dari status tim aktif dan masuk ke riwayat/portofolio.
-- **Pengalihan Ketua & Pembubaran Tim:** Ketua tim tidak dapat langsung keluar jika masih ada anggota aktif lain; ketua wajib **mengalihkan jabatan ketua** ke salah satu anggota aktif terlebih dahulu. Jika ketua adalah satu-satunya anggota, ketua dapat langsung membubarkan/menghapus tim dan seluruh lamaran/undangan yang masih menunggu otomatis dibatalkan.
+  - Ketika lomba sudah ditutup (`CLOSED`) dan pengerjaan benar-benar selesai, **Ketua Tim menandai tim sebagai `COMPLETED` (Selesai)** sehingga keanggotaan tim berpindah ke tab **Riwayat Selesai** sebagai arsip portofolio (tidak lagi dihitung dalam tim aktif/beban bimbingan dosen) dan seluruh lamaran/undangan/pengajuan dosen yang masih menunggu otomatis dibatalkan.
+- **Pengalihan Ketua & Pembubaran Tim:** Ketua tim tidak dapat langsung keluar jika masih ada anggota aktif lain; ketua wajib **mengalihkan jabatan ketua** ke salah satu anggota aktif terlebih dahulu (posisi/kuota yang sebelumnya diisi ketua baru tetap dipertahankan, sementara mantan ketua menjadi *"Anggota Umum"* bila sebelumnya tidak menempati posisi spesifik). Jika ketua adalah satu-satunya anggota, ketua dapat langsung membubarkan/menghapus tim dan seluruh lamaran/undangan yang masih menunggu otomatis dibatalkan.
 
 ### 6.6 Pencarian Tim & Detail Tim
 - Mahasiswa dapat mencari tim berdasarkan kata kunci nama tim, kompetisi, program studi, keahlian yang dicari, minat, status tim, dan ketersediaan slot kosong.
@@ -271,7 +271,7 @@ Sebelum sistem menghitung kecocokan, kandidat atau tim yang tidak relevan akan d
 - Kompetisi yang sudah ditutup (`CLOSED`) tidak menghasilkan rekomendasi baru.
 - Tim yang sudah penuh (`FULL`) tidak direkomendasikan kepada mahasiswa.
 - Mahasiswa yang sudah menjadi anggota aktif di tim lain pada kompetisi yang sama tidak direkomendasikan lagi.
-- Mahasiswa berstatus *Tidak Tersedia* (`NOT_AVAILABLE`) dikeluarkan atau diturunkan prioritasnya.
+- Mahasiswa berstatus *Tidak Tersedia* (`NOT_AVAILABLE`) **dikeluarkan dari daftar rekomendasi kandidat (Mode B)** dan tidak dapat diundang oleh ketua tim, namun tetap dapat menjelajahi rekomendasi tim (Mode A) secara mandiri sebelum memperbarui status ketersediaannya.
 
 ### 7.2 Parameter & Bobot Penilaian
 Kecocokan dihitung dari **5 parameter** berikut (bobot dapat disesuaikan oleh pengelola sistem di kemudian hari):
@@ -312,8 +312,8 @@ Pada **tahap pengembangan lanjutan** setelah produk utama stabil, AI dapat ditam
 | **BR-10** | Tim dapat kembali berstatus terbuka (`OPEN`) jika tersedia slot kosong dan ketua membuka kembali penerimaan anggota. |
 | **BR-11** | Hanya ketua tim yang berwenang menerima/menolak permintaan, mengirim undangan, mengatur kebutuhan tim, menutup perekrutan, mengeluarkan anggota, dan mengalihkan jabatan ketua. |
 | **BR-12** | Seluruh pengecekan hak akses wajib ditegakkan oleh sistem secara menyeluruh, bukan hanya menyembunyikan tombol di tampilan. |
-| **BR-13** | Setiap permintaan gabung dan undangan wajib menyertakan posisi target dari daftar kebutuhan tim yang masih tersedia (atau *"Anggota Umum"* jika tim belum menentukan posisi spesifik). |
-| **BR-14** | Anggota biasa dapat keluar sendiri dari tim selama kompetisi masih `OPEN` (keluarnya anggota tidak otomatis mengubah tim `FULL` menjadi `OPEN`). Saat kompetisi `CLOSED`, pelepasan anggota hanya melalui Ketua Tim/Admin; dan ketika Ketua menandai tim `COMPLETED`, seluruh anggota otomatis selesai dari status aktif. |
+| **BR-13** | Total kuota seluruh kebutuhan posisi tim tidak boleh melebihi `max_members - 1` (di luar slot Ketua). Setiap permintaan gabung dan undangan wajib menyertakan posisi target yang masih memiliki sisa kuota; opsi *"Anggota Umum"* hanya tersedia apabila tim belum mendefinisikan posisi spesifik atau masih memiliki sisa slot umum di luar kuota posisi yang sudah penuh. |
+| **BR-14** | Anggota biasa dapat keluar sendiri dari tim selama kompetisi masih `OPEN` (keluarnya anggota tidak otomatis mengubah tim `FULL` menjadi `OPEN`). Saat kompetisi `CLOSED`, pelepasan anggota hanya melalui Ketua Tim/Admin; dan ketika Ketua menandai tim `COMPLETED` (hanya diizinkan saat kompetisi `CLOSED`), tim beserta arsip anggotanya berpindah ke riwayat selesai dan tidak lagi terhitung sebagai beban aktif. |
 | **BR-15** | Ketua tim tidak dapat keluar dari tim selama masih ada anggota aktif lain tanpa mengalihkan jabatan ketua terlebih dahulu; jika sendirian, ketua dapat membubarkan tim dan seluruh permintaan/undangan `PENDING` otomatis dibatalkan. |
 | **BR-16** | Saat mahasiswa resmi diterima menjadi anggota aktif di suatu tim, seluruh permintaan gabung dan undangan lain miliknya yang masih `PENDING` pada kompetisi yang sama otomatis dibatalkan. |
 | **BR-17** | Pengajuan Dosen Pembimbing hanya dapat dikirim oleh ketua tim apabila jumlah anggota aktif tim sudah mencapai batas minimal (`min_members`) dan kompetisi masih aktif (`OPEN`). |

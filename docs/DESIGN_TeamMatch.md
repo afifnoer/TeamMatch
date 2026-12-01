@@ -3,8 +3,8 @@
 | Atribut | Detail |
 | :--- | :--- |
 | **Nama Sistem** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa |
-| **Versi Dokumen** | 1.0 — Laravel 13 Blade + Tailwind CSS + Alpine.js |
-| **Selaras Dengan** | `PRD_TeamMatch.md` (v2.2 Final) • `SRS_TeamMatch.md` (v1.1) • `ARCHITECTURE_TeamMatch.md` (v1.1) • `ROUTES_CONTRACT_TeamMatch.md` (v1.0) |
+| **Versi Dokumen** | 1.1 — Laravel 13 Blade + Tailwind CSS v4 + Alpine.js |
+| **Selaras Dengan** | `PRD_TeamMatch.md` (v2.3) • `SRS_TeamMatch.md` (v1.2) • `ARCHITECTURE_TeamMatch.md` (v1.2) • `ROUTES_CONTRACT_TeamMatch.md` (v1.1) |
 | **Aset Referensi** | [Logo](./brand/TeamMatch%20Green%20Collaboration%20Logo.png) • [Color Palette Board](./brand/TeamMatch%20Green%20Brand%20Palette%20Board.png) • [Brand Showcase Board](./brand/TeamMatch%20Brand%20Showcase%20Board.png) |
 
 ---
@@ -32,7 +32,7 @@
 - **Penempatan File Aset:** Simpan versi SVG/PNG transparan di `public/images/logo-teammatch.svg` (horizontal untuk Navbar & Sidebar) dan `public/images/favicon.svg` (khusus logomark puzzle untuk Favicon & App Icon).
 - **Ruang Aman (*Clear Space*):** Minimal selebar setengah tinggi logomark di sekeliling logo. Jangan meregangkan rasio atau menempatkan logo berwarna langsung di atas latar hijau tanpa kontainer putih.
 
-> **Catatan Penyelarasan Referensi:** *Brand Showcase Board* digunakan sebagai acuan gaya visual (nuansa hijau segar, tombol pill/rounded, kartu putih bersih, welcome banner lembut, dan sidebar aktif hijau). Adapun **susunan menu, status lomba (`OPEN`/`CLOSED`), dan fitur** mengikuti 100% [PRD_TeamMatch.md](./PRD_TeamMatch.md) v2.2 Final.
+> **Catatan Penyelarasan Referensi:** *Brand Showcase Board* digunakan sebagai acuan gaya visual (nuansa hijau segar, tombol pill/rounded, kartu putih bersih, welcome banner lembut, dan sidebar aktif hijau). Adapun **susunan menu, status lomba (`OPEN`/`CLOSED`), dan fitur** mengikuti 100% [PRD_TeamMatch.md](./PRD_TeamMatch.md) v2.3.
 
 ---
 
@@ -65,7 +65,7 @@
 | **Neutral / Archived** | `#475569` | `#F1F5F9` | Lomba `CLOSED` (Arsip), Tim `CLOSED` / `COMPLETED`, `EXPIRED`, `CANCELLED`, Dosen *Penuh* |
 
 ### 2.3 Tipografi & Skala Ukuran
-- **Font Utama:** **`Plus Jakarta Sans`** *(heading & brand feel modern)* atau **`Inter`** *(body & angka tabel dengan `tabular-nums`)* — di-bundle lokal atau via Vite agar tidak lambat.
+- **Font Utama:** **`Plus Jakarta Sans`** *(heading & brand feel modern)* dengan fallback **`Inter`** *(body & angka tabel dengan `tabular-nums`)* — dimuat cepat via `fonts.bunny.net` (atau self-hosted melalui Vite untuk lingkungan tanpa akses eksternal).
 - **Skala Tipografi:**
   - **Hero Heading (Landing):** `text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-[#0F172A]` (40–48px)
   - **Page Title (Dashboard):** `text-xl lg:text-2xl font-bold tracking-tight text-[#0F172A]` (20–24px)
@@ -110,6 +110,7 @@ Seluruh elemen antarmuka dibangun sebagai Blade Components yang dapat dipakai ul
 
 | Komponen | Lokasi File | Spesifikasi Visual & Perilaku |
 | :--- | :--- | :--- |
+| **Brand Logo** | `components/brand-logo.blade.php` | Logomark puzzle + wordmark `TeamMatch` (`Team` `#14532D`, `Match` `#16A34A`), mendukung varian `default` (latar terang) dan `light` (latar Dark Green `#14532D`). |
 | **Button** | `components/button.blade.php` | Varian: `primary` (bg `#16A34A`, hover `#059669`, teks putih), `outline` (border `#16A34A`, teks `#14532D`, hover `#DCFCE7`), `secondary` (border `#E2E8F0`, teks `#0F172A`), `danger` (border `#FCA5A5`, teks `#DC2626`). Mendukung prop `pill="true"`. |
 | **Status Badge** | `components/badge.blade.php` | Pill kecil `rounded-full px-2.5 py-0.5 text-xs font-semibold` sesuai tabel warna semantik (§2.2). |
 | **Competition Card** | `components/competition-card.blade.php` | Kartu putih `rounded-2xl` berisi nama lomba, lencana `✓ Terverifikasi`, penyelenggara, batas akhir pendaftaran (dengan highlight amber bila ≤ 3 hari), jumlah tim `OPEN` (mis. *"5 Tim Terbuka"*), dan tombol `Lihat Detail →`. |
@@ -178,7 +179,7 @@ Dirancang sangat bersih dengan banyak ruang kosong (*whitespace*) dan mengikuti 
   - `show`: Header info lomba (`✓ Terverifikasi`, deadline, panduan resmi, tombol `+ Buat Tim di Lomba Ini` & `Rekomendasi Tim Saya`) + di bawahnya **Daftar Tim Tersedia** lengkap dengan filter posisi, keahlian, minat, dan slot kosong.
 - **Cari Tim (`student/explore-teams.blade.php`):** 2 Tab — **Rekomendasi Untukmu** (pilih lomba `OPEN` → daftar kartu skor & alasan) dan **Semua Tim** (pencarian & filter lengkap).
 - **Tim Saya (`student/my-teams.blade.php` & `teams/show.blade.php`):**
-  - Mengikuti seluruh struktur interaktif yang telah disepakati (referensi visual: [mockup_tim_saya.html](file:///C:/Users/afiffaizin/.gemini/antigravity/brain/17f18b00-3772-427f-bab1-d05cf3117646/mockup_tim_saya.html) disesuaikan ke palet hijau `#16A34A`):
+  - Struktur interaktif konsisten dengan palet hijau `#16A34A`:
     - Daftar tim (Tab `Tim Aktif` & `Riwayat Selesai`, badge `Ketua Tim` vs `Anggota`, atau `empty-state` jika belum punya tim).
     - Form **Buat Tim (2 Langkah Alpine.js):** Langkah 1 Info, Minat, Jadwal & Pilihan Status Awal (`OPEN`/`CLOSED`); Langkah 2 Tambah baris dinamis Posisi (*FE, BE, UI/UX*) + Kuota + Skill.
     - Detail Tim: **Anggota Biasa** melihat 1 tab (`Ringkasan & Anggota` + tombol `Chat Tim` & `Keluar Tim`); **Ketua Tim** melihat **5 Tab** (`Ringkasan & Anggota`, `Posisi & Pengaturan` + saklar `OPEN`/`CLOSED`, `Cari Kandidat` + filter FE/BE, `Lamaran & Undangan`, dan `Dosen Pembimbing`).

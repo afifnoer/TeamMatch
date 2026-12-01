@@ -3,10 +3,10 @@
 | Atribut | Detail |
 | :--- | :--- |
 | **Nama Sistem** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa |
-| **Versi Dokumen** | 1.1 (Selaras dengan `PRD_TeamMatch.md` v2.2 & Arsitektur Full-Stack Laravel 13 Blade) |
+| **Versi Dokumen** | 1.2 (Selaras dengan `PRD_TeamMatch.md` v2.3, Arsitektur Full-Stack Laravel 13 Blade & Keputusan `DEC-01`–`DEC-20`) |
 | **Standar Acuan** | Adaptasi ISO/IEC/IEEE 29148 (Fokus Developer & QA-Ready) |
 | **Cakupan Rilis** | Rilis Awal / MVP (Mesin Rekomendasi *Rule-Based* 5 Parameter; AI ditunda ke Tahap 7) |
-| **Dokumen Terkait** | `PRD_TeamMatch.md` (Final) • `ARCHITECTURE_TeamMatch.md` • Berikutnya: `ROUTES_CONTRACT_TeamMatch.md`, `DESIGN_TeamMatch.md` |
+| **Dokumen Terkait** | `PRD_TeamMatch.md` (v2.3) • `ARCHITECTURE_TeamMatch.md` (v1.2) • `ROUTES_CONTRACT_TeamMatch.md` (v1.1) • `DESIGN_TeamMatch.md` (v1.1) • `IMPLEMENTATION_PLAN_TeamMatch.md` (v1.2) |
 
 ---
 
@@ -60,7 +60,8 @@ TeamMatch adalah aplikasi web *full-stack* (berbasis Laravel 13 + Blade) yang me
 1. **Tanpa Parameter Tujuan (*Goal*):** Sesuai keputusan PRD v2.2, entitas *Goal* tidak ada di sistem, profil, maupun rekomendasi.
 2. **Status Kompetisi Hanya 2 Nilai:** `OPEN` dan `CLOSED` (Arsip), dikendalikan oleh `registration_end` (dan override Admin).
 3. **Lapisan AI Ditunda:** Seluruh proses rekomendasi di MVP berjalan deterministik (*rule-based*) di dalam backend utama; antarmuka layanan rekomendasi tetap dibuat modular agar dapat disambungkan ke FastAPI + AI pada Tahap 7.
-4. **Timezone Standar:** Seluruh perbandingan batas waktu (`registration_end`, `expires_at`) menggunakan zona waktu standar server (UTC di penyimpanan, dikonversi ke WIB/`Asia/Jakarta` di tampilan).
+4. **Timezone Standar:** Seluruh perbandingan batas waktu (`registration_end`, `expires_at`) menggunakan zona waktu standar server (UTC di penyimpanan, dikonversi ke WIB/`Asia/Jakarta` di tampilan dan parsing input form via `DateTimeHelper`).
+5. **Konvensi Respons Web Full-Stack (Blade PRG vs JSON Internal):** Karena TeamMatch adalah aplikasi Full-Stack Blade (bukan REST API), seluruh aksi form standar (`POST`/`PUT`/`PATCH`/`DELETE`) menerapkan pola **Post/Redirect/Get (`302 Redirect` + session flash `success`/`error`/`warning`/`info` atau `@error` validasi)** sesuai [ROUTES_CONTRACT_TeamMatch.md](./ROUTES_CONTRACT_TeamMatch.md) §1.2 & §5. Kode status HTTP spesifik (`200`/`201`/`403`/`422`/`429`) pada response JSON berlaku pada **3 route JSON internal** (`competitions.check-duplicate`, `chat.messages.store`, `chat.read`), sedangkan pelanggaran otorisasi (`SR-02`/`SR-04`) dan rate limit (`SR-09`) tetap mengembalikan HTTP `403` dan `429`.
 
 ---
 
@@ -90,28 +91,28 @@ TeamMatch adalah aplikasi web *full-stack* (berbasis Laravel 13 + Blade) yang me
   - **Reset Password:** `email` (meminta tautan reset), lalu `token`, `email`, `password` baru.
 - **Proses & Output:**
   1. Register membuat akun `role = student` + profil mahasiswa kosong dalam satu transaksi atomik, menyimpan password dalam bentuk *hash*, dan mengirim tautan **verifikasi email** (kedaluwarsa mis. 60 menit).
-  2. Pengguna yang belum memverifikasi email dibatasi akses mutasinya (tidak dapat mengunggah lomba, membuat tim, atau mengirim lamaran) hingga email terverifikasi.
+  2. Pengguna yang belum memverifikasi email dibatasi akses mutasinya (tidak dapat mengunggah lomba, membuat tim, mengirim lamaran/undangan, atau memproses pengajuan bimbingan) — middleware `verified` mengalihkan ke halaman instruksi verifikasi (`verification.notice`) hingga email terverifikasi.
   3. Login memvalidasi kredensial dan membuat sesi autentikasi aman (*session regeneration*). Logout menghapus sesi aktif.
-  4. Reset Password memvalidasi token satu kali pakai, memperbarui hash password, dan membatalkan seluruh sesi lama.
-- **Skenario Gagal:** Email/NIM duplikat → `422`; kredensial salah → `401`; percobaan login gagal berulang (>5x/menit) → `429 Too Many Requests`; token reset kedaluwarsa/tidak valid → `400`/`422`.
+  4. Reset Password memvalidasi token satu kali pakai, memperbarui hash password, mencatat `password_changed_at = now()`, dan membatalkan seluruh sesi lama di perangkat lain (diperiksa oleh `EnsureAccountActive` serta pembersihan tabel `sessions`).
+- **Skenario Gagal:** Email/NIM duplikat → redirect back dengan `@error` validasi; kredensial salah → redirect back dengan error kredensial; akun `is_active = false` → ditolak/logout paksa ke `login` + flash `error`; percobaan login gagal berulang (>5x/menit) → `429 Too Many Requests`; token reset kedaluwarsa/tidak valid → redirect back dengan `@error`.
 - **Acceptance Criteria:**
   - `AC-02.1`: Password tidak pernah tersimpan atau tampil dalam bentuk plaintext (`SR-07`).
-  - `AC-02.2`: Akun dengan email belum terverifikasi ditolak (`403`) saat mencoba membuat tim atau mengunggah lomba.
+  - `AC-02.2`: Akun dengan email belum terverifikasi diblokir middleware `verified` (dialihkan ke `verification.notice`) saat mencoba membuat tim atau mengunggah lomba.
 
 ---
 
 ### `SRS-FR-03` — Profil Mahasiswa, Atribut & Guard Kelengkapan (`>= 70%`)
 - **Aktor:** Mahasiswa.
 - **Input & Validasi:**
-  - **Profil:** `prodi`, `semester` (integer 1–14), `bio` (maks. 1000 karakter), `availability_status` (`AVAILABLE`|`LIMITED`|`NOT_AVAILABLE`), `availability_description` (opsional, maks. 500), `experience` (opsional, maks. 2000), `portfolio_url` (opsional, format URL `http/https` valid).
+  - **Profil:** `prodi` (pilihan daftar baku dari `config('teammatch.prodi_options')` dengan dukungan input kustom ter-normalisasi trim/spasi tunggal agar pencocokan $S_{\text{prodi}}$ akurat — `DEC-18`), `semester` (integer 1–14), `bio` (maks. 1000 karakter), `availability_status` (`AVAILABLE`|`LIMITED`|`NOT_AVAILABLE`), `availability_description` (opsional, maks. 500), `experience` (opsional, maks. 2000), `portfolio_url` (opsional, format URL `http`/`https` valid).
   - **Foto Profil:** File gambar MIME aktual `image/jpeg`, `image/png`, `image/webp`; ukuran maks. `2 MB`.
   - **Skills (Bulk Sync):** Array `{ skill_id, level }`, dengan `skill_id` valid di master `skills` dan `level ∈ {BEGINNER, INTERMEDIATE, ADVANCED}`.
   - **Interests (Bulk Sync):** Array `interest_id` valid di master `interests`.
   - **Availabilities:** Array `{ day ∈ {MONDAY..SUNDAY}, start_time (HH:MM), end_time (HH:MM) }` dengan `end_time > start_time` dan tidak boleh ada slot tumpang tindih pada hari yang sama untuk user yang sama.
 - **Proses & Output:**
   1. Setiap pembaruan profil, skill, minat, atau availability otomatis menghitung ulang `profile_completion` (rumus pada §4.1).
-  2. Upload foto menghasilkan nama file acak (UUID), menghapus foto lama jika ada, dan menyimpan di penyimpanan terisolasi (`SR-08`).
-- **Skenario Gagal:** MIME palsu / ukuran > 2 MB → `422`; slot jadwal tumpang tindih atau `end_time <= start_time` → `422`; `profile_completion < 70%` saat mencoba buat tim/melamar → `403` (`PROFILE_INCOMPLETE`).
+  2. Upload foto menghasilkan nama file acak (UUID), menghapus foto lama jika ada, menyimpannya di `local` private disk (`storage/app/private/avatars/<uuid>.<ext>`), dan menyajikannya hanya lewat route terautentikasi `GET /avatars/{user}` (`SR-08`, `DEC-04`).
+- **Skenario Gagal:** MIME palsu / ukuran > 2 MB → redirect back dengan `@error`; slot jadwal tumpang tindih atau `end_time <= start_time` → redirect back dengan `@error`; `profile_completion < 70%` saat mencoba buat tim/melamar/terima undangan → redirect ke `student.profile.edit` + flash `warning`.
 - **Acceptance Criteria:**
   - `AC-03.1`: Mahasiswa dengan `profile_completion = 65%` tidak dapat membuat tim maupun mengirim join request.
   - `AC-03.2`: Mengubah skill/minat langsung memperbarui persentase `profile_completion` secara akurat.
@@ -122,19 +123,19 @@ TeamMatch adalah aplikasi web *full-stack* (berbasis Laravel 13 + Blade) yang me
 - **Aktor:** Admin, Dosen, Mahasiswa.
 - **Input & Validasi:**
   - **Saran Live Anti-Duplikat:** Query string `q` (minimal 3 karakter).
-  - **Unggah Kompetisi:** `name` (wajib, 3–255), `organizer` (wajib, 2–255), `description` (wajib), `competition_type` (wajib), `registration_end` (wajib, tanggal/waktu **di masa depan**), `location` (opsional), `guide_url` (opsional, URL valid).
+  - **Unggah Kompetisi:** `name` (wajib, 3–255), `organizer` (wajib, 2–255), `description` (wajib), `competition_type` (wajib, pilihan baku dari `config('teammatch.competition_types')` + dukungan input kustom — `DEC-18`), `registration_end` (wajib, input WIB yang dikonversi ke UTC dan harus **di masa depan**), `location` (opsional), `guide_url` (opsional, URL `http`/`https` valid).
 - **Proses & Output:**
-  1. **Live Duplicate Suggestion:** Saat mengetik `q` (≥ 3 karakter), sistem mengembalikan maks. 5 kompetisi yang mirip secara teks/trigram, diurutkan dengan status `OPEN` di paling atas, lengkap dengan `id`, `name`, `organizer`, `status`, dan `open_teams_count`.
-  2. **Deteksi Duplikat Persis saat Simpan:** Sistem melakukan normalisasi teks (`lowercase`, hapus spasi ganda & tanda baca) untuk mengecek apakah sudah ada kompetisi berstatus `OPEN` dengan: (a) nama + tahun yang sama persis, **atau** (b) `guide_url` (dinormalisasi) yang sama persis. Jika ya → tolak (`409 CONFLICT`) dan sertakan `existing_competition_id` agar UI langsung mengarahkan ke lomba tersebut (`BR-22`). Kompetisi `CLOSED` tidak memblokir unggahan baru (`BR-23`).
-  3. **Anti-Spam:** Untuk `role = student`, hitung jumlah kompetisi yang diunggah dalam 24 jam terakhir; jika sudah `>= 3` → tolak (`429`).
+  1. **Live Duplicate Suggestion:** Saat mengetik `q` (≥ 3 karakter), endpoint JSON internal mengembalikan maks. 5 kompetisi yang mirip secara teks/trigram, diurutkan dengan status `OPEN` di paling atas, lengkap dengan `id`, `name`, `organizer`, `status`, dan `open_teams_count`.
+  2. **Deteksi Duplikat Persis saat Simpan:** Sistem melakukan normalisasi teks (`lowercase`, hapus spasi ganda & tanda baca) dan normalisasi URL panduan (`DEC-11`) untuk mengecek apakah sudah ada kompetisi berstatus `OPEN` dengan: (a) nama + tahun yang sama persis, **atau** (b) `guide_url` (dinormalisasi) yang sama persis. Jika ya → tolak penyimpanan dan langsung redirect ke `competitions.show` milik lomba yang sudah ada + flash `info` (`BR-22`). Kompetisi `CLOSED` tidak memblokir unggahan baru (`BR-23`).
+  3. **Anti-Spam:** Untuk `role = student`, hitung jumlah kompetisi yang diunggah dalam 24 jam terakhir; jika sudah `>= 3` → tolak (redirect back + flash `error` / HTTP `429`).
   4. **Status & Verifikasi Otomatis:** Kompetisi baru berstatus `OPEN`. Jika diunggah oleh `admin` atau `lecturer`, flag `is_verified = true` otomatis aktif; jika oleh `student`, `is_verified = false` (dapat diverifikasi Admin).
-  5. **Edit/Hapus Pengunggah:** Mahasiswa/Dosen hanya boleh mengedit/menghapus kompetisi miliknya jika `teams_count == 0` (`BR-24`). Admin boleh mengedit/menghapus/memverifikasi/menutup/memperpanjang `registration_end` semua kompetisi. Jika Admin memperpanjang `registration_end > now()` pada lomba `CLOSED`, status otomatis kembali `OPEN`.
+  5. **Edit/Hapus Pengunggah & Perpanjangan Deadline:** Mahasiswa/Dosen hanya boleh mengedit/menghapus kompetisi miliknya jika `teams_count == 0` (`BR-24`). Admin boleh mengedit/menghapus/memverifikasi/menutup/memperpanjang `registration_end` semua kompetisi. Jika Admin memperpanjang `registration_end > now()` pada lomba `CLOSED`, status kompetisi otomatis kembali `OPEN`; namun tim yang sudah `COMPLETED` **tetap terkunci `COMPLETED`** dan lamaran/undangan/pengajuan yang sudah `CANCELLED`/`EXPIRED` tidak diaktifkan kembali (`DEC-16`).
   6. **Halaman Detail Kompetisi:** Menampilkan detail lomba **sekaligus daftar tim terdaftar** (default filter `status = OPEN`, dapat difilter berdasarkan `role`, `skill`, `interest`, dan `has_slot`) (`BR-25`).
 - **Acceptance Criteria:**
   - `AC-04.1`: Mengetik `"gem"` memunculkan *"GEMASTIK 2026"* jika sudah ada.
-  - `AC-04.2`: Menyimpan `"  gemastik 2026 "` ketika `"GEMASTIK 2026"` masih `OPEN` ditolak (`409`) dengan ID lomba yang ada.
+  - `AC-04.2`: Menyimpan `"  gemastik 2026 "` ketika `"GEMASTIK 2026"` masih `OPEN` ditolak dan langsung diarahkan ke halaman `competitions.show` milik lomba yang ada + flash `info`.
   - `AC-04.3`: Mahasiswa pengunggah tidak dapat menghapus lombanya (`403`) begitu ada minimal 1 tim yang terdaftar.
-  - `AC-04.4`: Mahasiswa ditolak (`429`) saat mencoba mengunggah kompetisi ke-4 dalam sehari.
+  - `AC-04.4`: Mahasiswa ditolak saat mencoba mengunggah kompetisi ke-4 dalam 24 jam terakhir.
 
 ---
 
@@ -142,21 +143,23 @@ TeamMatch adalah aplikasi web *full-stack* (berbasis Laravel 13 + Blade) yang me
 - **Aktor:** Mahasiswa, Ketua Tim.
 - **Prasyarat:** Email terverifikasi, `profile_completion >= 70%`, kompetisi berstatus `OPEN`.
 - **Input & Validasi:**
-  - **Buat Tim:** `competition_id` (wajib, status `OPEN`), `name` (wajib, 3–120), `description` (wajib), `min_members` (integer `>= 2`), `max_members` (integer `>= min_members`), `initial_status` (`OPEN` | `CLOSED`, default `OPEN`), `interests[]` (opsional), `availabilities[]` (opsional), `requirements[]` (opsional saat awal jika `CLOSED`; tiap item berisi `role_name`, `quota >= 1`, `description`, `skill_ids[]`).
-  - **Ubah Status:** `OPEN` ↔ `CLOSED` (hanya boleh `OPEN` jika `active_members < max_members`, `BR-10`), atau tandai `COMPLETED`.
+  - **Buat Tim:** `competition_id` (wajib, status `OPEN`), `name` (wajib, 3–120), `description` (wajib), `min_members` (integer `>= 2`), `max_members` (integer `>= min_members`), `initial_status` (`OPEN` | `CLOSED`, default `OPEN`), `interests[]` (opsional), `availabilities[]` (opsional, validasi `end_time > start_time` dan **anti-overlap pada hari yang sama** — `DEC-17`), `requirements[]` (opsional saat awal jika `CLOSED`; tiap item berisi `role_name`, `quota >= 1`, `description`, `skill_ids[]`, dengan validasi total `SUM(quota) <= max_members - 1` — `DEC-13`).
+  - **Edit Tim (`PUT /teams/{team}`):** Ketua dapat mengubah `name`, `description`, `interests[]`, `availabilities[]` (anti-overlap), serta `min_members` & `max_members` selama kompetisi `OPEN` dan tim belum `COMPLETED`, dengan syarat: `max_members >= active_members_count`, `max_members - 1 >= SUM(requirements.quota)`, dan jika tim sudah memiliki dosen pembimbing aktif atau pengajuan dosen `PENDING`, `min_members` tidak boleh melebihi `active_members_count` (`DEC-15`). Jika `max_members` diturunkan hingga sama dengan `active_members_count`, status tim otomatis menjadi `FULL`; jika dinaikkan saat tim `FULL`, status tetap `FULL` sampai ketua membukanya lagi (`BR-10`).
+  - **Ubah Status:** `OPEN` ↔ `CLOSED` (hanya boleh `OPEN` jika `active_members < max_members` & lomba `OPEN`, `BR-10`), atau tandai `COMPLETED` (hanya boleh saat kompetisi `CLOSED`, `DEC-02`).
 - **Proses & Output:**
-  1. Cek `BR-01`: Jika pembuat tim sudah menjadi anggota `ACTIVE` di tim lain pada `competition_id` yang sama → tolak (`409`).
-  2. Dalam satu transaksi: buat `team` (`leader_id = auth.id`), otomatis buat record `team_members` (`ACTIVE`, `role_name = 'Leader'`, `BR-02`), dan buat ruang percakapan (`conversation`) tim dengan ketua sebagai peserta pertama.
-  3. **Kelola Posisi & Pengaturan:** Hanya Ketua Tim (`SR-02`, `BR-11`) yang dapat CRUD `team_requirements`, `team_interests`, `team_availabilities`, dan mengubah status tim.
+  1. Cek `BR-01`: Jika pembuat tim sudah menjadi anggota `ACTIVE` di tim lain pada `competition_id` yang sama → tolak (redirect back + flash `error`).
+  2. Dalam satu transaksi: buat `team` (`leader_id = auth.id`), otomatis buat record `team_members` (`ACTIVE`, `role_name = 'Leader'`, `team_requirement_id = NULL`, `BR-02`), dan buat ruang percakapan (`conversation`) tim dengan ketua sebagai peserta pertama.
+  3. **Kelola Posisi & Pengaturan:** Hanya Ketua Tim (`SR-02`, `BR-11`) yang dapat CRUD `team_requirements` (validasi `SUM(quota) <= max_members - 1` dan penurunan `quota` tidak boleh di bawah jumlah anggota aktif yang mengisi posisi tersebut), `team_interests`, `team_availabilities`, dan mengubah status tim. Ketua yang sudah memimpin tim tetap dapat mengelola tim/mengundang kandidat/mengajukan dosen tanpa terblokir guard `profile_completion` (`DEC-16`).
   4. **Keluarkan Anggota:** Hanya Ketua Tim; tidak boleh mengeluarkan diri sendiri. Status anggota berubah menjadi `REMOVED`, dikeluarkan dari peserta chat tim, dan anggota menerima notifikasi.
-  5. **Keluar Tim (*Self-Leave*):** Anggota biasa dapat keluar sendiri **hanya saat kompetisi `OPEN`** (`BR-14`). Status berubah menjadi `LEFT`, ketua menerima notifikasi, anggota dikeluarkan dari chat tim, dan tim `FULL` **tidak otomatis** berubah ke `OPEN`. Saat kompetisi `CLOSED`, permintaan self-leave ditolak (`403`).
-  6. **Alihkan Jabatan Ketua:** Ketua dapat memindahkan `leader_id` ke salah satu anggota `ACTIVE` lain (`BR-15`). Anggota terpilih menerima notifikasi dan langsung memperoleh hak akses Ketua Tim.
+  5. **Keluar Tim (*Self-Leave*):** Anggota biasa dapat keluar sendiri **hanya saat kompetisi `OPEN`** (`BR-14`). Status berubah menjadi `LEFT`, ketua menerima notifikasi, anggota dikeluarkan dari chat tim, dan tim `FULL` **tidak otomatis** berubah ke `OPEN`. Saat kompetisi `CLOSED`, permintaan self-leave ditolak (`403` / redirect back + flash `error`).
+  6. **Alihkan Jabatan Ketua:** Ketua dapat memindahkan `leader_id` ke salah satu anggota `ACTIVE` lain (`BR-15`). Posisi `team_requirement_id` yang sebelumnya diisi ketua baru tetap dipertahankan agar kuota tidak bocor, sedangkan mantan ketua berubah `role_name` menjadi `'Anggota Umum'` bila sebelumnya ber-`role_name = 'Leader'` dengan `team_requirement_id = NULL` (`DEC-14`). Anggota terpilih menerima notifikasi dan langsung memperoleh hak akses Ketua Tim.
   7. **Bubarkan / Hapus Tim:** Hanya Ketua Tim **jika jumlah anggota `ACTIVE` == 1** (ketua sendirian, `BR-15`). Seluruh join request, invitation, dan pengajuan dosen yang `PENDING` otomatis dibatalkan.
-  8. **Tandai Tim Selesai (`COMPLETED`):** Hanya Ketua Tim. Mengubah status tim ke `COMPLETED`, mengunci perubahan anggota/rekrutmen, dan menandai pembimbingan dosen (jika ada) selesai sehingga beban bimbingan aktif dosen berkurang (`BR-14`, `BR-21`).
+  8. **Tandai Tim Selesai (`COMPLETED`):** Hanya Ketua Tim dan **hanya saat kompetisi berstatus `CLOSED`** (`DEC-02`). Mengubah status tim ke `COMPLETED`, mempertahankan `team_members.status = 'ACTIVE'` sebagai arsip riwayat, membatalkan otomatis seluruh pending requests pada tim tersebut, mengunci perubahan anggota/rekrutmen & mengubah chat menjadi *read-only*, serta mengurangi beban bimbingan aktif dosen (`teams.status != 'COMPLETED'`, `BR-14`, `BR-21`).
 - **Acceptance Criteria:**
   - `AC-05.1`: Pembuat tim otomatis tercatat sebagai anggota aktif dan tim dengan `initial_status = CLOSED` tidak muncul di pencarian/rekomendasi.
-  - `AC-05.2`: Ketua tim ditolak (`422`) jika mencoba keluar saat masih ada anggota aktif lain sebelum mengalihkan jabatan ketua.
+  - `AC-05.2`: Ketua tim ditolak (redirect back + flash `warning`) jika mencoba keluar saat masih ada anggota aktif lain sebelum mengalihkan jabatan ketua.
   - `AC-05.3`: Mengeluarkan anggota atau *self-leave* dari tim `FULL` tetap menjaga status tim `FULL` sampai ketua membukanya lagi.
+  - `AC-05.4`: Total kuota posisi tim yang melebihi `max_members - 1` ditolak pada validasi form.
 
 ---
 
@@ -174,9 +177,9 @@ TeamMatch adalah aplikasi web *full-stack* (berbasis Laravel 13 + Blade) yang me
 
 ### `SRS-FR-07` — Rekrutmen: Permintaan Gabung (*Join Request*)
 - **Aktor:** Mahasiswa (Pemohon), Ketua Tim (Peninjau).
-- **Input & Validasi:** `team_id`, `team_requirement_id` (wajib dipilih dari posisi tim yang masih punya slot kosong; **atau** null/default *"Anggota Umum"* **hanya jika** tim belum mendefinisikan `team_requirements` sama sekali, `BR-13`), `message` (opsional, maks. 500 karakter).
+- **Input & Validasi:** `team_id`, `team_requirement_id` (wajib dipilih dari posisi tim yang masih memiliki sisa kuota; **atau** `NULL` / *"Anggota Umum"* hanya jika tim belum mendefinisikan `team_requirements` sama sekali **ATAU** seluruh posisi spesifik telah penuh sementara tim masih memiliki sisa slot umum di luar total kuota posisi, `BR-13` / `DEC-13`), `message` (opsional, maks. 500 karakter).
 - **Proses & Output:**
-  1. **Kirim Permintaan:** Validasi `profile_completion >= 70%`, kompetisi `OPEN`, tim `OPEN`, sisa slot `> 0`, pemohon bukan ketua tim (`BR-03`), pemohon belum `ACTIVE` di kompetisi sama (`BR-01`), dan tidak ada request `PENDING` duplikat ke tim sama (`BR-04`). Buat status `PENDING` + kirim notifikasi ke ketua.
+  1. **Kirim Permintaan:** Validasi `profile_completion >= 70%`, kompetisi `OPEN`, tim `OPEN`, sisa slot `> 0`, pemohon bukan ketua tim (`BR-03`), pemohon belum `ACTIVE` di kompetisi sama (`BR-01`), dan tidak ada request `PENDING` duplikat ke tim sama (`BR-04`). Mahasiswa yang sebelumnya berstatus `LEFT`/`REMOVED` secara teknis diizinkan mengirim permintaan baru selama tidak `ACTIVE` di kompetisi sama; keputusan tetap di Ketua Tim (`DEC-16`). Buat status `PENDING` + kirim notifikasi ke ketua.
   2. **Batalkan (`CANCELLED`):** Hanya pemohon, selama status masih `PENDING`.
   3. **Tolak (`REJECTED`):** Hanya ketua tim, selama status masih `PENDING` + kirim notifikasi ke pemohon.
   4. **Terima (`ACCEPTED`):** Dijalankan dalam **transaksi DB + *row lock* pada tim**:
@@ -186,21 +189,21 @@ TeamMatch adalah aplikasi web *full-stack* (berbasis Laravel 13 + Blade) yang me
      - **Auto-Full (`BR-09`):** Jika `active_members_count == max_members`, ubah `team.status = 'FULL'`.
      - Kirim notifikasi penerimaan ke pemohon.
 - **Acceptance Criteria:**
-  - `AC-07.1`: Mengirim 2 join request ke tim sama saat masih `PENDING` ditolak (`409`).
-  - `AC-07.2`: Ketika 2 request diterima bersamaan untuk 1 slot terakhir, hanya 1 yang berhasil (`200`) dan yang kedua ditolak (`409 TEAM_QUOTA_FULL`).
+  - `AC-07.1`: Mengirim 2 join request ke tim sama saat masih `PENDING` ditolak (redirect back + flash `error`).
+  - `AC-07.2`: Ketika 2 request diterima bersamaan untuk 1 slot terakhir, hanya 1 yang berhasil (redirect + flash `success`) dan yang kedua ditolak (redirect back + flash `error` kuota tim penuh).
   - `AC-07.3`: Diterima di Tim A otomatis membatalkan join request `PENDING` di Tim B pada lomba yang sama, namun **tidak** membatalkan lamaran di lomba berbeda.
 
 ---
 
 ### `SRS-FR-08` — Rekrutmen: Undangan Anggota (*Invitation*)
 - **Aktor:** Ketua Tim (Pengirim), Mahasiswa (Penerima).
-- **Input & Validasi:** `team_id`, `receiver_id`, `team_requirement_id` (atau *"Anggota Umum"*, `BR-13`), `message` (opsional, maks. 500), `expires_in_days` (default dari config mis. 3 hari, rentang 1–14 hari; otomatis dipotong agar tidak melewati `competition.registration_end`).
+- **Input & Validasi:** `team_id`, `receiver_id`, `team_requirement_id` (atau *"Anggota Umum"* sesuai `BR-13` / `DEC-13`), `message` (opsional, maks. 500), `expires_in_days` (default dari config mis. 3 hari, rentang 1–14 hari; otomatis dipotong agar tidak melewati `competition.registration_end`).
 - **Proses & Output:**
-  1. **Kirim Undangan:** Verifikasi 4 syarat anti-IDOR `SR-04` (`sender` adalah ketua tim, `team` milik `sender`, `receiver` adalah mahasiswa valid & bukan diri sendiri `BR-06`, kompetisi `OPEN`), tim `OPEN` & punya slot, `receiver` memenuhi syarat dasar (`profile_completion >= 70%`, belum `ACTIVE` di kompetisi sama, `BR-07`), dan tidak ada invitation `PENDING` duplikat untuk `(team_id, receiver_id)`. Buat status `PENDING` + notifikasi ke penerima.
+  1. **Kirim Undangan:** Verifikasi 4 syarat anti-IDOR `SR-04` (`sender` adalah ketua tim, `team` milik `sender`, `receiver` adalah mahasiswa valid & bukan diri sendiri `BR-06`, kompetisi `OPEN`), tim `OPEN` & punya slot, `receiver` memenuhi syarat dasar (`profile_completion >= 70%`, `availability_status != 'NOT_AVAILABLE'` — `DEC-17`, belum `ACTIVE` di kompetisi sama, `BR-07`), dan tidak ada invitation `PENDING` duplikat untuk `(team_id, receiver_id)`. Buat status `PENDING` + notifikasi ke penerima.
   2. **Batalkan (`CANCELLED`):** Hanya ketua tim, selama `PENDING`.
   3. **Tolak (`REJECTED`):** Hanya penerima, selama `PENDING` + notifikasi ke ketua.
-  4. **Terima (`ACCEPTED`):** Hanya penerima, dalam **transaksi DB + *row lock***:
-     - Verifikasi belum melewati `expires_at` (jika lewat → ubah `EXPIRED` & tolak `410`/`422`), kuota tim tersedia (`BR-05`), penerima belum `ACTIVE` di kompetisi sama (`BR-08`).
+  4. **Terima (`ACCEPTED`):** Hanya penerima (wajib `profile_completion >= 70%`), dalam **transaksi DB + *row lock***:
+     - Verifikasi belum melewati `expires_at` (jika lewat → ubah `EXPIRED` & tolak via redirect back + flash `error`), kuota tim tersedia (`BR-05`), penerima belum `ACTIVE` di kompetisi sama (`BR-08`).
      - Masukkan ke `team_members` (`ACTIVE`) & `conversation_members`, jalankan **Auto-Cancel (`BR-16`)**, cek **Auto-Full (`BR-09`)**, dan kirim notifikasi ke ketua.
 - **Acceptance Criteria:**
   - `AC-08.1`: Ketua tim A tidak dapat mengirim undangan mengatasnamakan tim B (`403`).
@@ -224,8 +227,8 @@ TeamMatch adalah aplikasi web *full-stack* (berbasis Laravel 13 + Blade) yang me
      - Saat kompetisi `OPEN`: Ketua dapat melepas dosen **atau** dosen dapat mengundurkan diri → `advisor_id` dikosongkan, dosen dikeluarkan dari `conversation_members` tim, notifikasi dikirim ke pihak lawan.
      - Saat kompetisi `CLOSED`: Dosen hanya dapat mengundurkan diri dalam kondisi darurat (wajib menyertakan `reason`), atau pelepasan dilakukan oleh Admin.
 - **Acceptance Criteria:**
-  - `AC-09.1`: Tim dengan `min_members = 3` dan anggota aktif `2` ditolak (`422`) saat mencoba mengajukan dosen pembimbing.
-  - `AC-09.2`: Tim yang masih memiliki 1 pengajuan `PENDING` ditolak (`409`) jika mengajukan ke dosen kedua sebelum yang pertama dibatalkan/ditolak.
+  - `AC-09.1`: Tim dengan `min_members = 3` dan anggota aktif `2` ditolak (redirect back + flash `warning`) saat mencoba mengajukan dosen pembimbing.
+  - `AC-09.2`: Tim yang masih memiliki 1 pengajuan `PENDING` ditolak (redirect back + flash `warning`) jika mengajukan ke dosen kedua sebelum yang pertama dibatalkan/ditolak.
   - `AC-09.3`: Satu dosen dapat berstatus pembimbing aktif di 3 tim sekaligus (pada lomba sama maupun berbeda) dan otomatis masuk ke 3 ruang chat tim tersebut tanpa memperoleh hak edit anggota/rekrutmen.
 
 ---
@@ -233,12 +236,12 @@ TeamMatch adalah aplikasi web *full-stack* (berbasis Laravel 13 + Blade) yang me
 ### `SRS-FR-10` — Sistem Rekomendasi Dua Arah (Rule-Based MVP)
 - **Aktor:** Mahasiswa (Mode A), Ketua Tim (Mode B).
 - **Input:**
-  - **Mode A (Mahasiswa → Tim):** `competition_id` (wajib, status `OPEN`), filter opsional `limit` (default 20).
-  - **Mode B (Tim → Mahasiswa):** `team_id` (pengakses wajib Ketua Tim), filter opsional `team_requirement_id` (untuk menyaring kecocokan spesifik ke posisi FE/BE tertentu), `limit` (default 20).
+  - **Mode A (Mahasiswa → Tim):** `competition_id` (wajib, status `OPEN`), filter opsional `limit` (default 20). Mahasiswa berstatus `NOT_AVAILABLE` tetap diperbolehkan melihat Mode A untuk meninjau peluang tim (`DEC-17`).
+  - **Mode B (Tim → Mahasiswa):** `team_id` (pengakses wajib Ketua Tim), filter opsional `team_requirement_id` (untuk menyaring kecocokan spesifik ke posisi FE/BE tertentu), `limit` (default 20). Mahasiswa berstatus `NOT_AVAILABLE` **dikeluarkan keras** dari kandidat Mode B (`DEC-17`).
 - **Proses & Output:** Menjalankan penyaringan awal + perhitungan 5 parameter + penyusunan `breakdown` & `reasons[]` sesuai spesifikasi matematis pada **§4.2**, mengurutkan descending, menyimpan riwayat ke `recommendations` secara *asynchronous/bulk*, dan mengembalikan daftar hasil.
-- **Skenario Gagal:** Kompetisi `CLOSED` → `422` (`COMPETITION_CLOSED`); mahasiswa `profile_completion < 70%` → `403`.
+- **Skenario Gagal:** Kompetisi `CLOSED` → tampilkan empty state / flash `error`; mahasiswa `profile_completion < 70%` → tampilkan banner peringatan / arahkan ke `student.profile.edit`.
 - **Acceptance Criteria:**
-  - `AC-10.1`: Mahasiswa yang sudah aktif di tim lain pada lomba sama tidak muncul di Mode B.
+  - `AC-10.1`: Mahasiswa yang sudah aktif di tim lain pada lomba sama atau berstatus `NOT_AVAILABLE` tidak muncul di Mode B.
   - `AC-10.2`: Tim `FULL` atau `CLOSED` tidak muncul di Mode A.
   - `AC-10.3`: Setiap item hasil selalu memuat `score` (0–100), `breakdown` (5 parameter), dan `reasons[]` yang tidak kosong.
 
@@ -250,11 +253,11 @@ TeamMatch adalah aplikasi web *full-stack* (berbasis Laravel 13 + Blade) yang me
 - **Proses & Output:**
   1. Setiap tim memiliki tepat 1 ruang chat utama. Peserta chat dikelola otomatis oleh sistem (masuk saat membuat tim / diterima sebagai anggota / menerima sebagai dosen pembimbing; keluar saat `LEFT`, `REMOVED`, atau lepas pembimbingan).
   2. Pengguna hanya dapat membaca dan mengirim pesan pada percakapan di mana ia terdaftar di `conversation_members` (`SR-02`).
-  3. Pesan terkirim dikirimkan secara *real-time* (WebSocket/Reverb) ke peserta lain yang online dan mendukung penandaan `read_at`.
+  3. Pesan terkirim dikirimkan secara *real-time* (WebSocket/Reverb) ke peserta lain yang online, dan status baca/belum dibaca (*unread*) dilacak per peserta melalui `conversation_members.last_read_at` (`DEC-01`).
   4. Ruang chat **tetap terbuka dan aktif** meskipun kompetisi sudah berubah menjadi `CLOSED` (selama tim belum dihapus). Untuk tim `COMPLETED`, chat menjadi mode *read-only* (hanya baca).
 - **Acceptance Criteria:**
   - `AC-11.1`: Pengguna di luar tim (termasuk Admin) mendapat `403` saat mencoba mengakses atau mengirim pesan ke chat tim.
-  - `AC-11.2`: Pada tanggal setelah `registration_end` (`CLOSED`), anggota & dosen pembimbing tetap berhasil mengirim pesan (`201`).
+  - `AC-11.2`: Pada tanggal setelah `registration_end` (`CLOSED`), anggota & dosen pembimbing tetap berhasil mengirim pesan (`201` pada route JSON internal).
 
 ---
 
@@ -270,10 +273,10 @@ TeamMatch adalah aplikasi web *full-stack* (berbasis Laravel 13 + Blade) yang me
 ### `SRS-FR-13` — Panel Admin: Pengguna, Master Data, Moderasi, Laporan & Audit
 - **Aktor:** Admin (`role = admin`).
 - **Proses & Output:**
-  1. **User Management:** CRUD user (termasuk membuat akun `lecturer` dan `admin`), nonaktifkan/blokir akun (`is_active = false`, langsung menghentikan sesi aktif).
-  2. **Master Data:** CRUD `skills` (`name` unik, `category`) dan `interests` (`name` unik). Tidak boleh menghapus master yang sedang dipakai tanpa validasi/konfirmasi.
-  3. **Moderasi Kompetisi:** Verifikasi (`is_verified = true`), edit/hapus lomba mana saja, tutup paksa (`CLOSED`), dan perpanjang `registration_end` (otomatis kembali `OPEN`).
-  4. **Pengawasan & Intervensi Darurat Tim:** Lihat seluruh tim lintas kompetisi; aksi darurat keluarkan anggota, lepas/ganti dosen, atau bubarkan tim bermasalah (wajib mencatat alasan ke audit log & mengirim notifikasi ke tim).
+  1. **User Management:** Daftar, tambah, edit (via modal/inline), dan aktifkan/nonaktifkan user — termasuk membuat akun `lecturer` dan `admin` yang otomatis terverifikasi email (`email_verified_at = now()`, `DEC-05`). **Tidak ada hard-delete user** demi integritas riwayat & audit; pemblokiran menggunakan `is_active = false` yang langsung menghentikan sesi aktif (`DEC-19`).
+  2. **Master Data:** CRUD `skills` (`name` unik, `category`) dan `interests` (`name` unik). Penghapusan data master yang masih dipakai user atau tim **ditolak** dengan pesan flash `error` informatif (`DEC-09`).
+  3. **Moderasi Kompetisi:** Verifikasi (`is_verified = true`), edit/hapus lomba mana saja, tutup paksa (`CLOSED`), dan perpanjang `registration_end` (otomatis kembali `OPEN`, tanpa membuka ulang tim `COMPLETED` maupun pending requests lama — `DEC-16`).
+  4. **Pengawasan & Intervensi Darurat Tim:** Lihat seluruh tim lintas kompetisi; aksi darurat keluarkan anggota, lepas dosen pembimbing (`DEC-10`), atau bubarkan tim bermasalah (wajib mencatat alasan `reason` ke audit log & mengirim notifikasi ke tim).
   5. **Laporan:** Ringkasan metrik total user per role, lomba aktif vs arsip, tim per kompetisi berdasarkan status (`OPEN`/`FULL`/`CLOSED`/`COMPLETED`), dan persentase tim yang memiliki Dosen Pembimbing.
   6. **Audit Log (`activity_logs`):** Mencatat otomatis setiap aksi mutasi penting (`user_id`, `action`, `model_type`, `model_id`, `old_values`, `new_values`, `ip_address`, `created_at`) yang dapat difilter Admin dan bersifat *immutable* (tidak dapat diubah/dihapus via API).
 - **Acceptance Criteria:**
@@ -315,6 +318,7 @@ Konstanta **Skor Netral Data Kosong**: $S_{\text{neutral}} = 50.0$.
    - Jika $|R| = 0$: $S_{\text{skill}} = 50.0$.
    - Jika $|R| > 0$:
      $$S_{\text{skill}} = \frac{|U_{\text{skills}} \cap R|}{|R|} \times 100$$
+   - *Catatan MVP (`rule_v1.0` — `DEC-17`):* Atribut `user_skills.level` (`BEGINNER`/`INTERMEDIATE`/`ADVANCED`) ditampilkan sebagai konteks visual di kartu kandidat untuk membantu keputusan Ketua Tim dan tidak memengaruhi rumus skor $S_{\text{skill}}$ di rilis awal (siap dipakai pada pembobotan/AI Tahap 7).
 
 2. **Interest Score ($S_{\text{interest}}$):**
    - Himpunan minat tim ($I_T$) dan minat mahasiswa ($I_U$).
@@ -323,9 +327,9 @@ Konstanta **Skor Netral Data Kosong**: $S_{\text{neutral}} = 50.0$.
      $$S_{\text{interest}} = \frac{|I_U \cap I_T|}{|I_T|} \times 100$$
 
 3. **Availability Score ($S_{\text{avail}}$):**
-   - Misalkan tim memiliki $D$ slot jadwal ($T_1, \dots, T_D$).
+   - Misalkan tim memiliki $D$ slot jadwal ($T_1, \dots, T_D$, tervalidasi anti-overlap pada hari yang sama — `DEC-17`).
    - Jika $D = 0$: $S_{\text{avail}} = 50.0$.
-   - Jika $D > 0$ dan mahasiswa belum mengisi jadwal detail: $S_{\text{avail}} = 0.0$ (atau penyesuaian ringan jika `AVAILABLE` sesuai config, default `0.0` agar mendorong pengisian jadwal).
+   - Jika $D > 0$ dan mahasiswa belum mengisi jadwal detail: $S_{\text{avail}} = 0.0$ (deterministik untuk mendorong pengisian jadwal — `DEC-17`).
    - Untuk setiap slot tim $T_i$ pada hari $d_i$ dengan durasi $L_i = \text{end}(T_i) - \text{start}(T_i) > 0$:
      $$\text{overlap}_i = \sum_{S_j \in \text{Student}(d_i)} \max\Big(0,\; \min(\text{end}(T_i), \text{end}(S_j)) - \max(\text{start}(T_i), \text{start}(S_j))\Big)$$
      $$\text{ratio}_i = \min\left(1.0,\; \frac{\text{overlap}_i}{L_i}\right)$$
@@ -350,7 +354,7 @@ Konstanta **Skor Netral Data Kosong**: $S_{\text{neutral}} = 50.0$.
 ### 5.1 Tugas Terjadwal (*Scheduled Jobs*)
 | Tugas | Frekuensi | Aksi Sistem |
 | :--- | :---: | :--- |
-| **Auto-Close Kompetisi (`BR-26`)** | Setiap 5–15 menit | Cari kompetisi `OPEN` dengan `registration_end <= now()` → ubah status menjadi `CLOSED` → otomatis ubah semua `join_requests`, `invitations`, dan `advisor_requests` berstatus `PENDING` pada kompetisi tersebut menjadi `EXPIRED`/`CANCELLED` → kirim notifikasi ringkas. |
+| **Auto-Close Kompetisi (`BR-26`)** | Setiap 5 menit | Cari kompetisi `OPEN` dengan `registration_end <= now()` → ubah status menjadi `CLOSED` → ubah `join_requests` `PENDING` menjadi `CANCELLED` (`cancel_reason = 'Kompetisi telah ditutup'`) serta `invitations` dan `advisor_requests` `PENDING` menjadi `EXPIRED` (`DEC-07`) → kirim notifikasi ringkas. |
 | **Auto-Expire Undangan & Pengajuan Dosen** | Setiap 15 menit | Cari `invitations` dan `advisor_requests` berstatus `PENDING` dengan `expires_at <= now()` → ubah status menjadi `EXPIRED` → kirim notifikasi ke pengirim. |
 
 ### 5.2 Penanganan Concurrency (Anti Race Condition)

@@ -1,9 +1,9 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "teammatch/teammatch",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
+    "description": "TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa berbasis Laravel 13 Full-Stack Blade.",
+    "keywords": ["teammatch", "laravel", "competition", "student-team", "recommendation"],
     "license": "MIT",
     "require": {
         "php": "^8.3",
