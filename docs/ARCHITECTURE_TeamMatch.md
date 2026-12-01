@@ -3,11 +3,11 @@
 | Atribut | Detail |
 | :--- | :--- |
 | **Nama Sistem** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa |
-| **Versi Dokumen** | 1.1 — Full-Stack Laravel 13 Blade (Selaras dengan `PRD_TeamMatch.md` v2.2 & `SRS_TeamMatch.md` v1.1) |
+| **Versi Dokumen** | 1.2 — Full-Stack Laravel 13 Blade (Selaras dengan `PRD` v2.3, `SRS` v1.2 & Keputusan `DEC-01`–`DEC-20`) |
 | **Arsitektur** | **Laravel 13 Full-Stack Monolith** (Server-Rendered **Blade** + **Tailwind CSS** + **Alpine.js** + **Vite**) |
 | **Runtime & Auth** | **PHP 8.3+ / 8.4** • **Session-Based Auth (`web` guard)** + `PreventRequestForgery` (CSRF) |
 | **Database** | **PostgreSQL 16+** (dengan ekstensi `pg_trgm`) |
-| **Cache, Queue & Real-Time** | **Redis 7+** • **Laravel Reverb** + **Laravel Echo** (WebSocket Chat & Notifikasi) |
+| **Cache, Queue & Real-Time** | **Driver `database` (Dev Lokal)** / **Redis 7+ (Produksi)** • **Laravel Reverb** + **Laravel Echo** (WebSocket Chat & Notifikasi) |
 | **Tahap Lanjutan (Fase 7)** | Opsional AI Layer: **Laravel 13 AI SDK** atau **FastAPI (Python) + Gemini AI** |
 
 ---
@@ -109,27 +109,33 @@ app/
 │   ├── AvailabilityStatus.php                # AVAILABLE | LIMITED | NOT_AVAILABLE
 │   ├── AdvisingStatus.php                    # AVAILABLE | FULL
 │   ├── RequestStatus.php                     # PENDING | ACCEPTED | REJECTED | EXPIRED | CANCELLED
-│   └── SkillLevel.php                        # BEGINNER | INTERMEDIATE | ADVANCED
+│   ├── SkillLevel.php                        # BEGINNER | INTERMEDIATE | ADVANCED
+│   └── DayOfWeek.php                         # MONDAY .. SUNDAY
 ├── Http/
 │   ├── Controllers/
 │   │   ├── LandingController.php             # Landing Page publik (Beranda, Lomba OPEN, Statistik)
+│   │   ├── DashboardRedirectController.php   # Redirect /dashboard otomatis sesuai role
+│   │   ├── AvatarController.php              # Sajikan foto profil private disk (GET /avatars/{user} — DEC-04)
 │   │   ├── Auth/                             # Register, Login, Logout, Verify Email, Reset Password
-│   │   ├── Student/                          # Dashboard, Profile, Skill/Interest/Availability, MyTeams, Explore
+│   │   ├── Student/                          # Dashboard, Profile, ProfileAttribute, ExploreTeam (Mode A), RecruitmentPage
+│   │   ├── Lecturer/                         # Dashboard, Profile, Advisor (pengajuan & tim bimbingan)
 │   │   ├── CompetitionController.php         # Katalog, Detail + Tim, Unggah, Live Check Duplicate
-│   │   ├── TeamController.php                # CRUD Tim, Posisi FE/BE, Status, Leave, Transfer Leader
+│   │   ├── TeamController.php                # Tim Saya, CRUD Tim, Detail (5 tab Ketua termasuk Mode B & Direktori Dosen)
+│   │   ├── TeamRequirementController.php     # CRUD Posisi (FE/BE) + kuota + skill
+│   │   ├── TeamMemberController.php          # Keluarkan anggota, Self-Leave, Alihkan Ketua
 │   │   ├── JoinRequestController.php         # Kirim, Batal, Terima, Tolak Join Request
 │   │   ├── InvitationController.php          # Kirim, Batal, Terima, Tolak Invitation
-│   │   ├── RecommendationController.php      # Mode A (Mahasiswa -> Tim) & Mode B (Tim -> Kandidat)
-│   │   ├── AdvisorRequestController.php      # Direktori Dosen, Pengajuan, Terima/Tolak, Lepas/Mundur
-│   │   ├── ChatController.php                # Daftar percakapan, baca & kirim pesan (Reverb)
+│   │   ├── AdvisorRequestController.php      # Ajukan, Batal, Terima, Tolak, Lepas/Mundur Dosen
+│   │   ├── ChatController.php                # Daftar percakapan, baca (last_read_at) & kirim pesan (Reverb)
 │   │   ├── NotificationController.php        # Daftar & tandai notifikasi dibaca
-│   │   └── Admin/                            # Dashboard/Reports, Users, Master, Competitions, Teams, AuditLogs
+│   │   └── Admin/                            # Dashboard/Reports, Users, MasterData/Skills/Interests, Competitions, Teams, ActivityLogs
 │   ├── Middleware/
 │   │   ├── EnsureProfileCompleted.php        # Guard profile_completion >= 70%
-│   │   ├── EnsureAccountActive.php           # Logout & tolak user is_active = false
-│   │   └── EnsureRole.php                    # Middleware role (student | lecturer | admin)
+│   │   ├── EnsureAccountActive.php           # Logout & tolak user is_active = false / sesi pasca password_changed_at
+│   │   ├── EnsureRole.php                    # Middleware role (student | lecturer | admin)
+│   │   └── SecurityHeadersMiddleware.php     # Security headers produksi (Fase 11)
 │   └── Requests/                             # FormRequest validasi ketat (SR-06)
-├── Models/                                   # Eloquent Models (PHP Attributes Laravel 13)
+├── Models/                                   # 24 Eloquent Models (PHP Attributes Laravel 13)
 ├── Observers/
 │   └── AuditActivityObserver.php             # Pencatatan otomatis ke activity_logs (NFR-06)
 ├── Policies/
@@ -142,11 +148,12 @@ app/
 │   └── NotificationPolicy.php
 ├── Services/
 │   ├── ProfileCompletionService.php          # Rumus kelengkapan profil 0-100% (SRS §4.1)
-│   ├── CompetitionDuplicateService.php       # Normalisasi & pg_trgm live suggestion (BR-22)
+│   ├── CompetitionDuplicateService.php       # Normalisasi nama/URL (DEC-11) & pg_trgm live suggestion (BR-22)
 │   ├── RecruitmentService.php                # Transaction + lockForUpdate + Auto-Cancel + Auto-Full
 │   ├── AdvisorService.php                    # Pengajuan, terima/tolak, auto-join chat, lepas/mundur
 │   ├── RuleBasedRecommendationService.php    # Implementasi 5 parameter + neutral score 50 (SRS §4.2)
-│   └── NotificationService.php               # Simpan DB + broadcast Reverb
+│   ├── NotificationService.php               # Simpan DB + broadcast Reverb
+│   └── AuditLogService.php                   # Pencatatan aksi bisnis custom + reason (NFR-06)
 └── Jobs/
     ├── PersistRecommendationHistoryJob.php   # Simpan log recommendations secara async
     └── SendNotificationJob.php
@@ -175,6 +182,9 @@ Seluruh parameter bisnis yang dapat berubah disimpan di konfigurasi (`NFR-05`), 
 - `profile_completion_min`: `70`
 - `student_daily_competition_limit`: `3`
 - `default_invitation_expiry_days`: `3`
+- `max_invitation_expiry_days`: `14`
+- `prodi_options`: daftar pilihan baku program studi (`DEC-18`)
+- `competition_types`: daftar pilihan baku jenis kompetisi (`DEC-18`)
 - `recommendation.neutral_score`: `50.0`
 - `recommendation.algorithm_version`: `'rule_v1.0'`
 - `recommendation.weights`: `skill => 0.40`, `interest => 0.25`, `availability => 0.20`, `experience => 0.10`, `prodi => 0.05`
@@ -231,7 +241,7 @@ erDiagram
 
 | # | Tabel | Kolom & Tipe Data PostgreSQL | Constraint & Index Wajib |
 | :---: | :--- | :--- | :--- |
-| 1 | `users` | `id BIGSERIAL PK`, `name VARCHAR(120)`, `email VARCHAR(255)`, `password VARCHAR(255)`, `role VARCHAR(20)` (`student`\|`lecturer`\|`admin`), `is_active BOOLEAN DEFAULT TRUE`, `email_verified_at TIMESTAMPTZ NULL`, `remember_token VARCHAR(100) NULL`, timestamps | `UNIQUE(email)`, `INDEX(role, is_active)` |
+| 1 | `users` | `id BIGSERIAL PK`, `name VARCHAR(120)`, `email VARCHAR(255)`, `password VARCHAR(255)`, `role VARCHAR(20)` (`student`\|`lecturer`\|`admin`), `is_active BOOLEAN DEFAULT TRUE`, `email_verified_at TIMESTAMPTZ NULL`, `password_changed_at TIMESTAMPTZ NULL`, `remember_token VARCHAR(100) NULL`, timestamps | `UNIQUE(email)`, `INDEX(role, is_active)` *(tanpa hard-delete user; pemblokiran lewat `is_active = false` — `DEC-19`)* |
 | 2 | `student_profiles` | `id BIGSERIAL PK`, `user_id BIGINT`, `nim VARCHAR(50)`, `prodi VARCHAR(120)`, `semester SMALLINT NULL`, `bio TEXT NULL`, `photo VARCHAR(255) NULL`, `availability_status VARCHAR(20) DEFAULT 'AVAILABLE'`, `availability_description TEXT NULL`, `experience TEXT NULL`, `portfolio_url VARCHAR(255) NULL`, `profile_completion SMALLINT DEFAULT 0`, timestamps | `UNIQUE(user_id)` FK→`users(id) ON DELETE CASCADE`, `UNIQUE(nim)`, `INDEX(availability_status, profile_completion)`, `INDEX(prodi)` |
 | 3 | `lecturer_profiles` | `id BIGSERIAL PK`, `user_id BIGINT`, `prodi VARCHAR(120)`, `expertise TEXT`, `advising_status VARCHAR(20) DEFAULT 'AVAILABLE'` (`AVAILABLE`\|`FULL`), `bio TEXT NULL`, timestamps | `UNIQUE(user_id)` FK→`users(id) ON DELETE CASCADE`, `INDEX(advising_status)` |
 | 4 | `skills` | `id BIGSERIAL PK`, `name VARCHAR(120)`, `category VARCHAR(80)`, timestamps | `UNIQUE(name)`, `INDEX(category)` |
@@ -244,9 +254,9 @@ erDiagram
 
 | # | Tabel | Kolom & Tipe Data PostgreSQL | Constraint & Index Wajib |
 | :---: | :--- | :--- | :--- |
-| 9 | `competitions` | `id BIGSERIAL PK`, `created_by BIGINT`, `name VARCHAR(255)`, `normalized_name VARCHAR(255)`, `organizer VARCHAR(255)`, `description TEXT`, `competition_type VARCHAR(80)`, `registration_end TIMESTAMPTZ`, `location VARCHAR(255) NULL`, `guide_url VARCHAR(255) NULL`, `normalized_guide_url VARCHAR(255) NULL`, `is_verified BOOLEAN DEFAULT FALSE`, `status VARCHAR(20) DEFAULT 'OPEN'` (`OPEN`\|`CLOSED`), timestamps | FK→`users(created_by)`, `INDEX(status, registration_end)`, `INDEX(created_by, created_at)` *(untuk cek limit 3/hari)*, **GIN Index `pg_trgm`** pada `normalized_name`, **Partial Unique:** `UNIQUE(normalized_name) WHERE status = 'OPEN'` dan `UNIQUE(normalized_guide_url) WHERE status = 'OPEN' AND normalized_guide_url IS NOT NULL` (`BR-22`, `BR-23`) |
-| 10 | `teams` | `id BIGSERIAL PK`, `competition_id BIGINT`, `leader_id BIGINT`, `advisor_id BIGINT NULL`, `name VARCHAR(120)`, `description TEXT`, `min_members SMALLINT`, `max_members SMALLINT`, `status VARCHAR(20) DEFAULT 'OPEN'` (`OPEN`\|`FULL`\|`CLOSED`\|`COMPLETED`), timestamps | FK→`competitions`, `users(leader_id)`, `users(advisor_id) ON DELETE SET NULL`, `INDEX(competition_id, status)`, `INDEX(advisor_id, status)`, `CHECK(min_members >= 2 AND max_members >= min_members)` |
-| 11 | `team_members` | `id BIGSERIAL PK`, `team_id BIGINT`, `competition_id BIGINT`, `user_id BIGINT`, `team_requirement_id BIGINT NULL`, `role_name VARCHAR(100) DEFAULT 'Anggota Umum'`, `status VARCHAR(20) DEFAULT 'ACTIVE'` (`ACTIVE`\|`LEFT`\|`REMOVED`), `joined_at TIMESTAMPTZ`, `left_at TIMESTAMPTZ NULL`, timestamps | FK→`teams`, `competitions`, `users`, `team_requirements ON DELETE SET NULL`, `INDEX(team_id, status)`, **Partial Unique:** `UNIQUE(user_id, competition_id) WHERE status = 'ACTIVE'` *(kunci mutlak `BR-01` & `BR-08` di level DB!)* |
+| 9 | `competitions` | `id BIGSERIAL PK`, `created_by BIGINT`, `name VARCHAR(255)`, `normalized_name VARCHAR(255)`, `organizer VARCHAR(255)`, `description TEXT`, `competition_type VARCHAR(80)`, `registration_end TIMESTAMPTZ`, `location VARCHAR(255) NULL`, `guide_url VARCHAR(255) NULL`, `normalized_guide_url VARCHAR(255) NULL`, `is_verified BOOLEAN DEFAULT FALSE`, `status VARCHAR(20) DEFAULT 'OPEN'` (`OPEN`\|`CLOSED`), timestamps | FK→`users(created_by) ON DELETE RESTRICT`, `INDEX(status, registration_end)`, `INDEX(created_by, created_at)` *(untuk cek limit 3/hari)*, **GIN Index `pg_trgm`** pada `normalized_name`, **Partial Unique:** `UNIQUE(normalized_name) WHERE status = 'OPEN'` dan `UNIQUE(normalized_guide_url) WHERE status = 'OPEN' AND normalized_guide_url IS NOT NULL` (`BR-22`, `BR-23`) |
+| 10 | `teams` | `id BIGSERIAL PK`, `competition_id BIGINT`, `leader_id BIGINT`, `advisor_id BIGINT NULL`, `name VARCHAR(120)`, `description TEXT`, `min_members SMALLINT`, `max_members SMALLINT`, `status VARCHAR(20) DEFAULT 'OPEN'` (`OPEN`\|`FULL`\|`CLOSED`\|`COMPLETED`), timestamps | FK→`competitions ON DELETE CASCADE`, `users(leader_id) ON DELETE RESTRICT`, `users(advisor_id) ON DELETE SET NULL`, `INDEX(competition_id, status)`, `INDEX(advisor_id, status)`, `CHECK(min_members >= 2 AND max_members >= min_members)` |
+| 11 | `team_members` | `id BIGSERIAL PK`, `team_id BIGINT`, `competition_id BIGINT`, `user_id BIGINT`, `team_requirement_id BIGINT NULL`, `role_name VARCHAR(100) DEFAULT 'Anggota Umum'`, `status VARCHAR(20) DEFAULT 'ACTIVE'` (`ACTIVE`\|`LEFT`\|`REMOVED`), `joined_at TIMESTAMPTZ`, `left_at TIMESTAMPTZ NULL`, timestamps | FK→`teams ON DELETE CASCADE`, `competitions ON DELETE CASCADE`, `users ON DELETE CASCADE`, `team_requirements ON DELETE SET NULL`, `INDEX(team_id, status)`, **Partial Unique:** `UNIQUE(user_id, competition_id) WHERE status = 'ACTIVE'` *(kunci mutlak `BR-01` & `BR-08` di level DB!)* |
 | 12 | `team_requirements` | `id BIGSERIAL PK`, `team_id BIGINT`, `role_name VARCHAR(100)`, `description TEXT NULL`, `quota SMALLINT`, timestamps | FK→`teams` ON DELETE CASCADE, `INDEX(team_id)`, `CHECK(quota >= 1)` |
 | 13 | `team_requirement_skills` | `id BIGSERIAL PK`, `team_requirement_id BIGINT`, `skill_id BIGINT`, `created_at TIMESTAMPTZ` | `UNIQUE(team_requirement_id, skill_id)`, FK→`team_requirements` & `skills` ON DELETE CASCADE |
 | 14 | `team_interests` | `id BIGSERIAL PK`, `team_id BIGINT`, `interest_id BIGINT`, `created_at TIMESTAMPTZ` | `UNIQUE(team_id, interest_id)`, FK→`teams` & `interests` ON DELETE CASCADE |
@@ -256,20 +266,20 @@ erDiagram
 
 | # | Tabel | Kolom & Tipe Data PostgreSQL | Constraint & Index Wajib |
 | :---: | :--- | :--- | :--- |
-| 16 | `join_requests` | `id BIGSERIAL PK`, `team_id BIGINT`, `user_id BIGINT`, `team_requirement_id BIGINT NULL`, `role_name VARCHAR(100) DEFAULT 'Anggota Umum'`, `message TEXT NULL`, `status VARCHAR(20) DEFAULT 'PENDING'`, `cancel_reason VARCHAR(255) NULL`, timestamps | FK→`teams`, `users`, `team_requirements ON DELETE SET NULL`, `INDEX(team_id, status)`, `INDEX(user_id, status)`, **Partial Unique:** `UNIQUE(team_id, user_id) WHERE status = 'PENDING'` (`BR-04`) |
-| 17 | `invitations` | `id BIGSERIAL PK`, `team_id BIGINT`, `sender_id BIGINT`, `receiver_id BIGINT`, `team_requirement_id BIGINT NULL`, `role_name VARCHAR(100) DEFAULT 'Anggota Umum'`, `message TEXT NULL`, `status VARCHAR(20) DEFAULT 'PENDING'`, `expires_at TIMESTAMPTZ`, timestamps | FK→`teams`, `users(sender_id)`, `users(receiver_id)`, `team_requirements ON DELETE SET NULL`, `INDEX(receiver_id, status)`, `INDEX(expires_at) WHERE status = 'PENDING'`, **Partial Unique:** `UNIQUE(team_id, receiver_id) WHERE status = 'PENDING'` |
-| 18 | `advisor_requests` | `id BIGSERIAL PK`, `team_id BIGINT`, `sender_id BIGINT`, `lecturer_id BIGINT`, `message TEXT`, `rejection_reason VARCHAR(300) NULL`, `status VARCHAR(20) DEFAULT 'PENDING'`, `expires_at TIMESTAMPTZ`, timestamps | FK→`teams`, `users(sender_id)`, `users(lecturer_id)`, `INDEX(lecturer_id, status)`, `INDEX(expires_at) WHERE status = 'PENDING'`, **Partial Unique:** `UNIQUE(team_id) WHERE status = 'PENDING'` *(kunci mutlak `BR-18` di level DB!)* |
+| 16 | `join_requests` | `id BIGSERIAL PK`, `team_id BIGINT`, `user_id BIGINT`, `team_requirement_id BIGINT NULL`, `role_name VARCHAR(100) DEFAULT 'Anggota Umum'`, `message TEXT NULL`, `status VARCHAR(20) DEFAULT 'PENDING'`, `cancel_reason VARCHAR(255) NULL`, timestamps | FK→`teams ON DELETE CASCADE`, `users ON DELETE CASCADE`, `team_requirements ON DELETE SET NULL`, `INDEX(team_id, status)`, `INDEX(user_id, status)`, **Partial Unique:** `UNIQUE(team_id, user_id) WHERE status = 'PENDING'` (`BR-04`) |
+| 17 | `invitations` | `id BIGSERIAL PK`, `team_id BIGINT`, `sender_id BIGINT`, `receiver_id BIGINT`, `team_requirement_id BIGINT NULL`, `role_name VARCHAR(100) DEFAULT 'Anggota Umum'`, `message TEXT NULL`, `status VARCHAR(20) DEFAULT 'PENDING'`, `expires_at TIMESTAMPTZ`, timestamps | FK→`teams ON DELETE CASCADE`, `users(sender_id) ON DELETE CASCADE`, `users(receiver_id) ON DELETE CASCADE`, `team_requirements ON DELETE SET NULL`, `INDEX(receiver_id, status)`, `INDEX(expires_at) WHERE status = 'PENDING'`, **Partial Unique:** `UNIQUE(team_id, receiver_id) WHERE status = 'PENDING'` |
+| 18 | `advisor_requests` | `id BIGSERIAL PK`, `team_id BIGINT`, `sender_id BIGINT`, `lecturer_id BIGINT`, `message TEXT`, `rejection_reason VARCHAR(300) NULL`, `status VARCHAR(20) DEFAULT 'PENDING'`, `expires_at TIMESTAMPTZ`, timestamps | FK→`teams ON DELETE CASCADE`, `users(sender_id) ON DELETE CASCADE`, `users(lecturer_id) ON DELETE CASCADE`, `INDEX(lecturer_id, status)`, `INDEX(expires_at) WHERE status = 'PENDING'`, **Partial Unique:** `UNIQUE(team_id) WHERE status = 'PENDING'` *(kunci mutlak `BR-18` di level DB!)* |
 
 ### 4.5 Modul Rekomendasi, Komunikasi, Notifikasi & Audit (6 Tabel)
 
 | # | Tabel | Kolom & Tipe Data PostgreSQL | Constraint & Index Wajib |
 | :---: | :--- | :--- | :--- |
-| 19 | `recommendations` | `id BIGSERIAL PK`, `request_user_id BIGINT`, `team_id BIGINT`, `candidate_user_id BIGINT NULL`, `competition_id BIGINT`, `score NUMERIC(5,2)`, `mode VARCHAR(20) DEFAULT 'rule_based'` (`rule_based`\|`ai_enhanced`), `breakdown JSONB`, `explanation JSONB`, `algorithm_version VARCHAR(30)`, `created_at TIMESTAMPTZ` | FK→`users`, `teams`, `competitions`, `INDEX(request_user_id, competition_id, created_at DESC)`, `INDEX(team_id, score DESC)` |
-| 20 | `notifications` | `id BIGSERIAL PK`, `user_id BIGINT`, `type VARCHAR(80)`, `title VARCHAR(255)`, `message TEXT`, `data JSONB NULL`, `read_at TIMESTAMPTZ NULL`, `created_at TIMESTAMPTZ` | FK→`users` ON DELETE CASCADE, `INDEX(user_id, read_at, created_at DESC)` |
-| 21 | `conversations` | `id BIGSERIAL PK`, `competition_id BIGINT`, `team_id BIGINT`, timestamps | `UNIQUE(team_id)`, FK→`competitions`, `teams` ON DELETE CASCADE |
-| 22 | `conversation_members` | `id BIGSERIAL PK`, `conversation_id BIGINT`, `user_id BIGINT`, `joined_at TIMESTAMPTZ`, `created_at TIMESTAMPTZ` | `UNIQUE(conversation_id, user_id)`, FK→`conversations` & `users` ON DELETE CASCADE |
-| 23 | `messages` | `id BIGSERIAL PK`, `conversation_id BIGINT`, `sender_id BIGINT`, `message TEXT`, `read_at TIMESTAMPTZ NULL`, timestamps | FK→`conversations` ON DELETE CASCADE, `users(sender_id)`, `INDEX(conversation_id, created_at DESC)` |
-| 24 | `activity_logs` | `id BIGSERIAL PK`, `user_id BIGINT NULL`, `action VARCHAR(100)`, `model_type VARCHAR(150)`, `model_id BIGINT NULL`, `old_values JSONB NULL`, `new_values JSONB NULL`, `ip_address VARCHAR(45) NULL`, `created_at TIMESTAMPTZ` | `INDEX(user_id, created_at DESC)`, `INDEX(model_type, model_id)`, `INDEX(action, created_at DESC)` |
+| 19 | `recommendations` | `id BIGSERIAL PK`, `request_user_id BIGINT`, `team_id BIGINT`, `candidate_user_id BIGINT NULL`, `competition_id BIGINT`, `score NUMERIC(5,2)`, `mode VARCHAR(20) DEFAULT 'rule_based'` (`rule_based`\|`ai_enhanced`), `breakdown JSONB`, `explanation JSONB`, `algorithm_version VARCHAR(30)`, `created_at TIMESTAMPTZ` | FK→`users ON DELETE CASCADE`, `teams ON DELETE CASCADE`, `competitions ON DELETE CASCADE`, `INDEX(request_user_id, competition_id, created_at DESC)`, `INDEX(team_id, score DESC)` |
+| 20 | `notifications` | `id BIGSERIAL PK`, `user_id BIGINT`, `type VARCHAR(80)`, `title VARCHAR(255)`, `message TEXT`, `data JSONB NULL` *(memuat `url`, `entity_type`, `entity_id` — `DEC-20`)*, `read_at TIMESTAMPTZ NULL`, `created_at TIMESTAMPTZ` | FK→`users ON DELETE CASCADE`, `INDEX(user_id, read_at, created_at DESC)` |
+| 21 | `conversations` | `id BIGSERIAL PK`, `competition_id BIGINT`, `team_id BIGINT`, timestamps | `UNIQUE(team_id)`, FK→`competitions ON DELETE CASCADE`, `teams ON DELETE CASCADE` |
+| 22 | `conversation_members` | `id BIGSERIAL PK`, `conversation_id BIGINT`, `user_id BIGINT`, `joined_at TIMESTAMPTZ`, `last_read_at TIMESTAMPTZ NULL` *(`DEC-01`)*, `created_at TIMESTAMPTZ` | `UNIQUE(conversation_id, user_id)`, FK→`conversations` & `users` ON DELETE CASCADE |
+| 23 | `messages` | `id BIGSERIAL PK`, `conversation_id BIGINT`, `sender_id BIGINT`, `message TEXT`, timestamps *(status baca per peserta via `conversation_members.last_read_at` — `DEC-01`/`DEC-20`)* | FK→`conversations ON DELETE CASCADE`, `users(sender_id) ON DELETE RESTRICT`, `INDEX(conversation_id, created_at DESC)` |
+| 24 | `activity_logs` | `id BIGSERIAL PK`, `user_id BIGINT NULL`, `action VARCHAR(100)`, `model_type VARCHAR(150)`, `model_id BIGINT NULL`, `old_values JSONB NULL`, `new_values JSONB NULL`, `ip_address VARCHAR(45) NULL`, `created_at TIMESTAMPTZ` | FK→`users(user_id) ON DELETE SET NULL`, `INDEX(user_id, created_at DESC)`, `INDEX(model_type, model_id)`, `INDEX(action, created_at DESC)` |
 
 ### 4.6 Indeks Khusus Anti-Duplikat Kompetisi (`pg_trgm`)
 Pada migration awal PostgreSQL:
@@ -297,8 +307,8 @@ interface RecommendationEngineInterface
 - **Performa Anti-N+1 (`NFR-02`):**
   1. Melakukan *Candidate Filtering* langsung di query SQL (filter `status = 'OPEN'`, `profile_completion >= 70`, `availability_status != 'NOT_AVAILABLE'`, dan `NOT EXISTS` anggota aktif di kompetisi sama).
   2. Memuat relasi sekaligus menggunakan *eager loading* (`with(['skills', 'interests', 'availabilities', 'studentProfile'])`) sehingga total query per permintaan rekomendasi konstan (`4–6 query`).
-  3. **Caching Redis:** Kunci cache `rec:teams:u:{userId}:c:{compId}` dan `rec:students:t:{teamId}:r:{reqId}` (TTL 5 menit), di-invalidasi otomatis saat profil user atau kebutuhan tim berubah.
-  4. **Async History:** Penyimpanan ke tabel `recommendations` dikirim ke Redis Queue (`PersistRecommendationHistoryJob`) agar halaman Blade langsung tampil instan.
+  3. **Versioned Cache Key (Driver-Agnostic — `DEC-12`):** Kunci cache menggunakan versi dinamis (mis. `rec:teams:u:{userId}:v:{uVer}:c:{compId}:v:{cVer}` dan `rec:students:t:{teamId}:v:{tVer}:r:{reqId}`, TTL 5 menit) agar invalidasi berlangsung instan dan kompatibel lintas driver (`database` di lokal maupun Redis di produksi).
+  4. **Async History:** Penyimpanan ke tabel `recommendations` dikirim ke Queue (`PersistRecommendationHistoryJob`) agar halaman Blade langsung tampil instan.
 
 ### 5.2 Jalur Upgrade Tahap 7 (AI Layer)
 Ketika AI diaktifkan pada Tahap 7, cukup mengganti *binding* pada `AppServiceProvider` tanpa mengubah Controller maupun Blade View:
@@ -324,7 +334,7 @@ Ketika AI diaktifkan pada Tahap 7, cukup mengganti *binding* pada `AppServicePro
 ### 6.3 Queue Workers & Scheduler
 - **Queue (Redis):** Memproses pengiriman email verifikasi, email reset password, penyimpanan histori `recommendations`, dan broadcast notifikasi massal.
 - **Scheduler (`routes/console.php`):**
-  - `competitions:auto-close` (setiap **5 menit**): ubah kompetisi `OPEN` dengan `registration_end <= now()` menjadi `CLOSED`, tutup otomatis semua `join_requests`, `invitations`, dan `advisor_requests` `PENDING` pada kompetisi tersebut, lalu kirim notifikasi.
+  - `competitions:auto-close` (setiap **5 menit**): ubah kompetisi `OPEN` dengan `registration_end <= now()` menjadi `CLOSED`, ubah `join_requests` `PENDING` → `CANCELLED` (`cancel_reason = 'Kompetisi telah ditutup'`) serta `invitations` & `advisor_requests` `PENDING` → `EXPIRED` (`DEC-07`), lalu kirim notifikasi.
   - `requests:auto-expire` (setiap **15 menit**): ubah `invitations` dan `advisor_requests` `PENDING` dengan `expires_at <= now()` menjadi `EXPIRED`.
 
 ---
@@ -348,8 +358,8 @@ DB::transaction(function () use ($request) {
 ### 7.2 Lapisan Keamanan (Laravel 13 Full-Stack)
 - **Proteksi CSRF & XSS:** Middleware `PreventRequestForgery` (Laravel 13) pada seluruh form/request mutasi + auto-escaping `{{ }}` bawaan Blade untuk mencegah XSS (termasuk isi pesan chat & deskripsi tim).
 - **Pencegahan Kebocoran PII (`SR-03`):** Controller hanya memilih dan mengirim kolom publik ke Blade view Landing Page & Detail Tim (tidak pernah mengirim `nim`, `email`, atau kontak anggota lain ke template publik).
-- **Session & Account Revocation:** Ketika Admin menonaktifkan akun (`is_active = false`) atau pengguna mengubah password, sesi lama langsung dibatalkan oleh middleware `EnsureAccountActive` / `Auth::logoutOtherDevices()`.
-- **Upload File Aman (`SR-08`):** Validasi `file|mimetypes:image/jpeg,image/png,image/webp|max:2048`, simpan dengan nama `Str::uuid() . '.' . $validatedExtension` tanpa memakai nama/ekstensi asli dari client.
+- **Session & Account Revocation:** Ketika Admin menonaktifkan akun (`is_active = false`) atau pengguna melakukan reset/ubah password (`users.password_changed_at = now()`), sesi lama di perangkat lain langsung dibatalkan oleh middleware `EnsureAccountActive` (membandingkan timestamp login sesi terhadap `password_changed_at`) serta pembersihan tabel `sessions`.
+- **Upload File Aman (`SR-08`, `DEC-04`):** Validasi `file|mimetypes:image/jpeg,image/png,image/webp|max:2048`, simpan dengan nama `Str::uuid() . '.' . $validatedExtension` di `local` private disk (`storage/app/private/avatars/`), dan sajikan hanya melalui route terautentikasi `GET /avatars/{user}` (`Cache-Control: private, max-age=3600`).
 - **Rate Limiting (`SR-09`):** Throttle pada rute login/register/reset password (`5/menit`), saran anti-duplikat (`60/menit`), serta validasi DB maks. `3` kompetisi/24 jam untuk mahasiswa.
 
 ### 7.3 Topologi Deployment (Docker Compose)

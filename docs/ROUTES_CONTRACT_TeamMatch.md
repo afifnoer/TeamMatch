@@ -3,7 +3,7 @@
 | Atribut | Detail |
 | :--- | :--- |
 | **Nama Sistem** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa |
-| **Versi Dokumen** | 1.0 — Laravel 13 Full-Stack Blade (Selaras dengan `PRD` v2.2, `SRS` v1.1, `ARCHITECTURE` v1.1) |
+| **Versi Dokumen** | 1.1 — Laravel 13 Full-Stack Blade (Selaras dengan `PRD` v2.3, `SRS` v1.2, `ARCHITECTURE` v1.2 & Keputusan `DEC-01`–`DEC-20`) |
 | **Gaya Komunikasi** | Server-Rendered **Blade** (`routes/web.php`) + **3 Route JSON Internal** untuk Alpine.js & Laravel Echo/Reverb |
 | **Autentikasi & CSRF** | Session Auth (`web` guard) + `PreventRequestForgery` (`@csrf` pada form, `X-CSRF-TOKEN` pada `fetch`) |
 
@@ -68,10 +68,11 @@
 | `GET` | `/reset-password/{token}` | `password.reset` | `Auth\PasswordResetController@resetForm` | `guest` | Form kata sandi baru |
 | `POST` | `/reset-password` | `password.update` | `Auth\PasswordResetController@update` | `guest`, `throttle:auth` | Simpan password baru & batalkan sesi lama |
 
-### 2.3 Dashboard Redirector
+### 2.3 Dashboard Redirector & Utilitas Terautentikasi
 | Method | URI | Route Name | Controller@Method | Middleware | Keterangan |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/dashboard` | `dashboard` | `DashboardRedirectController` | `auth`, `active` | Redirect otomatis ke `student.dashboard`, `lecturer.dashboard`, atau `admin.dashboard` |
+| `GET` | `/avatars/{user}` | `avatars.show` | `AvatarController@show` | `auth`, `active` | Sajikan foto profil dari `local` private disk (`Cache-Control: private, max-age=3600` — `DEC-04`) |
 
 ### 2.4 Profil Mahasiswa & Atribut (`role:student`)
 | Method | URI | Route Name | Controller@Method | Middleware | Keterangan |
@@ -101,7 +102,7 @@
 | Method | URI | Route Name | Controller@Method | Middleware | Keterangan |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/teams/explore` | `teams.explore` | `Student\ExploreTeamController@index` | `auth`, `active`, `role:student` | Menu **Cari Tim** — Tab *Rekomendasi Untukmu* (Mode A) & Tab *Semua Tim* |
-| `GET` | `/teams/{team}/public` | `teams.public.show` | `Student\ExploreTeamController@show` | `auth`, `active` | Halaman Detail Tim untuk non-anggota (tanpa PII, tombol Gabung Tim) |
+| `GET` | `/teams/{team}/public` | `teams.public.show` | `Student\ExploreTeamController@show` | `auth`, `active` | Halaman Detail Tim untuk non-anggota (tanpa PII, tombol Gabung Tim; jika pengakses adalah anggota aktif tim, otomatis redirect ke `teams.show` — `DEC-19`) |
 
 ### 2.7 Tim Saya, Manajemen Tim & Posisi (Mahasiswa & Ketua Tim)
 | Method | URI | Route Name | Controller@Method | Middleware | Keterangan |
@@ -109,8 +110,8 @@
 | `GET` | `/my-teams` | `teams.my` | `TeamController@myTeams` | `auth`, `active`, `role:student` | Menu **Tim Saya** (Tab Aktif, Tab Riwayat Selesai, atau *Empty State*) |
 | `GET` | `/teams/create` | `teams.create` | `TeamController@create` | `auth`, `active`, `verified`, `role:student`, `profile.completed` | Form 2 langkah Buat Tim (support `?competition_id=`) |
 | `POST` | `/teams` | `teams.store` | `TeamController@store` | `auth`, `active`, `verified`, `role:student`, `profile.completed` | Simpan tim (`OPEN`/`CLOSED`) + ketua otomatis `ACTIVE` + buat chat tim |
-| `GET` | `/teams/{team}` | `teams.show` | `TeamController@show` | `auth`, `active`, `role:student` | Detail Tim Saya (1 tab Anggota / 5 tab Ketua; support `?tab=...`) |
-| `PUT` | `/teams/{team}` | `teams.update` | `TeamController@update` | `auth`, `active`, `verified`, `role:student` | Update info, minat & jadwal tim (Policy: Ketua) |
+| `GET` | `/teams/{team}` | `teams.show` | `TeamController@show` | `auth`, `active`, `role:student` | Detail Tim Saya (1 tab Anggota / 5 tab Ketua termasuk Cari Kandidat Mode B & Direktori Dosen; support `?tab=...`; jika mahasiswa non-anggota mengakses, otomatis redirect ke `teams.public.show` — `DEC-19`) |
+| `PUT` | `/teams/{team}` | `teams.update` | `TeamController@update` | `auth`, `active`, `verified`, `role:student` | Update info, `min_members`/`max_members` (`DEC-15`), minat & jadwal anti-overlap tim (Policy: Ketua) |
 | `PATCH` | `/teams/{team}/status` | `teams.status.update` | `TeamController@updateStatus` | `auth`, `active`, `verified`, `role:student` | Saklar `OPEN` ↔ `CLOSED` atau tandai `COMPLETED` (Policy: Ketua) |
 | `DELETE` | `/teams/{team}` | `teams.destroy` | `TeamController@destroy` | `auth`, `active`, `verified`, `role:student` | Bubarkan/hapus tim bila ketua sendirian (`BR-15`) |
 | `POST` | `/teams/{team}/requirements` | `teams.requirements.store` | `TeamRequirementController@store` | `auth`, `active`, `verified`, `role:student` | Tambah posisi (FE/BE) + kuota + skill (Policy: Ketua) |
@@ -141,13 +142,13 @@
 | `DELETE` | `/teams/{team}/advisor` | `teams.advisor.detach` | `AdvisorRequestController@detachByLeader` | `auth`, `active`, `verified`, `role:student` | Ketua lepas dosen pembimbing saat lomba `OPEN` |
 | `GET` | `/lecturer/dashboard` | `lecturer.dashboard` | `Lecturer\DashboardController@index` | `auth`, `active`, `role:lecturer` | Dashboard Dosen + saklar cepat status ketersediaan |
 | `GET` | `/lecturer/profile` | `lecturer.profile.edit` | `Lecturer\ProfileController@edit` | `auth`, `active`, `role:lecturer` | Halaman Profil Dosen |
-| `PUT` | `/lecturer/profile` | `lecturer.profile.update` | `Lecturer\ProfileController@update` | `auth`, `active`, `role:lecturer` | Update prodi, bidang keahlian, & status (`AVAILABLE`/`FULL`) |
+| `PUT` | `/lecturer/profile` | `lecturer.profile.update` | `Lecturer\ProfileController@update` | `auth`, `active`, `verified`, `role:lecturer` | Update prodi, bidang keahlian, & status (`AVAILABLE`/`FULL`) |
 | `GET` | `/lecturer/advisor-requests` | `lecturer.requests.index` | `Lecturer\AdvisorController@requests` | `auth`, `active`, `role:lecturer` | Menu **Pengajuan Bimbingan** masuk |
-| `POST` | `/advisor-requests/{advisorRequest}/accept` | `advisor-requests.accept` | `AdvisorRequestController@accept` | `auth`, `active`, `role:lecturer` | Dosen terima → resmi jadi pembimbing & otomatis masuk Chat Tim |
-| `POST` | `/advisor-requests/{advisorRequest}/reject` | `advisor-requests.reject` | `AdvisorRequestController@reject` | `auth`, `active`, `role:lecturer` | Dosen tolak (+ alasan opsional) |
+| `POST` | `/advisor-requests/{advisorRequest}/accept` | `advisor-requests.accept` | `AdvisorRequestController@accept` | `auth`, `active`, `verified`, `role:lecturer` | Dosen terima → resmi jadi pembimbing & otomatis masuk Chat Tim |
+| `POST` | `/advisor-requests/{advisorRequest}/reject` | `advisor-requests.reject` | `AdvisorRequestController@reject` | `auth`, `active`, `verified`, `role:lecturer` | Dosen tolak (+ alasan opsional) |
 | `GET` | `/lecturer/teams` | `lecturer.teams.index` | `Lecturer\AdvisorController@teams` | `auth`, `active`, `role:lecturer` | Menu **Tim Bimbingan** (Tab Aktif & Tab Riwayat `COMPLETED`) |
 | `GET` | `/lecturer/teams/{team}` | `lecturer.teams.show` | `Lecturer\AdvisorController@showTeam` | `auth`, `active`, `role:lecturer` | Detail tim bimbingan (read-only + tombol Chat & Mundur) |
-| `POST` | `/lecturer/teams/{team}/resign` | `lecturer.teams.resign` | `AdvisorRequestController@resignByLecturer` | `auth`, `active`, `role:lecturer` | Dosen mundur dari bimbingan (`reason` wajib jika lomba sudah `CLOSED`) |
+| `POST` | `/lecturer/teams/{team}/resign` | `lecturer.teams.resign` | `AdvisorRequestController@resignByLecturer` | `auth`, `active`, `verified`, `role:lecturer` | Dosen mundur dari bimbingan (`reason` wajib jika lomba sudah `CLOSED`) |
 
 ### 2.10 Ruang Chat Tim & Notifikasi
 | Method | URI | Route Name | Controller@Method | Middleware | Keterangan |
@@ -175,8 +176,8 @@
 | `DELETE` | `/admin/teams/{team}` | `admin.teams.destroy` | `Admin\TeamController@destroy` | Bubarkan tim bermasalah/spam (+ wajib `reason`) |
 | `GET` | `/admin/users` | `admin.users.index` | `Admin\UserController@index` | Daftar akun (filter Mahasiswa / Dosen / Admin) |
 | `GET` | `/admin/users/create` | `admin.users.create` | `Admin\UserController@create` | Form tambah akun baru (terutama akun **Dosen** & **Admin**) |
-| `POST` | `/admin/users` | `admin.users.store` | `Admin\UserController@store` | Simpan akun baru (+ `lecturer_profiles` jika role `lecturer`) |
-| `PUT` | `/admin/users/{user}` | `admin.users.update` | `Admin\UserController@update` | Edit data akun |
+| `POST` | `/admin/users` | `admin.users.store` | `Admin\UserController@store` | Simpan akun baru (auto-verified `email_verified_at = now()` — `DEC-05`, + `lecturer_profiles` jika role `lecturer`) |
+| `PUT` | `/admin/users/{user}` | `admin.users.update` | `Admin\UserController@update` | Edit data akun via modal/inline di `/admin/users` *(tanpa hard-delete user — `DEC-19`)* |
 | `PATCH` | `/admin/users/{user}/toggle-active` | `admin.users.toggle-active` | `Admin\UserController@toggleActive` | Aktifkan / blokir akun spam (otomatis hentikan sesi) |
 | `GET` | `/admin/master` | `admin.master.index` | `Admin\MasterDataController@index` | Halaman 2 tab: Master Keahlian (*Skills*) & Minat (*Interests*) |
 | `POST/PUT/DELETE` | `/admin/master/skills[/{skill}]` | `admin.master.skills.*` | `Admin\SkillController` | CRUD Master Skills |
@@ -189,10 +190,11 @@
 
 | Form / Aksi | Field `name="..."` & Aturan Validasi Laravel |
 | :--- | :--- |
-| **Register Mahasiswa** (`POST /register`) | `name` (`required\|string\|min:2\|max:120`), `email` (`required\|email\|unique:users,email`), `password` (`required\|confirmed\|min:8\|letters\|numbers`), `nim` (`required\|string\|max:50\|unique:student_profiles,nim`), `prodi` (`required\|string\|max:120`) |
-| **Unggah Kompetisi** (`POST /competitions`) | `name` (`required\|string\|min:3\|max:255`), `organizer` (`required\|string\|min:2\|max:255`), `competition_type` (`required\|string\|max:80`), `description` (`required\|string`), `registration_end` (`required\|date\|after:now`), `location` (`nullable\|string\|max:255`), `guide_url` (`nullable\|url\|max:255`) |
-| **Buat Tim (2 Langkah)** (`POST /teams`) | `competition_id` (`required\|exists:competitions,id`), `name` (`required\|string\|min:3\|max:120`), `description` (`required\|string`), `min_members` (`required\|integer\|min:2`), `max_members` (`required\|integer\|gte:min_members`), `initial_status` (`required\|in:OPEN,CLOSED`), `interest_ids` (`nullable\|array`), `availabilities` (`nullable\|array`), `requirements` (`nullable\|array`), `requirements.*.role_name` (`required\|string\|max:100`), `requirements.*.quota` (`required\|integer\|min:1`), `requirements.*.skill_ids` (`nullable\|array`) |
-| **Kirim Join Request** (`POST /teams/{team}/join-requests`) | `team_requirement_id` (`nullable\|exists:team_requirements,id` — wajib jika tim memiliki posisi terbuka), `message` (`nullable\|string\|max:500`) |
+| **Register Mahasiswa** (`POST /register`) | `name` (`required\|string\|min:2\|max:120`), `email` (`required\|email\|unique:users,email`), `password` (`required\|confirmed\|min:8\|letters\|numbers`), `nim` (`required\|string\|max:50\|unique:student_profiles,nim`), `prodi` (`required\|string\|max:120`, pilih dari daftar baku `config('teammatch.prodi_options')` + trim spasi tunggal — `DEC-18`) |
+| **Unggah Kompetisi** (`POST /competitions`) | `name` (`required\|string\|min:3\|max:255`), `organizer` (`required\|string\|min:2\|max:255`), `competition_type` (`required\|string\|max:80`, daftar baku `config('teammatch.competition_types')` — `DEC-18`), `description` (`required\|string`), `registration_end` (`required\|date\|after:now`, di-parse WIB → UTC), `location` (`nullable\|string\|max:255`), `guide_url` (`nullable\|url:http,https\|max:255`) |
+| **Buat Tim (2 Langkah)** (`POST /teams`) | `competition_id` (`required\|exists:competitions,id`), `name` (`required\|string\|min:3\|max:120`), `description` (`required\|string`), `min_members` (`required\|integer\|min:2`), `max_members` (`required\|integer\|gte:min_members`), `initial_status` (`required\|in:OPEN,CLOSED`), `interest_ids` (`nullable\|array`), `availabilities` (`nullable\|array`, validasi `end_time > start_time` & anti-overlap hari sama — `DEC-17`), `requirements` (`nullable\|array`, validasi total `SUM(quota) <= max_members - 1` — `DEC-13`), `requirements.*.role_name` (`required\|string\|max:100`), `requirements.*.quota` (`required\|integer\|min:1`), `requirements.*.skill_ids` (`nullable\|array`) |
+| **Edit Tim** (`PUT /teams/{team}`) | `name`, `description`, `min_members` (`>= 2`; jika sudah ada dosen/pengajuan `PENDING`, tidak boleh `> active_members_count`), `max_members` (`>= min_members`, `>= active_members_count`, dan `max_members - 1 >= SUM(requirements.quota)` — `DEC-15`), `interest_ids`, `availabilities` (anti-overlap hari sama) |
+| **Kirim Join Request** (`POST /teams/{team}/join-requests`) | `team_requirement_id` (`nullable\|exists:team_requirements,id` — wajib pilih posisi yang masih punya sisa kuota; boleh `null` *"Anggota Umum"* hanya bila tim belum punya posisi atau semua posisi penuh sementara slot umum masih tersedia — `DEC-13`), `message` (`nullable\|string\|max:500`) |
 | **Kirim Invitation** (`POST /teams/{team}/invitations`) | `receiver_id` (`required\|exists:users,id`), `team_requirement_id` (`nullable\|exists:team_requirements,id`), `message` (`nullable\|string\|max:500`), `expires_in_days` (`nullable\|integer\|min:1\|max:14`) |
 | **Ajukan Dosen Pembimbing** (`POST /teams/{team}/advisor-requests`) | `lecturer_id` (`required\|exists:users,id`), `message` (`required\|string\|min:10\|max:1000`), `expires_in_days` (`nullable\|integer\|min:1\|max:14`) |
 | **Tolak Pengajuan Dosen** (`POST /advisor-requests/{id}/reject`) | `rejection_reason` (`nullable\|string\|max:300`) |
@@ -236,11 +238,23 @@ Response (`201 Created`):
 }
 ```
 
-### 4.3 Event WebSocket Laravel Reverb
+### 4.3 Tandai Chat Dibaca (`POST /chat/{conversation}/read`)
+Memperbarui `conversation_members.last_read_at = now()` milik pengguna yang sedang login (`DEC-01`).
+Response (`200 OK`):
+```json
+{
+  "conversation_id": 12,
+  "last_read_at": "2026-11-30T14:06:00Z"
+}
+```
+
+### 4.4 Kontrak `notifications.data` & Event WebSocket Laravel Reverb
+Kolom `notifications.data` (`JSONB`) wajib menyimpan struktur standar `{ "url": "/...", "entity_type": "team|join_request|invitation|advisor_request|competition", "entity_id": 123 }` sehingga tautan notifikasi dan payload Reverb konsisten (`DEC-20`).
+
 | Event Name | Channel | Payload Ringkas |
 | :--- | :--- | :--- |
 | `MessageSent` | `private-conversation.{conversationId}` | `{ id, conversation_id, sender: { id, name, role }, message, created_at_human }` |
-| `NotificationCreated` | `private-user.{userId}` | `{ id, type, title, message, url, unread_count, created_at_human }` |
+| `NotificationCreated` | `private-user.{userId}` | `{ id, type, title, message, url, unread_count, created_at_human }` *(field `url` diambil dari `notifications.data['url']`)* |
 
 ---
 

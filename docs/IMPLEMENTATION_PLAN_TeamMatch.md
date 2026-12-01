@@ -3,15 +3,40 @@
 | Atribut | Detail |
 | :--- | :--- |
 | **Nama Sistem** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa |
-| **Versi Dokumen** | 1.1 (Tersinkronisasi dengan `IMPLEMENTATION_AUDIT.md` `DEC-01`–`DEC-12` & `TASK.md`) |
-| **Acuan Dokumen** | [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) • [AUDIT](../IMPLEMENTATION_AUDIT.md) • [TASK](../TASK.md) |
+| **Versi Dokumen** | 1.2 (Tersinkronisasi penuh dengan `PRD` v2.3, `SRS` v1.2, `ARCHITECTURE` v1.2, `ROUTES_CONTRACT` v1.1, `DESIGN` v1.1 & Keputusan `DEC-01`–`DEC-20`) |
+| **Acuan Dokumen** | [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) • [TASK](../TASK.md) |
 | **Pendekatan** | Bertahap kecil (*micro-steps*, 60 task terukur), dimulai dari **Lingkungan & Landing Page (Fase 0)** hingga **Deployment, Hardening & Aksesibilitas (Fase 11)** |
 
 ---
 
 > **Strategi Data Dummy → Database Asli:** Pada **Fase 0**, `LandingController` memakai data dummy dengan struktur field yang **100% identik** dengan schema PostgreSQL (`id`, `name`, `organizer`, `competition_type`, `registration_end`, `is_verified`, `status`, `open_teams_count`). Saat **Fase 1** selesai (migrations + seeder siap), sumber data di `LandingController` cukup ditukar ke query Eloquent tanpa mengubah satu baris pun di Blade view.
 
-> **Keputusan Arsitektur Baku (`DEC-01`–`DEC-12 APPROVED`):** Seluruh implementasi mengikuti 12 keputusan resmi di [IMPLEMENTATION_AUDIT.md](../IMPLEMENTATION_AUDIT.md) §5: `conversation_members.last_read_at` (`DEC-01`), aturan tim `COMPLETED` (`DEC-02`), PostgreSQL test DB `teammatch_test` (`DEC-03`), avatar private disk + `GET /avatars/{user}` (`DEC-04`), auto-verified akun buatan Admin (`DEC-05`), Eloquent binding pada `RecommendationEngineInterface` (`DEC-06`), status auto-close pending requests (`DEC-07`), direktori dosen di Tab 5 (`DEC-08`), proteksi hapus data master terpakai (`DEC-09`), intervensi Admin lepas dosen (`DEC-10`), normalisasi deterministik `guide_url` (`DEC-11`), dan versioned cache key driver-agnostic (`DEC-12`).
+## Keputusan Arsitektur & Bisnis Resmi (`DEC-01` – `DEC-20`)
+
+Seluruh keputusan berikut sudah disinkronkan langsung ke dokumen `PRD`, `SRS`, `ARCHITECTURE`, `ROUTES_CONTRACT`, dan `DESIGN` sebagai *single source of truth*:
+
+| ID | Topik | Keputusan Final |
+| :---: | :--- | :--- |
+| **DEC-01** | Status Baca Group Chat | Gunakan `conversation_members.last_read_at TIMESTAMPTZ NULL` untuk pelacakan unread per peserta; hapus `messages.read_at`. |
+| **DEC-02** | Tim `COMPLETED` & Arsip Anggota | Izinkan `COMPLETED` hanya saat kompetisi `CLOSED`, pertahankan `team_members.status = ACTIVE` sebagai arsip riwayat, filter beban aktif via `teams.status != 'COMPLETED'`, dan batalkan seluruh pending requests pada tim tersebut. |
+| **DEC-03** | Database Testing | Gunakan PostgreSQL testing terpisah (`teammatch_test`) di `phpunit.xml` menggantikan SQLite. |
+| **DEC-04** | Penyimpanan & Akses Avatar | Simpan foto profil di `local` private disk (`storage/app/private/avatars/<uuid>.<ext>`) dan sajikan lewat `GET /avatars/{user}` (`auth`, `active`, `Cache-Control: private, max-age=3600`). |
+| **DEC-05** | Verifikasi Email Akun Buatan Admin | Isi `email_verified_at = now()` otomatis saat Admin membuat akun `lecturer`/`admin`. |
+| **DEC-06** | Signature `RecommendationEngineInterface` | Gunakan Eloquent Model Binding (`Competition $competition`, `Team $team`). |
+| **DEC-07** | Status Pending Saat Auto-Close | `join_requests` → `CANCELLED` (`cancel_reason = 'Kompetisi telah ditutup'`); `invitations` & `advisor_requests` → `EXPIRED`. |
+| **DEC-08** | Direktori Dosen Pembimbing | Terintegrasi di Tab 5 (`Dosen Pembimbing`) pada `teams/show.blade.php` dengan pencarian & filter prodi/keahlian. |
+| **DEC-09** | Proteksi Hapus Data Master | Tolak penghapusan `Skill` / `Interest` yang masih dipakai user atau tim (redirect + flash `error`). |
+| **DEC-10** | Intervensi Admin pada Dosen | Cukup aksi Lepas Dosen (`DELETE /admin/teams/{team}/advisor` + wajib `reason`). |
+| **DEC-11** | Normalisasi URL Panduan | Trim, lowercase host, hapus skema `http(s)://` & `www.`, hapus trailing slash, buang query tracking (`utm_*`, `fbclid`, `gclid`), urutkan sisa query. |
+| **DEC-12** | Driver Cache/Queue/Session | Dev lokal memakai driver `database` dengan *versioned cache key* driver-agnostic; produksi wajib Redis 7+. |
+| **DEC-13** | Kuota Posisi & *"Anggota Umum"* (`BR-13`) | Validasi `SUM(team_requirements.quota) <= max_members - 1`. Opsi *"Anggota Umum"* (`team_requirement_id = NULL`) diizinkan bila tim belum punya posisi spesifik **atau** semua posisi spesifik sudah penuh sementara masih ada sisa slot umum (`active < max` & `SUM(quota) < max - 1`). |
+| **DEC-14** | Posisi Saat Alih Ketua (`BR-15`) | Jabatan ketua ditentukan eksklusif oleh `teams.leader_id`. Saat alih ketua ke anggota $B$, `team_requirement_id` milik $B$ tetap dipertahankan (kuota tidak bocor), dan mantan ketua yang sebelumnya `role_name = 'Leader'` (`team_requirement_id = NULL`) berubah menjadi `'Anggota Umum'`. |
+| **DEC-15** | Edit `min_members` & `max_members` | Boleh diubah oleh Ketua saat kompetisi `OPEN` & tim belum `COMPLETED`, dengan syarat `max >= active`, `max - 1 >= SUM(quota)`, dan `min <= active` bila sudah ada dosen/pengajuan `PENDING`. Jika `max == active`, status otomatis `FULL`; jika dinaikkan dari `FULL`, status tetap `FULL` sampai ketua buka manual (`BR-10`). |
+| **DEC-16** | Extend Deadline, `REMOVED`, & Profil Ketua | Perpanjangan deadline Admin (`CLOSED → OPEN`) tidak membuka ulang tim `COMPLETED` maupun pending requests lama. Anggota `REMOVED`/`LEFT` secara teknis boleh melamar ulang (keputusan di ketua). Ketua yang sudah memimpin tim tetap dapat mengelola tim/mengundang/mengajukan dosen tanpa terblokir guard `profile.completed`. |
+| **DEC-17** | Detail Mesin Rekomendasi MVP | `SkillLevel` ditampilkan di UI tanpa memengaruhi rumus $S_{\text{skill}}$ di MVP; mahasiswa `NOT_AVAILABLE` dikeluarkan keras dari Mode B & tidak dapat diundang (`BR-07`), namun boleh membuka Mode A; validasi anti-overlap hari sama berlaku untuk `team_availabilities`; $S_{\text{avail}} = 0.0$ deterministik jika jadwal tim ada tetapi jadwal mahasiswa kosong. |
+| **DEC-18** | Standardisasi `prodi` & `competition_type` | Sediakan daftar pilihan baku di `config/teammatch.php` (`prodi_options`, `competition_types`) dengan dukungan input kustom ter-normalisasi trim/spasi tunggal agar $S_{\text{prodi}}$ & filter konsisten. |
+| **DEC-19** | Tanpa Hard-Delete User, Akses Silang Tim & `verified` Dosen | Admin tidak melakukan hard-delete user (hanya `toggle-active`, edit via modal/inline) dan FK `competitions.created_by`, `teams.leader_id`, `messages.sender_id` memakai `ON DELETE RESTRICT`. Non-anggota yang membuka `/teams/{team}` diarahkan ke `/teams/{team}/public` (dan sebaliknya untuk anggota aktif). Rute mutasi Dosen menyertakan middleware `verified`. |
+| **DEC-20** | Kontrak `notifications.data` & Bersih Dokumen | `notifications.data` (`JSONB`) menyimpan `{ url, entity_type, entity_id }` untuk link & Reverb `NotificationCreated`; hapus `messages.read_at` dan orphan `RecommendationController`. |
 
 ---
 
@@ -83,10 +108,10 @@ flowchart LR
 
 ### Step 1.2 — Migrations Kompetisi, Tim, Rekrutmen, Dosen, Rekomendasi, Chat & Audit (16 Tabel — `TASK-007`, `TASK-008`)
 - Aktifkan `CREATE EXTENSION IF NOT EXISTS pg_trgm;`.
-- Buat migrations dengan aturan `ON DELETE` lengkap:
+- Buat migrations dengan aturan `ON DELETE` lengkap (`ON DELETE RESTRICT` pada `competitions.created_by`, `teams.leader_id`, dan `messages.sender_id` — `DEC-19`):
   - `competitions`: GIN `pg_trgm` pada `normalized_name` + **2 Partial Unique Index**: `UNIQUE(normalized_name) WHERE status = 'OPEN'` dan `UNIQUE(normalized_guide_url) WHERE status = 'OPEN' AND normalized_guide_url IS NOT NULL` (`BR-22`).
   - `teams`, `team_members` (Partial Unique `(user_id, competition_id) WHERE status = 'ACTIVE'` untuk `BR-01`), `team_requirements`, `team_requirement_skills`, `team_interests`, `team_availabilities`.
-  - `join_requests` (Partial Unique `PENDING`), `invitations` (Partial Unique `PENDING`), `advisor_requests` (Partial Unique `team_id WHERE status = 'PENDING'` untuk `BR-18`), `recommendations` (`JSONB`), `notifications` (tabel kustom), `conversations`, `conversation_members` (termasuk `last_read_at TIMESTAMPTZ NULL` — `DEC-01`), `messages`, `activity_logs` (`JSONB`).
+  - `join_requests` (Partial Unique `PENDING`), `invitations` (Partial Unique `PENDING`), `advisor_requests` (Partial Unique `team_id WHERE status = 'PENDING'` untuk `BR-18`), `recommendations` (`JSONB`), `notifications` (tabel kustom dengan `data JSONB` standar `{url, entity_type, entity_id}` — `DEC-20`), `conversations`, `conversation_members` (termasuk `last_read_at TIMESTAMPTZ NULL` — `DEC-01`), `messages` (tanpa kolom `read_at` — `DEC-20`), `activity_logs` (`JSONB`, `user_id ON DELETE SET NULL`).
 
 ### Step 1.3 — Enum `DayOfWeek`, 24 Models, Factories, Seeders & Live Landing (`TASK-009` – `TASK-011`)
 - Buat `app/Enums/DayOfWeek.php` dan 24 Model Eloquent (`$fillable` eksplisit, `$hidden` PII, casting Enum, `appNotifications()` agar tidak konflik dengan trait `Notifiable`, dan proteksi immutable `ActivityLog` untuk `NFR-06`).
@@ -143,10 +168,10 @@ flowchart LR
 - `TeamPolicy` (`SR-02`, `SR-05`, `BR-11`), FormRequests & `TeamController`.
 - Blade `student/my-teams.blade.php` (Tab Aktif, Riwayat Selesai, & *Empty State*) + `teams/create.blade.php` (Alpine.js 2 langkah: Info Tim & Status Awal `OPEN`/`CLOSED` → Tambah baris dinamis posisi FE/BE + kuota + skill).
 - Transaksi buat tim: otomatis tambah ketua ke `team_members` (`BR-02`) & buat `conversations` tim.
-- Halaman Detail Tim Publik Non-Anggota (`GET /teams/{team}/public`, `Student\ExploreTeamController@show`, `teams/public-show.blade.php`) tanpa PII (`SR-03`).
+- Halaman Detail Tim Publik Non-Anggota (`GET /teams/{team}/public`, `Student\ExploreTeamController@show`, `teams/public-show.blade.php`) tanpa PII (`SR-03`), dengan redirect otomatis lintas akses antara `teams.show` dan `teams.public.show` (`DEC-19`).
 
 ### Step 5.2 — Detail Tim Internal (5 Tab Ketua / 1 Tab Anggota) & Aksi Keanggotaan (`TASK-028`, `TASK-029`, `TASK-031`)
-- `TeamRequirementController` (CRUD posisi + proteksi penurunan kuota di bawah jumlah pengisi aktif) & `TeamMemberController`: saklar `OPEN` ↔ `CLOSED` (`BR-10`), keluarkan anggota, *Self-Leave* (`BR-14`), Alihkan Jabatan Ketua & Bubarkan Tim (`BR-15`), dan Tandai Selesai `COMPLETED` (hanya saat kompetisi `CLOSED`, pertahankan `team_members.status = ACTIVE` sebagai arsip & otomatis batalkan seluruh pending requests — `DEC-02`).
+- `TeamRequirementController` (CRUD posisi + validasi `SUM(quota) <= max_members - 1` `DEC-13` & proteksi penurunan kuota di bawah jumlah pengisi aktif) & `TeamMemberController`: edit `min/max_members` (`DEC-15`) & anti-overlap `team_availabilities` (`DEC-17`), saklar `OPEN` ↔ `CLOSED` (`BR-10`), keluarkan anggota, *Self-Leave* (`BR-14`), Alihkan Jabatan Ketua (`DEC-14`) & Bubarkan Tim (`BR-15`), dan Tandai Selesai `COMPLETED` (hanya saat kompetisi `CLOSED`, pertahankan `team_members.status = ACTIVE` sebagai arsip & otomatis batalkan seluruh pending requests — `DEC-02`).
 - Blade `teams/show.blade.php` (5 tab Ketua / 1 tab Anggota + `<x-confirm-modal>`).
 
 **Verifikasi Fase 5:** Feature & IDOR test `BR-01`, `BR-02`, `BR-10`, `BR-11`, `BR-14`, `BR-15`, privasi `/teams/{team}/public`, serta IDOR lintas ketua tim.
