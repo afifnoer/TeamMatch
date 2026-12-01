@@ -36,14 +36,13 @@
 
 Seluruh spesifikasi produk, arsitektur, kontrak rute, sistem desain, dan pelacakan implementasi tersedia pada dokumen berikut:
 
-- [PRD_TeamMatch.md](docs/PRD_TeamMatch.md) — Product Requirements Document (`v2.2`)
-- [SRS_TeamMatch.md](docs/SRS_TeamMatch.md) — Software Requirements Specification & rumus rekomendasi (`v1.1`)
-- [ARCHITECTURE_TeamMatch.md](docs/ARCHITECTURE_TeamMatch.md) — Arsitektur sistem, ERD 24 tabel & topologi deployment (`v1.1`)
-- [ROUTES_CONTRACT_TeamMatch.md](docs/ROUTES_CONTRACT_TeamMatch.md) — Kontrak Web Routes, Form Validation & 3 Route JSON Internal (`v1.0`)
-- [DESIGN_TeamMatch.md](docs/DESIGN_TeamMatch.md) — UI/UX & Design System Brand TeamMatch (`v1.0`)
-- [IMPLEMENTATION_PLAN_TeamMatch.md](docs/IMPLEMENTATION_PLAN_TeamMatch.md) — Rencana Implementasi Bertahap Fase 0–11 (`v1.1`)
-- [IMPLEMENTATION_AUDIT.md](IMPLEMENTATION_AUDIT.md) — Audit Teknis & 12 Keputusan Arsitektur Terkonfirmasi (`DEC-01`–`DEC-12`)
-- [TASK.md](TASK.md) — Breakdown 60 Task Implementasi & Status Progres
+- [PRD_TeamMatch.md](docs/PRD_TeamMatch.md) — Product Requirements Document (`v2.3`)
+- [SRS_TeamMatch.md](docs/SRS_TeamMatch.md) — Software Requirements Specification & rumus rekomendasi (`v1.2`)
+- [ARCHITECTURE_TeamMatch.md](docs/ARCHITECTURE_TeamMatch.md) — Arsitektur sistem, ERD 24 tabel & topologi deployment (`v1.2`)
+- [ROUTES_CONTRACT_TeamMatch.md](docs/ROUTES_CONTRACT_TeamMatch.md) — Kontrak Web Routes, Form Validation & 3 Route JSON Internal (`v1.1`)
+- [DESIGN_TeamMatch.md](docs/DESIGN_TeamMatch.md) — UI/UX & Design System Brand TeamMatch (`v1.1`)
+- [IMPLEMENTATION_PLAN_TeamMatch.md](docs/IMPLEMENTATION_PLAN_TeamMatch.md) — Rencana Implementasi Bertahap Fase 0–11 & Keputusan `DEC-01`–`DEC-20` (`v1.2`)
+- [TASK.md](docs/TASK.md) — Breakdown 60 Task Implementasi & Status Progres
 
 ## Panduan Setup Lokal
 

@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Nama Sistem** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa |
 | **Versi Dokumen** | 1.2 (Tersinkronisasi penuh dengan `PRD` v2.3, `SRS` v1.2, `ARCHITECTURE` v1.2, `ROUTES_CONTRACT` v1.1, `DESIGN` v1.1 & Keputusan `DEC-01`–`DEC-20`) |
-| **Acuan Dokumen** | [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) • [TASK](../TASK.md) |
+| **Acuan Dokumen** | [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) • [TASK](./TASK.md) |
 | **Pendekatan** | Bertahap kecil (*micro-steps*, 60 task terukur), dimulai dari **Lingkungan & Landing Page (Fase 0)** hingga **Deployment, Hardening & Aksesibilitas (Fase 11)** |
 
 ---

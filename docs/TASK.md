@@ -3,11 +3,11 @@
 | Atribut | Detail |
 | :--- | :--- |
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
-| **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](file:///d:/Development/Laravel/TeamMatch/docs/IMPLEMENTATION_PLAN_TeamMatch.md) • [IMPLEMENTATION_AUDIT.md](file:///d:/Development/Laravel/TeamMatch/IMPLEMENTATION_AUDIT.md) • [PRD](file:///d:/Development/Laravel/TeamMatch/docs/PRD_TeamMatch.md) • [SRS](file:///d:/Development/Laravel/TeamMatch/docs/SRS_TeamMatch.md) • [ARCHITECTURE](file:///d:/Development/Laravel/TeamMatch/docs/ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](file:///d:/Development/Laravel/TeamMatch/docs/ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](file:///d:/Development/Laravel/TeamMatch/docs/DESIGN_TeamMatch.md) |
+| **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
 | **Status Progres** | **5 `DONE`**, **55 `NOT STARTED`** (Seluruh **Fase 0** selesai & terverifikasi; PostgreSQL `teammatch` & `teammatch_test` + `pg_trgm` siap untuk Fase 1) |
 
-> **Catatan Keputusan Arsitektur:** Seluruh 12 keputusan (`DEC-01`–`DEC-12`) di [IMPLEMENTATION_AUDIT.md](file:///d:/Development/Laravel/TeamMatch/IMPLEMENTATION_AUDIT.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
+> **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
 ---
 
