@@ -82,25 +82,9 @@
 
     <!-- 1. Hero Section (#beranda) -->
     <section id="beranda"
-        class="relative overflow-hidden bg-[radial-gradient(ellipse_95%_70%_at_80%_0%,_rgba(187,247,208,0.6)_0%,_rgba(220,252,231,0.34)_40%,_rgba(248,250,252,0.75)_76%,_#ffffff_100%)] pt-10 pb-14 sm:pt-14 sm:pb-20">
-        <!-- Architectural Grid Overlay with Soft Radial Fade -->
+        class="relative overflow-hidden bg-[radial-gradient(ellipse_80%_55%_at_75%_-5%,_rgba(220,252,231,0.65)_0%,_rgba(248,250,252,0.6)_48%,_#ffffff_100%)] pt-12 pb-16 sm:pt-16 sm:pb-20">
+        <!-- Whisper-Subtle Architectural Grid -->
         <div class="pointer-events-none absolute inset-0 bg-teammatch-grid mask-radial-fade" aria-hidden="true"></div>
-
-        <!-- Layered Organic Brand Green Accents -->
-        <div class="pointer-events-none absolute -top-28 right-0 h-[28rem] w-[28rem] rounded-full bg-brand-light/45 blur-3xl"
-            aria-hidden="true"></div>
-        <div class="pointer-events-none absolute top-32 -left-24 h-80 w-80 rounded-full bg-brand-mint/70 blur-3xl"
-            aria-hidden="true"></div>
-        <div class="pointer-events-none absolute right-1/3 bottom-0 h-56 w-56 rounded-full bg-brand-primary/8 blur-3xl"
-            aria-hidden="true"></div>
-
-        <!-- Subtle Brand Wave Contours -->
-        <svg class="pointer-events-none absolute right-0 bottom-0 h-72 w-full max-w-4xl text-brand-primary/[0.06]"
-            viewBox="0 0 900 320" fill="none" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 320C190 245 330 270 520 175C680 95 790 60 900 18V320H0Z" fill="currentColor" />
-            <path d="M180 320C360 265 510 250 690 160C780 115 845 92 900 72V320H180Z" fill="#059669"
-                fill-opacity="0.08" />
-        </svg>
 
         <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
@@ -170,15 +154,8 @@
                 <!-- Right Column: Product Match-Score Preview Card -->
                 <div class="lg:col-span-5">
                     <div
-                        class="relative overflow-hidden rounded-3xl border border-brand-light/90 bg-gradient-to-br from-brand-mint via-emerald-50/90 to-brand-light/55 p-4 shadow-[0_20px_50px_-24px_rgba(20,83,45,0.28)] sm:p-5">
-                        <!-- Subtle Dot Texture & Decorative Soft Wave -->
-                        <div class="pointer-events-none absolute inset-0 bg-teammatch-dots opacity-45" aria-hidden="true"></div>
-                        <svg class="pointer-events-none absolute right-0 bottom-0 h-32 w-48 text-brand-primary/12"
-                            viewBox="0 0 200 120" fill="none" aria-hidden="true">
-                            <path d="M20 120C55 72 115 70 200 22V120H20Z" fill="currentColor" />
-                        </svg>
-
-                        <div class="relative rounded-2xl border border-white/80 bg-white p-5 shadow-lg ring-1 ring-border-subtle/70">
+                        class="relative rounded-3xl border border-brand-light/70 bg-gradient-to-br from-brand-mint/55 via-white to-surface-canvas p-3.5 shadow-[0_20px_50px_-28px_rgba(15,23,42,0.18)] sm:p-4">
+                        <div class="relative rounded-2xl border border-border-subtle/90 bg-white p-5 shadow-xs">
                             <div class="flex items-start justify-between gap-3">
                                 <div>
                                     <p class="text-[11px] font-bold tracking-wider text-brand-secondary uppercase">
@@ -258,7 +235,7 @@
 
             <!-- Compact Stats Bar -->
             <div
-                class="mt-12 rounded-2xl border border-brand-light/75 bg-white/90 px-5 py-4 shadow-[0_12px_32px_-20px_rgba(15,23,42,0.18)] backdrop-blur-md sm:mt-14 sm:px-8">
+                class="mt-12 rounded-2xl border border-border-subtle/90 bg-white/95 px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_10px_28px_-20px_rgba(15,23,42,0.12)] sm:mt-14 sm:px-8">
                 <dl class="grid grid-cols-2 gap-4 text-center sm:grid-cols-4 sm:divide-x sm:divide-border-subtle">
                     <div class="px-2">
                         <dt class="text-xs font-medium text-ink-secondary">Lomba Aktif</dt>
@@ -290,12 +267,8 @@
     </section>
 
     <!-- 2. Core Features Section (#fitur) -->
-    <section id="fitur"
-        class="relative overflow-hidden border-t border-border-subtle/60 bg-gradient-to-b from-white via-surface-canvas/85 to-white py-16 sm:py-20">
-        <div class="pointer-events-none absolute -top-24 left-1/2 h-64 w-[36rem] -translate-x-1/2 rounded-full bg-brand-mint/35 blur-3xl"
-            aria-hidden="true"></div>
-
-        <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section id="fitur" class="border-t border-border-subtle/60 bg-white py-16 sm:py-20">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto max-w-2xl text-center">
                 <p class="text-xs font-bold tracking-wider text-brand-primary uppercase">Fitur Utama</p>
                 <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-ink-primary sm:text-3xl">
@@ -310,7 +283,7 @@
             <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ($features as $feature)
                     <article
-                        class="flex flex-col rounded-2xl border border-border-subtle bg-white/95 p-6 shadow-xs transition duration-150 hover:-translate-y-0.5 hover:border-brand-primary/45 hover:shadow-md">
+                        class="flex flex-col rounded-2xl border border-border-subtle bg-white p-6 shadow-2xs transition duration-150 hover:border-brand-primary/40 hover:shadow-sm">
                         <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-mint text-brand-primary">
                             @if ($feature['icon'] === 'sparkles')
                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -353,14 +326,9 @@
 
     <!-- 3. How It Works Section (#cara-kerja) -->
     <section id="cara-kerja"
-        class="relative overflow-hidden border-y border-brand-light/70 bg-gradient-to-br from-surface-canvas via-brand-mint/30 to-emerald-50/45 py-16 sm:py-20">
-        <!-- Precision Blueprint Dot Matrix & Subtle Wave Accent -->
-        <div class="pointer-events-none absolute inset-0 bg-teammatch-dots mask-radial-fade opacity-75"
-            aria-hidden="true"></div>
-        <div class="pointer-events-none absolute -right-24 -bottom-24 h-72 w-72 rounded-full bg-brand-light/40 blur-3xl"
-            aria-hidden="true"></div>
-        <div class="pointer-events-none absolute -top-20 -left-20 h-64 w-64 rounded-full bg-brand-mint/55 blur-3xl"
-            aria-hidden="true"></div>
+        class="relative overflow-hidden border-y border-border-subtle/80 bg-surface-canvas py-16 sm:py-20">
+        <!-- Subtle Dot Matrix with Soft Center Fade -->
+        <div class="pointer-events-none absolute inset-0 bg-teammatch-dots mask-center-fade" aria-hidden="true"></div>
 
         <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto max-w-2xl text-center">
@@ -424,12 +392,8 @@
             this.query = '';
             this.selectedType = 'all';
         }
-    }" class="relative overflow-hidden bg-[radial-gradient(ellipse_85%_45%_at_50%_0%,_rgba(220,252,231,0.45)_0%,_rgba(248,250,252,0.45)_45%,_#ffffff_100%)] py-16 sm:py-20">
-        <!-- Subtle Top Architectural Grid -->
-        <div class="pointer-events-none absolute inset-x-0 top-0 h-72 bg-teammatch-grid mask-fade-bottom opacity-80"
-            aria-hidden="true"></div>
-
-        <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    }" class="bg-gradient-to-b from-surface-canvas/45 via-white to-white py-16 sm:py-20">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <div class="max-w-2xl">
                     <p class="text-xs font-bold tracking-wider text-brand-primary uppercase">Katalog Lomba Aktif</p>
@@ -534,34 +498,23 @@
     </section>
 
     <!-- 5. Closing CTA Banner -->
-    <section class="relative overflow-hidden bg-gradient-to-b from-white via-surface-canvas/70 to-brand-mint/35 pt-4 pb-16 sm:pb-20">
-        <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section class="bg-white pt-4 pb-16 sm:pb-20">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div
-                class="relative overflow-hidden rounded-3xl border border-brand-primary/30 bg-gradient-to-br from-brand-dark via-[#115E38] to-brand-secondary px-6 py-12 text-center shadow-[0_24px_60px_-24px_rgba(20,83,45,0.55)] sm:px-12 sm:py-16">
-                <!-- Subtle Dark-Surface Architectural Grid & Radial Highlight -->
-                <div class="pointer-events-none absolute inset-0 bg-teammatch-grid-dark mask-radial-fade"
+                class="relative overflow-hidden rounded-3xl border border-brand-dark/20 bg-[radial-gradient(ellipse_80%_90%_at_90%_0%,_rgba(22,163,74,0.42)_0%,_rgba(20,83,45,1)_68%)] px-6 py-12 text-center shadow-[0_20px_50px_-28px_rgba(20,83,45,0.45)] sm:px-12 sm:py-16">
+                <!-- Whisper-Subtle Light Grid -->
+                <div class="pointer-events-none absolute inset-0 bg-teammatch-grid-dark mask-center-fade"
                     aria-hidden="true"></div>
-                <div class="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-brand-primary/35 blur-3xl"
-                    aria-hidden="true"></div>
-                <div class="pointer-events-none absolute -right-20 -bottom-24 h-72 w-72 rounded-full bg-emerald-300/20 blur-3xl"
-                    aria-hidden="true"></div>
-
-                <!-- Decorative Layered Brand Waves -->
-                <svg class="pointer-events-none absolute right-0 bottom-0 h-48 w-80 text-white/10"
-                    viewBox="0 0 320 180" fill="none" aria-hidden="true">
-                    <path d="M0 180C75 110 175 115 320 25V180H0Z" fill="currentColor" />
-                    <path d="M90 180C155 130 230 132 320 75V180H90Z" fill="#BBF7D0" fill-opacity="0.16" />
-                </svg>
 
                 <div class="relative mx-auto max-w-2xl">
                     <p
-                        class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-bold tracking-wider text-brand-mint uppercase backdrop-blur-xs">
+                        class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-semibold tracking-wider text-brand-mint uppercase">
                         Kolaborasi Lebih Mudah, Prestasi Lebih Tinggi
                     </p>
                     <h2 class="mt-4 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
                         Siap Menemukan Tim Terbaik untuk Kompetisi Berikutnya?
                     </h2>
-                    <p class="mt-3 text-sm leading-relaxed text-emerald-100/90 sm:text-base">
+                    <p class="mt-3 text-sm leading-relaxed text-emerald-100/85 sm:text-base">
                         Daftarkan akun mahasiswamu, lengkapi keahlian serta jadwal diskusi, dan biarkan TeamMatch
                         merekomendasikan rekan tim yang paling selaras.
                     </p>
@@ -569,18 +522,18 @@
                     <div class="mt-8 flex flex-wrap items-center justify-center gap-3.5">
                         @auth
                             <a href="{{ Route::has('dashboard') ? route('dashboard') : route('landing') }}"
-                                class="inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-brand-dark shadow-sm transition hover:bg-brand-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-dark">
+                                class="inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-brand-dark shadow-xs transition hover:bg-brand-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-dark">
                                 <span>Buka Dashboard</span>
                                 <span aria-hidden="true">&rarr;</span>
                             </a>
                         @else
                             <a href="{{ route('register') }}"
-                                class="inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-brand-dark shadow-sm transition hover:bg-brand-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-dark">
+                                class="inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-brand-dark shadow-xs transition hover:bg-brand-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-dark">
                                 <span>Daftar Gratis</span>
                                 <span aria-hidden="true">&rarr;</span>
                             </a>
                             <a href="{{ route('login') }}"
-                                class="inline-flex items-center justify-center gap-2 rounded-full border border-white/30 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-dark">
+                                class="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-dark">
                                 <span>Masuk ke Akun</span>
                             </a>
                         @endauth
