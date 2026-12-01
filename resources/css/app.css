@@ -52,13 +52,6 @@
         background-size: 48px 48px;
     }
 
-    .bg-teammatch-grid-dark {
-        background-image:
-            linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-        background-size: 48px 48px;
-    }
-
     .bg-teammatch-dots {
         background-image: radial-gradient(rgba(15, 23, 42, 0.075) 1px, transparent 1px);
         background-size: 24px 24px;

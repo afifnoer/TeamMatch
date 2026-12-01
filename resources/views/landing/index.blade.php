@@ -341,14 +341,11 @@
                 </p>
             </div>
 
-            <div class="relative mt-12">
-                <!-- Desktop Connecting Line -->
-                <div class="pointer-events-none absolute top-7 right-16 left-16 hidden h-px bg-brand-light lg:block"
-                    aria-hidden="true"></div>
-
+            <div class="mt-12">
                 <ol class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
                     @foreach ($steps as $step)
-                        <li class="relative flex flex-col rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
+                        <li
+                            class="flex flex-col rounded-2xl border border-border-subtle bg-white p-6 shadow-2xs transition duration-150 hover:border-brand-primary/40 hover:shadow-sm">
                             <div class="flex items-center gap-3">
                                 <span
                                     class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-primary text-sm font-extrabold text-white shadow-xs tabular-nums">
@@ -501,41 +498,43 @@
     <section class="bg-white pt-4 pb-16 sm:pb-20">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div
-                class="relative overflow-hidden rounded-3xl border border-brand-dark/20 bg-[radial-gradient(ellipse_80%_90%_at_90%_0%,_rgba(22,163,74,0.42)_0%,_rgba(20,83,45,1)_68%)] px-6 py-12 text-center shadow-[0_20px_50px_-28px_rgba(20,83,45,0.45)] sm:px-12 sm:py-16">
-                <!-- Whisper-Subtle Light Grid -->
-                <div class="pointer-events-none absolute inset-0 bg-teammatch-grid-dark mask-center-fade"
+                class="relative overflow-hidden rounded-3xl border border-brand-light/90 bg-[radial-gradient(ellipse_78%_90%_at_50%_0%,_rgba(220,252,231,0.75)_0%,_rgba(248,250,252,0.88)_58%,_#ffffff_100%)] px-6 py-12 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03),0_18px_42px_-28px_rgba(20,83,45,0.22)] sm:px-12 sm:py-16">
+                <!-- Subtle Top Accent Hairline -->
+                <div class="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-brand-primary/50 to-transparent"
+                    aria-hidden="true"></div>
+
+                <!-- Whisper-Subtle Architectural Grid -->
+                <div class="pointer-events-none absolute inset-0 bg-teammatch-grid mask-center-fade"
                     aria-hidden="true"></div>
 
                 <div class="relative mx-auto max-w-2xl">
                     <p
-                        class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-semibold tracking-wider text-brand-mint uppercase">
+                        class="inline-flex items-center gap-2 rounded-full border border-brand-light bg-white/85 px-3.5 py-1 text-xs font-semibold tracking-wider text-brand-dark uppercase shadow-2xs backdrop-blur-xs">
+                        <span class="h-1.5 w-1.5 rounded-full bg-brand-primary" aria-hidden="true"></span>
                         Kolaborasi Lebih Mudah, Prestasi Lebih Tinggi
                     </p>
-                    <h2 class="mt-4 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                    <h2 class="mt-4 text-2xl font-extrabold tracking-tight text-ink-primary sm:text-3xl">
                         Siap Menemukan Tim Terbaik untuk Kompetisi Berikutnya?
                     </h2>
-                    <p class="mt-3 text-sm leading-relaxed text-emerald-100/85 sm:text-base">
+                    <p class="mt-3 text-sm leading-relaxed text-ink-secondary sm:text-base">
                         Daftarkan akun mahasiswamu, lengkapi keahlian serta jadwal diskusi, dan biarkan TeamMatch
                         merekomendasikan rekan tim yang paling selaras.
                     </p>
 
                     <div class="mt-8 flex flex-wrap items-center justify-center gap-3.5">
                         @auth
-                            <a href="{{ Route::has('dashboard') ? route('dashboard') : route('landing') }}"
-                                class="inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-brand-dark shadow-xs transition hover:bg-brand-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-dark">
+                            <x-button :href="Route::has('dashboard') ? route('dashboard') : route('landing')" variant="primary" size="lg" :pill="true">
                                 <span>Buka Dashboard</span>
                                 <span aria-hidden="true">&rarr;</span>
-                            </a>
+                            </x-button>
                         @else
-                            <a href="{{ route('register') }}"
-                                class="inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-brand-dark shadow-xs transition hover:bg-brand-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-dark">
+                            <x-button :href="route('register')" variant="primary" size="lg" :pill="true">
                                 <span>Daftar Gratis</span>
                                 <span aria-hidden="true">&rarr;</span>
-                            </a>
-                            <a href="{{ route('login') }}"
-                                class="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-dark">
+                            </x-button>
+                            <x-button :href="route('login')" variant="secondary" size="lg" :pill="true">
                                 <span>Masuk ke Akun</span>
-                            </a>
+                            </x-button>
                         @endauth
                     </div>
                 </div>
