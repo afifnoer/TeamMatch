@@ -43,3 +43,34 @@
         scroll-margin-top: 5rem;
     }
 }
+
+@layer utilities {
+    .bg-teammatch-grid {
+        background-image:
+            linear-gradient(to right, rgba(22, 163, 74, 0.075) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(22, 163, 74, 0.075) 1px, transparent 1px);
+        background-size: 40px 40px;
+    }
+
+    .bg-teammatch-grid-dark {
+        background-image:
+            linear-gradient(to right, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+        background-size: 40px 40px;
+    }
+
+    .bg-teammatch-dots {
+        background-image: radial-gradient(rgba(20, 83, 45, 0.14) 1px, transparent 1px);
+        background-size: 22px 22px;
+    }
+
+    .mask-radial-fade {
+        mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, #000 45%, transparent 100%);
+        -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, #000 45%, transparent 100%);
+    }
+
+    .mask-fade-bottom {
+        mask-image: linear-gradient(to bottom, #000 40%, transparent 100%);
+        -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 100%);
+    }
+}
