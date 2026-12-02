@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **5 `DONE`**, **55 `NOT STARTED`** (Seluruh **Fase 0** selesai & terverifikasi; PostgreSQL `teammatch` & `teammatch_test` + `pg_trgm` siap untuk Fase 1) |
+| **Status Progres** | **6 `DONE`**, **54 `NOT STARTED`** (Seluruh **Fase 0** + **Sub-Fase 1A / `TASK-006`** selesai & terverifikasi) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -172,7 +172,7 @@
 ## Fase 1 — Database PostgreSQL (24 Tabel), Models, Factories, Seeders & Live Landing Page
 
 #### TASK-006 — Migrations Modul Auth, Pengguna & Profil (8 Tabel)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 1 — Database PostgreSQL (24 Tabel), Models, Factories, Seeders & Live Landing Page
 - Dependencies: TASK-001
@@ -192,9 +192,9 @@
 - File dibuat/diubah: `database/migrations/*_update_users_table.php` (atau modifikasi migration `users`), dan 7 file migration baru.
 
 **Acceptance Criteria:**
-- [ ] Seluruh 8 tabel tercipta di PostgreSQL dengan tipe kolom, panjang, default, index, dan FK sesuai `ARCHITECTURE` §4.2.
-- [ ] Constraint `CHECK(end_time > start_time)` pada `availabilities` menolak insert jam tidak valid di level DB.
-- [ ] `php artisan migrate:fresh` dan `migrate:rollback` berjalan bersih tanpa error.
+- [x] Seluruh 8 tabel tercipta di PostgreSQL dengan tipe kolom, panjang, default, index, dan FK sesuai `ARCHITECTURE` §4.2.
+- [x] Constraint `CHECK(end_time > start_time)` pada `availabilities` menolak insert jam tidak valid di level DB.
+- [x] `php artisan migrate:fresh` dan `migrate:rollback` berjalan bersih tanpa error.
 
 **Verification:** Jalankan `php artisan migrate:fresh` dan inspeksi struktur tabel serta constraint lewat `psql` / `php artisan db:table`.
 
