@@ -17,6 +17,35 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Standardized Options (DEC-18)
+    |--------------------------------------------------------------------------
+    */
+    'prodi_options' => [
+        'Teknik Informatika',
+        'Sistem Informasi',
+        'Ilmu Komputer',
+        'Rekayasa Perangkat Lunak',
+        'Teknik Komputer',
+        'Sains Data',
+        'Teknologi Informasi',
+        'Teknik Elektro',
+        'Desain Komunikasi Visual',
+        'Manajemen',
+    ],
+
+    'competition_types' => [
+        'Nasional',
+        'Internasional',
+        'Regional',
+        'Internal Kampus',
+        'Hackathon',
+        'Riset & Karya Ilmiah',
+        'Bisnis & Startup',
+        'Desain & Multimedia',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Competition & Recruitment Limits
     |--------------------------------------------------------------------------
     */

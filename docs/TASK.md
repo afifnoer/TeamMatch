@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **8 `DONE`**, **52 `NOT STARTED`** (Seluruh **Fase 0** + **Sub-Fase 1A–1B / `TASK-006`–`TASK-008`** selesai & terverifikasi; 24 tabel PostgreSQL aktif) |
+| **Status Progres** | **9 `DONE`**, **51 `NOT STARTED`** (Seluruh **Fase 0** + **Sub-Fase 1A–1C / `TASK-006`–`TASK-009`** selesai & terverifikasi; 24 tabel & 24 Model siap) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -260,7 +260,7 @@
 ---
 
 #### TASK-009 — Enum `DayOfWeek` & 24 Eloquent Models dengan Relasi, Mass-Assignment Guard & Enum Casts
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 1 — Database PostgreSQL (24 Tabel), Models, Factories, Seeders & Live Landing Page
 - Dependencies: TASK-008
@@ -273,10 +273,10 @@
 - Buat 23 Model baru di `app/Models/`: `StudentProfile`, `LecturerProfile`, `Skill`, `UserSkill`, `Interest`, `UserInterest`, `Availability`, `Competition`, `Team`, `TeamMember`, `TeamRequirement`, `TeamRequirementSkill`, `TeamInterest`, `TeamAvailability`, `JoinRequest`, `Invitation`, `AdvisorRequest`, `Recommendation`, `Notification`, `Conversation`, `ConversationMember`, `Message`, `ActivityLog` (blokir `updating`/`deleting` di `booted()` untuk `NFR-06`).
 
 **Acceptance Criteria:**
-- [ ] Seluruh 24 Model memiliki `$fillable` eksplisit (tanpa `$guarded = []`) dan casting Enum/JSONB/boolean/datetime yang tepat.
-- [ ] Relasi antar seluruh 24 entitas sesuai ERD `ARCHITECTURE` §4.1.
-- [ ] `ActivityLog` menolak operasi `update()` dan `delete()` pada level model (`NFR-06`).
-- [ ] `User` menerapkan `MustVerifyEmail` dan tidak konflik dengan relasi notifikasi kustom.
+- [x] Seluruh 24 Model memiliki `$fillable` eksplisit (tanpa `$guarded = []`) dan casting Enum/JSONB/boolean/datetime yang tepat.
+- [x] Relasi antar seluruh 24 entitas sesuai ERD `ARCHITECTURE` §4.1.
+- [x] `ActivityLog` menolak operasi `update()` dan `delete()` pada level model (`NFR-06`).
+- [x] `User` menerapkan `MustVerifyEmail` dan tidak konflik dengan relasi notifikasi kustom.
 
 **Verification:** Jalankan test unit dasar/tinker untuk instantiating seluruh 24 Model dan verifikasi relasi serta immutability `ActivityLog`.
 
