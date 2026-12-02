@@ -3,26 +3,45 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CompetitionStatus;
-use Carbon\CarbonImmutable;
+use App\Enums\TeamStatus;
+use App\Enums\UserRole;
+use App\Models\Competition;
+use App\Models\Team;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class LandingController extends Controller
 {
     /**
-     * Halaman utama publik TeamMatch (Fase 0: data dummy terstruktur 100% identik dengan skema PostgreSQL).
-     * Seluruh data bebas dari PII sesuai SR-03.
+     * Halaman utama publik TeamMatch yang terhubung ke PostgreSQL dengan cache ringan.
+     * Seluruh data yang diambil hanya proyeksi kolom publik tanpa PII sesuai SR-03.
      */
     public function index(): View
     {
-        $competitions = $this->dummyOpenCompetitions();
+        $publicData = Cache::remember('landing:public_data', 60, function (): array {
+            $competitions = $this->fetchOpenCompetitions();
 
-        $stats = [
-            'open_competitions_count' => $competitions->count(),
-            'teams_count' => 54,
-            'students_count' => 320,
-            'lecturers_count' => 18,
-        ];
+            return [
+                'competitions' => $competitions,
+                'stats' => [
+                    'open_competitions_count' => $competitions->count(),
+                    'teams_count' => Team::query()->count(),
+                    'students_count' => User::query()
+                        ->where('role', UserRole::STUDENT->value)
+                        ->where('is_active', true)
+                        ->count(),
+                    'lecturers_count' => User::query()
+                        ->where('role', UserRole::LECTURER->value)
+                        ->where('is_active', true)
+                        ->count(),
+                ],
+            ];
+        });
+
+        /** @var Collection<int, array<string, mixed>> $competitions */
+        $competitions = $publicData['competitions'];
 
         $competitionTypes = $competitions
             ->pluck('competition_type')
@@ -49,7 +68,7 @@ class LandingController extends Controller
         ];
 
         return view('landing.index', [
-            'stats' => $stats,
+            'stats' => $publicData['stats'],
             'competitions' => $competitions,
             'competitionTypes' => $competitionTypes,
             'matchPreview' => $matchPreview,
@@ -57,75 +76,37 @@ class LandingController extends Controller
     }
 
     /**
-     * Data lomba OPEN dummy terstruktur yang identik dengan proyeksi kolom PostgreSQL.
+     * Mengambil daftar kompetisi berstatus OPEN dari PostgreSQL tanpa field PII.
      *
      * @return Collection<int, array<string, mixed>>
      */
-    private function dummyOpenCompetitions(): Collection
+    private function fetchOpenCompetitions(): Collection
     {
-        $nowUtc = CarbonImmutable::now('UTC');
-
-        return collect([
-            [
-                'id' => 1,
-                'name' => 'GEMASTIK 2026 — Pengembangan Perangkat Lunak',
-                'organizer' => 'Puspresnas Kemendikbudristek',
-                'competition_type' => 'Nasional',
-                'registration_end' => $nowUtc->addDays(2)->setTime(16, 59),
-                'is_verified' => true,
-                'status' => CompetitionStatus::OPEN,
-                'open_teams_count' => 14,
-            ],
-            [
-                'id' => 2,
-                'name' => 'PKM-KC 2026 — Program Kreativitas Mahasiswa Karsa Cipta',
-                'organizer' => 'Belmawa Kemendikbudristek',
-                'competition_type' => 'Nasional',
-                'registration_end' => $nowUtc->addDays(9)->setTime(16, 59),
-                'is_verified' => true,
-                'status' => CompetitionStatus::OPEN,
-                'open_teams_count' => 11,
-            ],
-            [
-                'id' => 3,
-                'name' => 'LIDM 2026 — Inovasi Teknologi Digital Pendidikan',
-                'organizer' => 'Puspresnas Kemendikbudristek',
-                'competition_type' => 'Nasional',
-                'registration_end' => $nowUtc->addDays(14)->setTime(16, 59),
-                'is_verified' => true,
-                'status' => CompetitionStatus::OPEN,
-                'open_teams_count' => 7,
-            ],
-            [
-                'id' => 4,
-                'name' => 'National AI Challenge 2026',
-                'organizer' => 'Asosiasi Riset Kecerdasan Buatan Indonesia',
-                'competition_type' => 'Nasional',
-                'registration_end' => $nowUtc->addDays(21)->setTime(16, 59),
-                'is_verified' => true,
-                'status' => CompetitionStatus::OPEN,
-                'open_teams_count' => 9,
-            ],
-            [
-                'id' => 5,
-                'name' => 'COMPFEST 2026 — Software Engineering Competition',
-                'organizer' => 'Fasilkom Universitas Indonesia',
-                'competition_type' => 'Nasional',
-                'registration_end' => $nowUtc->addDays(17)->setTime(16, 59),
-                'is_verified' => true,
-                'status' => CompetitionStatus::OPEN,
-                'open_teams_count' => 8,
-            ],
-            [
-                'id' => 6,
-                'name' => 'Campus Innovation Hackathon 2026',
-                'organizer' => 'BEM & Pusat Inkubasi Teknologi Kampus',
-                'competition_type' => 'Internal Kampus',
-                'registration_end' => $nowUtc->addDays(6)->setTime(16, 59),
-                'is_verified' => false,
-                'status' => CompetitionStatus::OPEN,
-                'open_teams_count' => 5,
-            ],
-        ]);
+        return Competition::query()
+            ->select([
+                'id',
+                'name',
+                'organizer',
+                'competition_type',
+                'registration_end',
+                'is_verified',
+                'status',
+            ])
+            ->where('status', CompetitionStatus::OPEN->value)
+            ->withCount([
+                'teams as open_teams_count' => static fn ($query) => $query->where('status', TeamStatus::OPEN->value),
+            ])
+            ->orderBy('registration_end')
+            ->get()
+            ->map(static fn (Competition $competition): array => [
+                'id' => $competition->id,
+                'name' => $competition->name,
+                'organizer' => $competition->organizer,
+                'competition_type' => $competition->competition_type,
+                'registration_end' => $competition->registration_end,
+                'is_verified' => (bool) $competition->is_verified,
+                'status' => $competition->status,
+                'open_teams_count' => (int) $competition->open_teams_count,
+            ]);
     }
 }

@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **9 `DONE`**, **51 `NOT STARTED`** (Seluruh **Fase 0** + **Sub-Fase 1A–1C / `TASK-006`–`TASK-009`** selesai & terverifikasi; 24 tabel & 24 Model siap) |
+| **Status Progres** | **11 `DONE`**, **49 `NOT STARTED`** (Seluruh **Fase 0** & **Fase 1 / `TASK-001`–`TASK-011`** selesai & terverifikasi) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -283,7 +283,7 @@
 ---
 
 #### TASK-010 — Model Factories & Database Seeders (`MasterDataSeeder`, `DemoUserSeeder`, `DemoCompetitionTeamSeeder`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 1 — Database PostgreSQL (24 Tabel), Models, Factories, Seeders & Live Landing Page
 - Dependencies: TASK-009
@@ -299,16 +299,16 @@
 - Daftarkan seluruh seeder di `database/seeders/DatabaseSeeder.php`.
 
 **Acceptance Criteria:**
-- [ ] `php artisan migrate:fresh --seed` berhasil mengeksekusi seluruh seeder tanpa error dan idempoten.
-- [ ] Data demo menghasilkan akun Admin, 3 Dosen, 5 Mahasiswa, master Skills/Interests, serta kompetisi `OPEN`/`CLOSED` dan tim beserta ruang chat-nya.
-- [ ] Seluruh Model Factory valid dan dapat digunakan pada `RefreshDatabase` test.
+- [x] `php artisan migrate:fresh --seed` berhasil mengeksekusi seluruh seeder tanpa error dan idempoten.
+- [x] Data demo menghasilkan akun Admin, 3 Dosen, 5 Mahasiswa, master Skills/Interests, serta kompetisi `OPEN`/`CLOSED` dan tim beserta ruang chat-nya.
+- [x] Seluruh Model Factory valid dan dapat digunakan pada `RefreshDatabase` test.
 
 **Verification:** Jalankan `php artisan migrate:fresh --seed` dan cek jumlah record setiap tabel.
 
 ---
 
 #### TASK-011 — Sambungkan `LandingController` ke Query PostgreSQL + Cache Ringan & Feature Test Fase 1
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 1 — Database PostgreSQL (24 Tabel), Models, Factories, Seeders & Live Landing Page
 - Dependencies: TASK-004, TASK-010
@@ -322,9 +322,9 @@
 - Buat `tests/Feature/LandingPageTest.php`: uji `AC-01.1` (lomba `CLOSED` tidak muncul), `AC-01.2` (tidak ada kebocoran `email`/`nim` di response), dan statistik agregat akurat.
 
 **Acceptance Criteria:**
-- [ ] Landing Page menampilkan data asli dari PostgreSQL tanpa perubahan di `resources/views/landing/index.blade.php`.
-- [ ] Kompetisi `CLOSED` tidak muncul pada daftar lomba Landing Page.
-- [ ] Response HTML tidak mengandung `email` atau `nim` pengguna mana pun (`SR-03`).
+- [x] Landing Page menampilkan data asli dari PostgreSQL tanpa perubahan di `resources/views/landing/index.blade.php`.
+- [x] Kompetisi `CLOSED` tidak muncul pada daftar lomba Landing Page.
+- [x] Response HTML tidak mengandung `email` atau `nim` pengguna mana pun (`SR-03`).
 
 **Verification:** Jalankan `php artisan test --filter=LandingPageTest` dan verifikasi visual halaman `GET /`.
 
