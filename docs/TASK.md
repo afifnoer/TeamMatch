@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **6 `DONE`**, **54 `NOT STARTED`** (Seluruh **Fase 0** + **Sub-Fase 1A / `TASK-006`** selesai & terverifikasi) |
+| **Status Progres** | **8 `DONE`**, **52 `NOT STARTED`** (Seluruh **Fase 0** + **Sub-Fase 1A–1B / `TASK-006`–`TASK-008`** selesai & terverifikasi; 24 tabel PostgreSQL aktif) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -201,7 +201,7 @@
 ---
 
 #### TASK-007 — Migration Ekstensi `pg_trgm` & Modul Kompetisi dan Tim (7 Tabel)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 1 — Database PostgreSQL (24 Tabel), Models, Factories, Seeders & Live Landing Page
 - Dependencies: TASK-006
@@ -221,16 +221,16 @@
 - File dibuat: 7–8 file migration di `database/migrations/`.
 
 **Acceptance Criteria:**
-- [ ] Ekstensi `pg_trgm` aktif dan GIN index `idx_competitions_normalized_name_trgm` terdaftar di PostgreSQL.
-- [ ] Kedua Partial Unique Index pada `competitions` memblokir duplikat `OPEN` namun mengizinkan nama/URL sama jika record sebelumnya `CLOSED`.
-- [ ] Partial Unique Index `team_members(user_id, competition_id) WHERE status = 'ACTIVE'` menolak insert anggota aktif ganda di lomba yang sama di level DB.
+- [x] Ekstensi `pg_trgm` aktif dan GIN index `idx_competitions_normalized_name_trgm` terdaftar di PostgreSQL.
+- [x] Kedua Partial Unique Index pada `competitions` memblokir duplikat `OPEN` namun mengizinkan nama/URL sama jika record sebelumnya `CLOSED`.
+- [x] Partial Unique Index `team_members(user_id, competition_id) WHERE status = 'ACTIVE'` menolak insert anggota aktif ganda di lomba yang sama di level DB.
 
 **Verification:** Jalankan `php artisan migrate:fresh` dan verifikasi index/constraint di PostgreSQL (`\d competitions`, `\d team_members`).
 
 ---
 
 #### TASK-008 — Migrations Modul Rekrutmen, Pengajuan Dosen, Rekomendasi, Chat, Notifikasi & Audit (9 Tabel)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 1 — Database PostgreSQL (24 Tabel), Models, Factories, Seeders & Live Landing Page
 - Dependencies: TASK-007
@@ -251,9 +251,9 @@
 - File dibuat: 9 file migration di `database/migrations/`.
 
 **Acceptance Criteria:**
-- [ ] Total 24 tabel domain + tabel bawaan Laravel (`password_reset_tokens`, `jobs`, `failed_jobs`, `sessions`, `cache`) termigrasi bersih.
-- [ ] Partial Unique Index pada `join_requests`, `invitations`, dan `advisor_requests` aktif dan menegakkan aturan bisnis di level DB.
-- [ ] `migrate:fresh` dan `migrate:rollback` berjalan 100% tanpa error FK.
+- [x] Total 24 tabel domain + tabel bawaan Laravel (`password_reset_tokens`, `jobs`, `failed_jobs`, `sessions`, `cache`) termigrasi bersih.
+- [x] Partial Unique Index pada `join_requests`, `invitations`, dan `advisor_requests` aktif dan menegakkan aturan bisnis di level DB.
+- [x] `migrate:fresh` dan `migrate:rollback` berjalan 100% tanpa error FK.
 
 **Verification:** Jalankan `php artisan migrate:fresh && php artisan migrate:rollback && php artisan migrate` pada DB dev dan test.
 
