@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **5 `DONE`**, **55 `NOT STARTED`** (Seluruh **Fase 0** selesai & terverifikasi; PostgreSQL `teammatch` & `teammatch_test` + `pg_trgm` siap untuk Fase 1) |
+| **Status Progres** | **11 `DONE`**, **49 `NOT STARTED`** (Seluruh **Fase 0** & **Fase 1 / `TASK-001`–`TASK-011`** selesai & terverifikasi) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -172,7 +172,7 @@
 ## Fase 1 — Database PostgreSQL (24 Tabel), Models, Factories, Seeders & Live Landing Page
 
 #### TASK-006 — Migrations Modul Auth, Pengguna & Profil (8 Tabel)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 1 — Database PostgreSQL (24 Tabel), Models, Factories, Seeders & Live Landing Page
 - Dependencies: TASK-001
@@ -192,16 +192,16 @@
 - File dibuat/diubah: `database/migrations/*_update_users_table.php` (atau modifikasi migration `users`), dan 7 file migration baru.
 
 **Acceptance Criteria:**
-- [ ] Seluruh 8 tabel tercipta di PostgreSQL dengan tipe kolom, panjang, default, index, dan FK sesuai `ARCHITECTURE` §4.2.
-- [ ] Constraint `CHECK(end_time > start_time)` pada `availabilities` menolak insert jam tidak valid di level DB.
-- [ ] `php artisan migrate:fresh` dan `migrate:rollback` berjalan bersih tanpa error.
+- [x] Seluruh 8 tabel tercipta di PostgreSQL dengan tipe kolom, panjang, default, index, dan FK sesuai `ARCHITECTURE` §4.2.
+- [x] Constraint `CHECK(end_time > start_time)` pada `availabilities` menolak insert jam tidak valid di level DB.
+- [x] `php artisan migrate:fresh` dan `migrate:rollback` berjalan bersih tanpa error.
 
 **Verification:** Jalankan `php artisan migrate:fresh` dan inspeksi struktur tabel serta constraint lewat `psql` / `php artisan db:table`.
 
 ---
 
 #### TASK-007 — Migration Ekstensi `pg_trgm` & Modul Kompetisi dan Tim (7 Tabel)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 1 — Database PostgreSQL (24 Tabel), Models, Factories, Seeders & Live Landing Page
 - Dependencies: TASK-006
@@ -221,16 +221,16 @@
 - File dibuat: 7–8 file migration di `database/migrations/`.
 
 **Acceptance Criteria:**
-- [ ] Ekstensi `pg_trgm` aktif dan GIN index `idx_competitions_normalized_name_trgm` terdaftar di PostgreSQL.
-- [ ] Kedua Partial Unique Index pada `competitions` memblokir duplikat `OPEN` namun mengizinkan nama/URL sama jika record sebelumnya `CLOSED`.
-- [ ] Partial Unique Index `team_members(user_id, competition_id) WHERE status = 'ACTIVE'` menolak insert anggota aktif ganda di lomba yang sama di level DB.
+- [x] Ekstensi `pg_trgm` aktif dan GIN index `idx_competitions_normalized_name_trgm` terdaftar di PostgreSQL.
+- [x] Kedua Partial Unique Index pada `competitions` memblokir duplikat `OPEN` namun mengizinkan nama/URL sama jika record sebelumnya `CLOSED`.
+- [x] Partial Unique Index `team_members(user_id, competition_id) WHERE status = 'ACTIVE'` menolak insert anggota aktif ganda di lomba yang sama di level DB.
 
 **Verification:** Jalankan `php artisan migrate:fresh` dan verifikasi index/constraint di PostgreSQL (`\d competitions`, `\d team_members`).
 
 ---
 
 #### TASK-008 — Migrations Modul Rekrutmen, Pengajuan Dosen, Rekomendasi, Chat, Notifikasi & Audit (9 Tabel)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 1 — Database PostgreSQL (24 Tabel), Models, Factories, Seeders & Live Landing Page
 - Dependencies: TASK-007
@@ -251,16 +251,16 @@
 - File dibuat: 9 file migration di `database/migrations/`.
 
 **Acceptance Criteria:**
-- [ ] Total 24 tabel domain + tabel bawaan Laravel (`password_reset_tokens`, `jobs`, `failed_jobs`, `sessions`, `cache`) termigrasi bersih.
-- [ ] Partial Unique Index pada `join_requests`, `invitations`, dan `advisor_requests` aktif dan menegakkan aturan bisnis di level DB.
-- [ ] `migrate:fresh` dan `migrate:rollback` berjalan 100% tanpa error FK.
+- [x] Total 24 tabel domain + tabel bawaan Laravel (`password_reset_tokens`, `jobs`, `failed_jobs`, `sessions`, `cache`) termigrasi bersih.
+- [x] Partial Unique Index pada `join_requests`, `invitations`, dan `advisor_requests` aktif dan menegakkan aturan bisnis di level DB.
+- [x] `migrate:fresh` dan `migrate:rollback` berjalan 100% tanpa error FK.
 
 **Verification:** Jalankan `php artisan migrate:fresh && php artisan migrate:rollback && php artisan migrate` pada DB dev dan test.
 
 ---
 
 #### TASK-009 — Enum `DayOfWeek` & 24 Eloquent Models dengan Relasi, Mass-Assignment Guard & Enum Casts
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 1 — Database PostgreSQL (24 Tabel), Models, Factories, Seeders & Live Landing Page
 - Dependencies: TASK-008
@@ -273,17 +273,17 @@
 - Buat 23 Model baru di `app/Models/`: `StudentProfile`, `LecturerProfile`, `Skill`, `UserSkill`, `Interest`, `UserInterest`, `Availability`, `Competition`, `Team`, `TeamMember`, `TeamRequirement`, `TeamRequirementSkill`, `TeamInterest`, `TeamAvailability`, `JoinRequest`, `Invitation`, `AdvisorRequest`, `Recommendation`, `Notification`, `Conversation`, `ConversationMember`, `Message`, `ActivityLog` (blokir `updating`/`deleting` di `booted()` untuk `NFR-06`).
 
 **Acceptance Criteria:**
-- [ ] Seluruh 24 Model memiliki `$fillable` eksplisit (tanpa `$guarded = []`) dan casting Enum/JSONB/boolean/datetime yang tepat.
-- [ ] Relasi antar seluruh 24 entitas sesuai ERD `ARCHITECTURE` §4.1.
-- [ ] `ActivityLog` menolak operasi `update()` dan `delete()` pada level model (`NFR-06`).
-- [ ] `User` menerapkan `MustVerifyEmail` dan tidak konflik dengan relasi notifikasi kustom.
+- [x] Seluruh 24 Model memiliki `$fillable` eksplisit (tanpa `$guarded = []`) dan casting Enum/JSONB/boolean/datetime yang tepat.
+- [x] Relasi antar seluruh 24 entitas sesuai ERD `ARCHITECTURE` §4.1.
+- [x] `ActivityLog` menolak operasi `update()` dan `delete()` pada level model (`NFR-06`).
+- [x] `User` menerapkan `MustVerifyEmail` dan tidak konflik dengan relasi notifikasi kustom.
 
 **Verification:** Jalankan test unit dasar/tinker untuk instantiating seluruh 24 Model dan verifikasi relasi serta immutability `ActivityLog`.
 
 ---
 
 #### TASK-010 — Model Factories & Database Seeders (`MasterDataSeeder`, `DemoUserSeeder`, `DemoCompetitionTeamSeeder`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 1 — Database PostgreSQL (24 Tabel), Models, Factories, Seeders & Live Landing Page
 - Dependencies: TASK-009
@@ -299,16 +299,16 @@
 - Daftarkan seluruh seeder di `database/seeders/DatabaseSeeder.php`.
 
 **Acceptance Criteria:**
-- [ ] `php artisan migrate:fresh --seed` berhasil mengeksekusi seluruh seeder tanpa error dan idempoten.
-- [ ] Data demo menghasilkan akun Admin, 3 Dosen, 5 Mahasiswa, master Skills/Interests, serta kompetisi `OPEN`/`CLOSED` dan tim beserta ruang chat-nya.
-- [ ] Seluruh Model Factory valid dan dapat digunakan pada `RefreshDatabase` test.
+- [x] `php artisan migrate:fresh --seed` berhasil mengeksekusi seluruh seeder tanpa error dan idempoten.
+- [x] Data demo menghasilkan akun Admin, 3 Dosen, 5 Mahasiswa, master Skills/Interests, serta kompetisi `OPEN`/`CLOSED` dan tim beserta ruang chat-nya.
+- [x] Seluruh Model Factory valid dan dapat digunakan pada `RefreshDatabase` test.
 
 **Verification:** Jalankan `php artisan migrate:fresh --seed` dan cek jumlah record setiap tabel.
 
 ---
 
 #### TASK-011 — Sambungkan `LandingController` ke Query PostgreSQL + Cache Ringan & Feature Test Fase 1
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 1 — Database PostgreSQL (24 Tabel), Models, Factories, Seeders & Live Landing Page
 - Dependencies: TASK-004, TASK-010
@@ -322,9 +322,9 @@
 - Buat `tests/Feature/LandingPageTest.php`: uji `AC-01.1` (lomba `CLOSED` tidak muncul), `AC-01.2` (tidak ada kebocoran `email`/`nim` di response), dan statistik agregat akurat.
 
 **Acceptance Criteria:**
-- [ ] Landing Page menampilkan data asli dari PostgreSQL tanpa perubahan di `resources/views/landing/index.blade.php`.
-- [ ] Kompetisi `CLOSED` tidak muncul pada daftar lomba Landing Page.
-- [ ] Response HTML tidak mengandung `email` atau `nim` pengguna mana pun (`SR-03`).
+- [x] Landing Page menampilkan data asli dari PostgreSQL tanpa perubahan di `resources/views/landing/index.blade.php`.
+- [x] Kompetisi `CLOSED` tidak muncul pada daftar lomba Landing Page.
+- [x] Response HTML tidak mengandung `email` atau `nim` pengguna mana pun (`SR-03`).
 
 **Verification:** Jalankan `php artisan test --filter=LandingPageTest` dan verifikasi visual halaman `GET /`.
 

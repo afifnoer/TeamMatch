@@ -2,12 +2,19 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class LandingPageFase0Test extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_landing_page_renders_all_required_sections_without_pii(): void
     {
+        Cache::forget('landing:public_data');
+        $this->seed();
+
         $response = $this->get(route('landing'));
 
         $response->assertOk();
@@ -25,6 +32,8 @@ class LandingPageFase0Test extends TestCase
         // Pastikan tidak ada field sensitif PII pada output publik (SR-03)
         $response->assertDontSee('"nim":', false);
         $response->assertDontSee('"email":', false);
+        $response->assertDontSee('mahasiswa1@teammatch.ac.id', false);
+        $response->assertDontSee('2300018001', false);
     }
 
     public function test_landing_page_placeholder_routes_do_not_return_404(): void
