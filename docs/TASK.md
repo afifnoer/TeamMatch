@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **11 `DONE`**, **49 `NOT STARTED`** (Seluruh **Fase 0** & **Fase 1 / `TASK-001`–`TASK-011`** selesai & terverifikasi) |
+| **Status Progres** | **17 `DONE`**, **43 `NOT STARTED`** (Seluruh **Fase 0**, **Fase 1** & **Fase 2 / `TASK-001`–`TASK-017`** selesai & terverifikasi) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -333,7 +333,7 @@
 ## Fase 2 — Autentikasi, Verifikasi Email, Reset Password & App Shell
 
 #### TASK-012 — Middleware Keamanan (`EnsureAccountActive`, `EnsureRole`, `EnsureProfileCompleted`) & Rate Limiters
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 2 — Autentikasi, Verifikasi Email, Reset Password & App Shell
 - Dependencies: TASK-009
@@ -349,16 +349,16 @@
 - Modifikasi `app/Providers/AppServiceProvider.php`: definisikan `RateLimiter::for('auth', ...)` (5/menit per email+IP) dan `RateLimiter::for('suggest', ...)` (60/menit per user/IP) (`SR-09`).
 
 **Acceptance Criteria:**
-- [ ] Alias middleware `active`, `role`, dan `profile.completed` terdaftar aktif di Laravel 13.
-- [ ] User nonaktif (`is_active = false`) langsung di-logout dan dialihkan ke halaman login dengan flash `error`.
-- [ ] Rate limiter `auth` mengembalikan `429` pada percobaan ke-6 dalam 1 menit; `suggest` membatasi 60/menit.
+- [x] Alias middleware `active`, `role`, dan `profile.completed` terdaftar aktif di Laravel 13.
+- [x] User nonaktif (`is_active = false`) langsung di-logout dan dialihkan ke halaman login dengan flash `error`.
+- [x] Rate limiter `auth` mengembalikan `429` pada percobaan ke-6 dalam 1 menit; `suggest` membatasi 60/menit.
 
 **Verification:** Verifikasi lewat `php artisan route:list` dan unit/feature test pada `TASK-017`.
 
 ---
 
 #### TASK-013 — Registrasi Mahasiswa & Alur Verifikasi Email
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 2 — Autentikasi, Verifikasi Email, Reset Password & App Shell
 - Dependencies: TASK-012
@@ -373,16 +373,16 @@
 - Daftarkan route registrasi & verifikasi email di `routes/web.php` sesuai `ROUTES_CONTRACT` §2.2.
 
 **Acceptance Criteria:**
-- [ ] Registrasi membuat record `users` (`role = student`, password ter-hash) dan `student_profiles` (`nim`, `prodi`, `profile_completion = 0`) dalam 1 transaksi atomik.
-- [ ] Email/NIM duplikat ditolak dengan pesan validasi yang jelas.
-- [ ] Tautan verifikasi email bertanda tangan (`signed`) memverifikasi akun; akun belum terverifikasi diblokir pada rute ber-middleware `verified`.
+- [x] Registrasi membuat record `users` (`role = student`, password ter-hash) dan `student_profiles` (`nim`, `prodi`, `profile_completion = 0`) dalam 1 transaksi atomik.
+- [x] Email/NIM duplikat ditolak dengan pesan validasi yang jelas.
+- [x] Tautan verifikasi email bertanda tangan (`signed`) memverifikasi akun; akun belum terverifikasi diblokir pada rute ber-middleware `verified`.
 
 **Verification:** Uji form `/register`, cek log email verifikasi (`MAIL_MAILER=log`), dan klik URL verifikasi.
 
 ---
 
 #### TASK-014 — Login, Logout & Smart Redirect (`BR-27`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 2 — Autentikasi, Verifikasi Email, Reset Password & App Shell
 - Dependencies: TASK-012, TASK-013
@@ -401,17 +401,17 @@
 - Pertahankan `session('url.intended')` jika tamu berpindah dari `/login` ke `/register`, sehingga setelah registrasi & verifikasi tetap diarahkan dengan mulus (`AUD-18`).
 
 **Acceptance Criteria:**
-- [ ] Login berhasil melakukan `session()->regenerate()` dan mengarahkan ke `url.intended` atau `/dashboard`.
-- [ ] Tamu yang mengklik `/competitions/{id}` diarahkan ke `/login` dengan pesan kontekstual, lalu langsung masuk ke `/competitions/{id}` setelah login (`BR-27`).
-- [ ] Akun dengan `is_active = false` ditolak masuk dengan pesan error jelas.
-- [ ] Logout menghapus sesi secara penuh dan mengarahkan ke `/`.
+- [x] Login berhasil melakukan `session()->regenerate()` dan mengarahkan ke `url.intended` atau `/dashboard`.
+- [x] Tamu yang mengklik `/competitions/{id}` diarahkan ke `/login` dengan pesan kontekstual, lalu langsung masuk ke `/competitions/{id}` setelah login (`BR-27`).
+- [x] Akun dengan `is_active = false` ditolak masuk dengan pesan error jelas.
+- [x] Logout menghapus sesi secara penuh dan mengarahkan ke `/`.
 
 **Verification:** Uji alur login, logout, akun diblokir, dan klik detail lomba dari Landing Page sebagai Guest.
 
 ---
 
 #### TASK-015 — Lupa Kata Sandi, Reset Password & Pembatalan Sesi Lama
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 2 — Autentikasi, Verifikasi Email, Reset Password & App Shell
 - Dependencies: TASK-012, TASK-014
@@ -426,16 +426,16 @@
 - Daftarkan 4 route di `routes/web.php` dengan `guest` & `throttle:auth`.
 
 **Acceptance Criteria:**
-- [ ] Tautan reset password dikirim ke email terdaftar dan token hanya dapat dipakai satu kali.
-- [ ] Setelah reset password, login dengan password lama gagal dan seluruh sesi aktif perangkat lain langsung dibatalkan.
-- [ ] Password tidak pernah muncul di log maupun response (`SR-07`).
+- [x] Tautan reset password dikirim ke email terdaftar dan token hanya dapat dipakai satu kali.
+- [x] Setelah reset password, login dengan password lama gagal dan seluruh sesi aktif perangkat lain langsung dibatalkan.
+- [x] Password tidak pernah muncul di log maupun response (`SR-07`).
 
 **Verification:** Uji alur forgot/reset password melalui `MAIL_MAILER=log` dan pastikan sesi lama ter-logout pada request berikutnya.
 
 ---
 
 #### TASK-016 — App Layout Dinamis per Peran (`layouts/app.blade.php`), `DashboardRedirectController` & Dashboard Awal 3 Peran
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 2 — Autentikasi, Verifikasi Email, Reset Password & App Shell
 - Dependencies: TASK-012, TASK-014
@@ -456,17 +456,17 @@
 - Daftarkan route `dashboard`, `student.dashboard`, `lecturer.dashboard`, `admin.dashboard` di `routes/web.php`.
 
 **Acceptance Criteria:**
-- [ ] `GET /dashboard` otomatis mengarahkan setiap peran ke dashboard masing-masing.
-- [ ] Sidebar menampilkan tepat 7 menu Mahasiswa, 6 menu Dosen, atau 6 menu Admin sesuai `PRD` §6.12.
-- [ ] Non-pemilik peran menerima `403 Forbidden` saat mengakses dashboard peran lain.
-- [ ] Responsif di desktop dan mobile (`>= 360px`).
+- [x] `GET /dashboard` otomatis mengarahkan setiap peran ke dashboard masing-masing.
+- [x] Sidebar menampilkan tepat 7 menu Mahasiswa, 6 menu Dosen, atau 6 menu Admin sesuai `PRD` §6.12.
+- [x] Non-pemilik peran menerima `403 Forbidden` saat mengakses dashboard peran lain.
+- [x] Responsif di desktop dan mobile (`>= 360px`).
 
 **Verification:** Login sebagai akun demo Mahasiswa, Dosen, dan Admin, lalu cek navigasi sidebar, topbar, dan pembatasan akses lintas peran.
 
 ---
 
 #### TASK-017 — Feature Test Modul Autentikasi, Verifikasi Email, Akun Nonaktif & Smart Redirect
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 2 — Autentikasi, Verifikasi Email, Reset Password & App Shell
 - Dependencies: TASK-013, TASK-014, TASK-015, TASK-016
@@ -481,8 +481,8 @@
   - `RoleDashboardAccessTest.php` (redirect `/dashboard` per role + penolakan `403` lintas role).
 
 **Acceptance Criteria:**
-- [ ] Seluruh skenario `SRS-FR-02`, `AC-01.3`, `AC-02.1`, `AC-02.2`, dan `BR-27` memiliki test otomatis.
-- [ ] 100% test di `tests/Feature/Auth/` lulus pada PostgreSQL test database.
+- [x] Seluruh skenario `SRS-FR-02`, `AC-01.3`, `AC-02.1`, `AC-02.2`, dan `BR-27` memiliki test otomatis.
+- [x] 100% test di `tests/Feature/Auth/` lulus pada PostgreSQL test database.
 
 **Verification:** Jalankan `php artisan test tests/Feature/Auth`.
 
