@@ -86,6 +86,10 @@
 
         $profileMenuLabel = $role === UserRole::LECTURER ? 'Profil Dosen' : 'Profil Saya';
 
+        $studentAvatarUrl = ($role === UserRole::STUDENT && $authUser?->studentProfile?->photo && Route::has('avatars.show'))
+            ? route('avatars.show', $authUser).'?v='.($authUser->studentProfile->updated_at?->timestamp ?? time())
+            : null;
+
         $initials = collect(explode(' ', trim((string) ($authUser?->name ?? 'U'))))
             ->filter()
             ->take(2)
@@ -175,7 +179,10 @@
             <!-- Student Profile Completion Mini Card (DESIGN §4.2) -->
             @if ($role === UserRole::STUDENT)
                 <div class="border-t border-border-subtle p-4">
-                    <div class="rounded-2xl border {{ $profileCompletion >= $minProfileCompletion ? 'border-brand-light bg-brand-mint/45' : 'border-amber-200 bg-amber-50/80' }} p-3.5">
+                    <a
+                        href="{{ Route::has('student.profile.edit') ? route('student.profile.edit') : '#' }}"
+                        class="block rounded-2xl border {{ $profileCompletion >= $minProfileCompletion ? 'border-brand-light bg-brand-mint/45 hover:bg-brand-mint/70' : 'border-amber-200 bg-amber-50/80 hover:bg-amber-100/70' }} p-3.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                    >
                         <div class="flex items-center justify-between text-xs font-semibold">
                             <span class="{{ $profileCompletion >= $minProfileCompletion ? 'text-brand-dark' : 'text-amber-800' }}">
                                 Kelengkapan Profil
@@ -197,7 +204,7 @@
                                 Minimal {{ $minProfileCompletion }}% agar bisa buat tim &amp; melamar.
                             @endif
                         </p>
-                    </div>
+                    </a>
                 </div>
             @endif
         </aside>
@@ -329,9 +336,17 @@
                             @click.outside="open = false"
                             class="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border border-border-subtle bg-white py-1.5 pr-3 pl-1.5 text-left transition hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                         >
-                            <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-mint text-xs font-bold text-brand-dark">
-                                {{ $initials }}
-                            </span>
+                            @if ($studentAvatarUrl)
+                                <img
+                                    src="{{ $studentAvatarUrl }}"
+                                    alt="{{ $authUser?->name }}"
+                                    class="h-7 w-7 rounded-lg object-cover"
+                                >
+                            @else
+                                <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-mint text-xs font-bold text-brand-dark">
+                                    {{ $initials }}
+                                </span>
+                            @endif
                             <span class="hidden max-w-[140px] truncate text-xs font-semibold text-ink-primary sm:block">
                                 {{ $authUser?->name }}
                             </span>
