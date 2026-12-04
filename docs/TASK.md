@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **17 `DONE`**, **43 `NOT STARTED`** (Seluruh **Fase 0**, **Fase 1** & **Fase 2 / `TASK-001`–`TASK-017`** selesai & terverifikasi) |
+| **Status Progres** | **22 `DONE`**, **38 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 3 / `TASK-001`–`TASK-022`** selesai & terverifikasi) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -491,7 +491,7 @@
 ## Fase 3 — Profil Mahasiswa & Guard Kelengkapan `>= 70%`
 
 #### TASK-018 — Implementasi `ProfileCompletionService` (Rumus SRS §4.1) & Unit Test
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 3 — Profil Mahasiswa & Guard Kelengkapan `>= 70%`
 - Dependencies: TASK-009
@@ -506,16 +506,16 @@
 - Buat `tests/Unit/Services/ProfileCompletionServiceTest.php` menguji seluruh kombinasi bobot (0%, 20%, 65%, 70%, 75%, bio saja, foto saja, 100%).
 
 **Acceptance Criteria:**
-- [ ] Mahasiswa dengan `nim`, `prodi`, `semester`, ≥ 1 skill, ≥ 1 minat, dan `availability_status` terisi memperoleh tepat `75%` (lulus ambang `70%`).
-- [ ] Seluruh 8 komponen sesuai tabel `SRS` §4.1 dan menghasilkan skor di rentang `0–100` integer.
-- [ ] Semua Unit Test lulus 100%.
+- [x] Mahasiswa dengan `nim`, `prodi`, `semester`, ≥ 1 skill, ≥ 1 minat, dan `availability_status` terisi memperoleh tepat `75%` (lulus ambang `70%`).
+- [x] Seluruh 8 komponen sesuai tabel `SRS` §4.1 dan menghasilkan skor di rentang `0–100` integer.
+- [x] Semua Unit Test lulus 100%.
 
 **Verification:** Jalankan `php artisan test tests/Unit/Services/ProfileCompletionServiceTest.php`.
 
 ---
 
 #### TASK-019 — Update Data Diri Profil & Upload/Hapus Foto Aman (`SR-08`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 3 — Profil Mahasiswa & Guard Kelengkapan `>= 70%`
 - Dependencies: TASK-018, TASK-016
@@ -532,17 +532,17 @@
 - Daftarkan route `student.profile.edit`, `update`, `photo.store`, `photo.destroy`, dan `avatars.show` (`GET /avatars/{user}`) di `routes/web.php` (`ROUTES_CONTRACT` §2.4 + `DEC-04`).
 
 **Acceptance Criteria:**
-- [ ] Validasi menolak file non-gambar, MIME palsu (mis. PHP/HTML diubah jadi `.jpg`), dan ukuran `> 2 MB`.
-- [ ] Foto tersimpan menggunakan nama acak UUID dan foto lama terhapus saat diganti/dihapus.
-- [ ] `portfolio_url` menolak skema non-HTTP(S) seperti `javascript:`.
-- [ ] `profile_completion` otomatis dihitung ulang setiap kali profil atau foto diperbarui.
+- [x] Validasi menolak file non-gambar, MIME palsu (mis. PHP/HTML diubah jadi `.jpg`), dan ukuran `> 2 MB`.
+- [x] Foto tersimpan menggunakan nama acak UUID dan foto lama terhapus saat diganti/dihapus.
+- [x] `portfolio_url` menolak skema non-HTTP(S) seperti `javascript:`.
+- [x] `profile_completion` otomatis dihitung ulang setiap kali profil atau foto diperbarui.
 
 **Verification:** Uji upload, ganti, hapus foto, dan update profil lewat browser serta Feature Test di `TASK-022`.
 
 ---
 
 #### TASK-020 — Bulk Sync Keahlian, Minat & Jadwal Ketersediaan Anti-Overlap
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 3 — Profil Mahasiswa & Guard Kelengkapan `>= 70%`
 - Dependencies: TASK-018, TASK-016
@@ -558,16 +558,16 @@
 - Daftarkan route `student.profile.skills.sync`, `interests.sync`, `availabilities.sync` di `routes/web.php`.
 
 **Acceptance Criteria:**
-- [ ] Bulk sync skill menyimpan level (`BEGINNER`/`INTERMEDIATE`/`ADVANCED`) dan menghapus skill yang tidak dipilih.
-- [ ] Bulk sync jadwal menolak slot dengan `end_time <= start_time` maupun dua slot bertumpuk di hari yang sama (mis. `18:00–20:00` dan `19:30–21:00`).
-- [ ] Setiap sinkronisasi otomatis memperbarui `profile_completion` dan (nantinya di Fase 7) meng-invalidasi cache rekomendasi user.
+- [x] Bulk sync skill menyimpan level (`BEGINNER`/`INTERMEDIATE`/`ADVANCED`) dan menghapus skill yang tidak dipilih.
+- [x] Bulk sync jadwal menolak slot dengan `end_time <= start_time` maupun dua slot bertumpuk di hari yang sama (mis. `18:00–20:00` dan `19:30–21:00`).
+- [x] Setiap sinkronisasi otomatis memperbarui `profile_completion` dan (nantinya di Fase 7) meng-invalidasi cache rekomendasi user.
 
 **Verification:** Uji sync skills, interests, dan skenario jadwal valid/overlap lewat Feature Test di `TASK-022`.
 
 ---
 
 #### TASK-021 — UI Halaman `Profil Saya` & Meteran Kelengkapan Profil di Sidebar
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 3 — Profil Mahasiswa & Guard Kelengkapan `>= 70%`
 - Dependencies: TASK-019, TASK-020
@@ -584,16 +584,16 @@
 - Update komponen progress bar mini di `resources/views/layouts/app.blade.php` agar menampilkan persentase nyata dari profil Mahasiswa yang login.
 
 **Acceptance Criteria:**
-- [ ] Seluruh 4 form (Profil, Foto, Skills, Interests, Availabilities) menampilkan error validasi per field dan mempertahankan `old()` input.
-- [ ] Meteran kelengkapan profil di halaman profil dan sidebar langsung mencerminkan persentase terbaru setelah simpan.
-- [ ] Tampilan rapi dan responsif di desktop maupun mobile.
+- [x] Seluruh 4 form (Profil, Foto, Skills, Interests, Availabilities) menampilkan error validasi per field dan mempertahankan `old()` input.
+- [x] Meteran kelengkapan profil di halaman profil dan sidebar langsung mencerminkan persentase terbaru setelah simpan.
+- [x] Tampilan rapi dan responsif di desktop maupun mobile.
 
 **Verification:** Uji interaksi seluruh bagian halaman `/student/profile` dan cek pembaruan progress bar di sidebar.
 
 ---
 
 #### TASK-022 — Feature Test Profil Mahasiswa, Upload Foto `SR-08`, Validasi Anti-Overlap & Guard `< 70%`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 3 — Profil Mahasiswa & Guard Kelengkapan `>= 70%`
 - Dependencies: TASK-019, TASK-020, TASK-021
@@ -608,8 +608,8 @@
   - Uji `AC-03.1` & `AC-03.2`: user dengan `profile_completion = 65%` dialihkan dari rute ber-middleware `profile.completed` ke `student.profile.edit` dengan flash `warning`; setelah melengkapi menjadi `>= 70%`, akses diizinkan.
 
 **Acceptance Criteria:**
-- [ ] Seluruh skenario `SRS-FR-03`, `AC-03.1`, `AC-03.2`, dan `SR-08` terverifikasi otomatis.
-- [ ] Semua test di `tests/Feature/Student/ProfileTest.php` lulus 100%.
+- [x] Seluruh skenario `SRS-FR-03`, `AC-03.1`, `AC-03.2`, dan `SR-08` terverifikasi otomatis.
+- [x] Semua test di `tests/Feature/Student/ProfileTest.php` lulus 100%.
 
 **Verification:** Jalankan `php artisan test tests/Feature/Student/ProfileTest.php`.
 

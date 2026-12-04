@@ -1,0 +1,188 @@
+<?php
+
+namespace App\Http\Controllers\Student;
+
+use App\Enums\AvailabilityStatus;
+use App\Enums\DayOfWeek;
+use App\Enums\SkillLevel;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Student\UpdateProfileRequest;
+use App\Http\Requests\Student\UploadProfilePhotoRequest;
+use App\Models\Interest;
+use App\Models\Skill;
+use App\Models\User;
+use App\Services\ProfileCompletionService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+class ProfileController extends Controller
+{
+    public function __construct(
+        private readonly ProfileCompletionService $completionService,
+    ) {}
+
+    public function edit(Request $request): View
+    {
+        /** @var User $user */
+        $user = $request->user()->load([
+            'studentProfile',
+            'skills',
+            'interests',
+            'availabilities',
+        ]);
+
+        $completion = $this->completionService->calculate($user);
+
+        $skillsByCategory = Skill::query()
+            ->orderBy('category')
+            ->orderBy('name')
+            ->get()
+            ->groupBy(fn (Skill $skill): string => $skill->category ?: 'Lainnya');
+
+        $interests = Interest::query()
+            ->orderBy('name')
+            ->get();
+
+        $userSkillLevels = $user->skills
+            ->mapWithKeys(fn (Skill $skill): array => [
+                $skill->id => $skill->pivot->level instanceof SkillLevel
+                    ? $skill->pivot->level->value
+                    : (string) $skill->pivot->level,
+            ])
+            ->all();
+
+        $selectedInterestIds = $user->interests
+            ->pluck('id')
+            ->map(fn (mixed $id): int => (int) $id)
+            ->all();
+
+        $dayOrder = array_flip(DayOfWeek::values());
+        $availabilities = $user->availabilities
+            ->sortBy([
+                fn ($slot): int => $dayOrder[$slot->day instanceof DayOfWeek ? $slot->day->value : (string) $slot->day] ?? 99,
+                fn ($slot): string => (string) $slot->start_time,
+            ])
+            ->map(fn ($slot): array => [
+                'day' => $slot->day instanceof DayOfWeek ? $slot->day->value : (string) $slot->day,
+                'start_time' => substr((string) $slot->start_time, 0, 5),
+                'end_time' => substr((string) $slot->end_time, 0, 5),
+            ])
+            ->values()
+            ->all();
+
+        return view('student.profile', [
+            'user' => $user,
+            'profile' => $user->studentProfile,
+            'completion' => $completion,
+            'prodiOptions' => config('teammatch.prodi_options', []),
+            'availabilityStatuses' => AvailabilityStatus::cases(),
+            'skillLevels' => SkillLevel::cases(),
+            'daysOfWeek' => DayOfWeek::cases(),
+            'skillsByCategory' => $skillsByCategory,
+            'interests' => $interests,
+            'userSkillLevels' => $userSkillLevels,
+            'selectedInterestIds' => $selectedInterestIds,
+            'availabilities' => $availabilities,
+        ]);
+    }
+
+    public function update(UpdateProfileRequest $request): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $validated = $request->validated();
+
+        DB::transaction(function () use ($user, $validated): void {
+            if (array_key_exists('name', $validated)) {
+                $user->update(['name' => $validated['name']]);
+            }
+
+            $user->studentProfile()->updateOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'prodi' => $validated['prodi'],
+                    'semester' => $validated['semester'] ?? null,
+                    'bio' => $validated['bio'] ?? null,
+                    'availability_status' => $validated['availability_status'],
+                    'availability_description' => $validated['availability_description'] ?? null,
+                    'experience' => $validated['experience'] ?? null,
+                    'portfolio_url' => $validated['portfolio_url'] ?? null,
+                ]
+            );
+        });
+
+        $percentage = $this->completionService->recalculateAndSave($user);
+
+        return redirect()
+            ->route('student.profile.edit')
+            ->with('success', "Profil berhasil diperbarui! Kelengkapan profil Anda sekarang {$percentage}%.");
+    }
+
+    public function uploadPhoto(UploadProfilePhotoRequest $request): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        /** @var UploadedFile $file */
+        $file = $request->file('photo');
+
+        $mimeType = (string) $file->getMimeType();
+        $extension = $this->extensionFromMime($mimeType);
+        $filename = Str::uuid()->toString().'.'.$extension;
+        $storagePath = 'avatars/'.$filename;
+
+        $disk = Storage::disk('local');
+        $disk->putFileAs('avatars', $file, $filename);
+
+        $profile = $user->studentProfile()->firstOrFail();
+        $oldPhoto = $profile->photo;
+
+        $profile->update(['photo' => $storagePath]);
+
+        if ($oldPhoto !== null && $oldPhoto !== '' && $oldPhoto !== $storagePath && $disk->exists($oldPhoto)) {
+            $disk->delete($oldPhoto);
+        }
+
+        $percentage = $this->completionService->recalculateAndSave($user);
+
+        return redirect()
+            ->route('student.profile.edit')
+            ->with('success', "Foto profil berhasil diperbarui! Kelengkapan profil Anda sekarang {$percentage}%.");
+    }
+
+    public function deletePhoto(Request $request): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $profile = $user->studentProfile()->first();
+
+        if ($profile !== null && $profile->photo) {
+            $disk = Storage::disk('local');
+            if ($disk->exists($profile->photo)) {
+                $disk->delete($profile->photo);
+            }
+
+            $profile->update(['photo' => null]);
+        }
+
+        $percentage = $this->completionService->recalculateAndSave($user);
+
+        return redirect()
+            ->route('student.profile.edit')
+            ->with('success', "Foto profil berhasil dihapus. Kelengkapan profil Anda sekarang {$percentage}%.");
+    }
+
+    private function extensionFromMime(string $mimeType): string
+    {
+        return match ($mimeType) {
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            default => 'jpg',
+        };
+    }
+}

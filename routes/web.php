@@ -5,10 +5,13 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Lecturer\DashboardController as LecturerDashboardController;
 use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
+use App\Http\Controllers\Student\ProfileAttributeController;
+use App\Http\Controllers\Student\ProfileController as StudentProfileController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -64,10 +67,28 @@ Route::middleware('auth')->group(function (): void {
 */
 Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/dashboard', DashboardRedirectController::class)->name('dashboard');
+    Route::get('/avatars/{user}', [AvatarController::class, 'show'])->name('avatars.show');
 
-    Route::get('/student/dashboard', [StudentDashboardController::class, 'index'])
-        ->middleware('role:student')
-        ->name('student.dashboard');
+    Route::middleware('role:student')->group(function (): void {
+        Route::get('/student/dashboard', [StudentDashboardController::class, 'index'])
+            ->name('student.dashboard');
+
+        Route::get('/student/profile', [StudentProfileController::class, 'edit'])
+            ->name('student.profile.edit');
+        Route::put('/student/profile', [StudentProfileController::class, 'update'])
+            ->name('student.profile.update');
+        Route::post('/student/profile/photo', [StudentProfileController::class, 'uploadPhoto'])
+            ->name('student.profile.photo.store');
+        Route::delete('/student/profile/photo', [StudentProfileController::class, 'deletePhoto'])
+            ->name('student.profile.photo.destroy');
+
+        Route::put('/student/profile/skills', [ProfileAttributeController::class, 'syncSkills'])
+            ->name('student.profile.skills.sync');
+        Route::put('/student/profile/interests', [ProfileAttributeController::class, 'syncInterests'])
+            ->name('student.profile.interests.sync');
+        Route::put('/student/profile/availabilities', [ProfileAttributeController::class, 'syncAvailabilities'])
+            ->name('student.profile.availabilities.sync');
+    });
 
     Route::get('/lecturer/dashboard', [LecturerDashboardController::class, 'index'])
         ->middleware('role:lecturer')
