@@ -1,0 +1,365 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\CompetitionStatus;
+use App\Enums\TeamMemberStatus;
+use App\Enums\TeamStatus;
+use App\Http\Requests\Competition\StoreCompetitionRequest;
+use App\Http\Requests\Competition\UpdateCompetitionRequest;
+use App\Models\Competition;
+use App\Models\Interest;
+use App\Models\Skill;
+use App\Models\Team;
+use App\Models\User;
+use App\Services\CompetitionDuplicateService;
+use App\Support\DateTimeHelper;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
+
+class CompetitionController extends Controller
+{
+    public function __construct(
+        private readonly CompetitionDuplicateService $duplicateService,
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $tab = $request->query('tab', 'open') === 'closed' ? 'closed' : 'open';
+        $status = $tab === 'closed' ? CompetitionStatus::CLOSED : CompetitionStatus::OPEN;
+        $search = trim((string) $request->query('q', ''));
+        $selectedType = trim((string) $request->query('type', ''));
+
+        $query = Competition::query()
+            ->select([
+                'id',
+                'name',
+                'organizer',
+                'competition_type',
+                'registration_end',
+                'location',
+                'is_verified',
+                'status',
+            ])
+            ->where('status', $status->value)
+            ->withCount([
+                'teams as open_teams_count' => static fn ($q) => $q->where('status', TeamStatus::OPEN->value),
+            ]);
+
+        if ($search !== '') {
+            $escaped = addcslashes($search, '\\%_');
+            $query->where(static function ($q) use ($escaped): void {
+                $q->where('name', 'ILIKE', '%'.$escaped.'%')
+                    ->orWhere('organizer', 'ILIKE', '%'.$escaped.'%')
+                    ->orWhere('competition_type', 'ILIKE', '%'.$escaped.'%');
+            });
+        }
+
+        if ($selectedType !== '') {
+            $query->where('competition_type', $selectedType);
+        }
+
+        if ($status === CompetitionStatus::OPEN) {
+            $query->orderBy('registration_end');
+        } else {
+            $query->orderByDesc('registration_end');
+        }
+
+        $competitions = $query->paginate(12)->withQueryString();
+
+        $openCount = Competition::query()->where('status', CompetitionStatus::OPEN->value)->count();
+        $closedCount = Competition::query()->where('status', CompetitionStatus::CLOSED->value)->count();
+
+        $competitionTypes = Competition::query()
+            ->select('competition_type')
+            ->distinct()
+            ->orderBy('competition_type')
+            ->pluck('competition_type');
+
+        return view('competitions.index', [
+            'tab' => $tab,
+            'search' => $search,
+            'selectedType' => $selectedType,
+            'competitions' => $competitions,
+            'openCount' => $openCount,
+            'closedCount' => $closedCount,
+            'competitionTypes' => $competitionTypes,
+        ]);
+    }
+
+    /**
+     * Route JSON internal untuk saran live anti-duplikat (ROUTES_CONTRACT §4.1).
+     */
+    public function checkDuplicate(Request $request): JsonResponse
+    {
+        $rawQuery = trim((string) $request->query('q', ''));
+        $matches = $this->duplicateService->suggestSimilar($rawQuery, 5);
+
+        return response()->json([
+            'query' => $rawQuery,
+            'matches' => $matches->map(static fn (Competition $competition): array => [
+                'id' => $competition->id,
+                'name' => $competition->name,
+                'organizer' => $competition->organizer,
+                'status' => $competition->status->value,
+                'is_verified' => (bool) $competition->is_verified,
+                'open_teams_count' => (int) $competition->open_teams_count,
+                'url' => route('competitions.show', $competition, false),
+            ])->values()->all(),
+        ]);
+    }
+
+    public function create(Request $request): View
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return view('competitions.create', [
+            'competitionTypes' => config('teammatch.competition_types', []),
+            'dailyLimit' => (int) config('teammatch.student_daily_competition_limit', 3),
+            'remainingQuota' => $this->duplicateService->remainingDailyQuota($user),
+            'autoVerified' => $user->isAdmin() || $user->isLecturer(),
+        ]);
+    }
+
+    public function store(StoreCompetitionRequest $request): RedirectResponse|JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if ($this->duplicateService->hasReachedDailyLimit($user)) {
+            $message = 'Batas unggah maksimal 3 kompetisi per hari telah tercapai.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 429);
+            }
+
+            return back()
+                ->withInput()
+                ->with('error', $message);
+        }
+
+        $validated = $request->validated();
+
+        $existing = $this->duplicateService->findExactOpenDuplicate(
+            $validated['name'],
+            $validated['guide_url'] ?? null
+        );
+
+        if ($existing !== null) {
+            return redirect()
+                ->route('competitions.show', $existing)
+                ->with('info', 'Kompetisi ini sudah terdaftar! Kamu langsung diarahkan ke halaman lombanya.');
+        }
+
+        try {
+            $competition = Competition::query()->create([
+                'created_by' => $user->id,
+                'name' => $validated['name'],
+                'normalized_name' => $this->duplicateService->normalizeName($validated['name']),
+                'organizer' => $validated['organizer'],
+                'competition_type' => $validated['competition_type'],
+                'description' => $validated['description'],
+                'registration_end' => DateTimeHelper::parseInputToUtc($validated['registration_end']),
+                'location' => $validated['location'] ?? null,
+                'guide_url' => $validated['guide_url'] ?? null,
+                'normalized_guide_url' => $this->duplicateService->normalizeGuideUrl($validated['guide_url'] ?? null),
+                'is_verified' => $user->isAdmin() || $user->isLecturer(),
+                'status' => CompetitionStatus::OPEN,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            $raceExisting = $this->duplicateService->findExactOpenDuplicate(
+                $validated['name'],
+                $validated['guide_url'] ?? null
+            );
+
+            if ($raceExisting !== null) {
+                return redirect()
+                    ->route('competitions.show', $raceExisting)
+                    ->with('info', 'Kompetisi ini sudah terdaftar! Kamu langsung diarahkan ke halaman lombanya.');
+            }
+
+            return back()
+                ->withInput()
+                ->with('error', 'Kompetisi serupa baru saja ditambahkan oleh pengguna lain. Silakan periksa katalog lomba.');
+        }
+
+        Cache::forget('landing:public_data');
+
+        return redirect()
+            ->route('competitions.show', $competition)
+            ->with('success', 'Kompetisi berhasil diunggah dan kini terbuka untuk pembentukan tim!');
+    }
+
+    public function show(Request $request, Competition $competition): View
+    {
+        $competition->load(['creator:id,name']);
+        $competition->loadCount([
+            'teams',
+            'teams as open_teams_count' => static fn ($q) => $q->where('status', TeamStatus::OPEN->value),
+        ]);
+
+        $statusFilter = $request->query('status', 'open') === 'all' ? 'all' : 'open';
+        $roleFilter = trim((string) $request->query('role_name', ''));
+        $skillId = $request->filled('skill_id') ? (int) $request->query('skill_id') : null;
+        $interestId = $request->filled('interest_id') ? (int) $request->query('interest_id') : null;
+        $hasSlot = $request->boolean('has_slot');
+
+        $teamsQuery = Team::query()
+            ->select([
+                'id',
+                'competition_id',
+                'name',
+                'description',
+                'min_members',
+                'max_members',
+                'status',
+                'advisor_id',
+                'created_at',
+            ])
+            ->where('competition_id', $competition->id)
+            ->with([
+                'requirements:id,team_id,role_name,quota',
+                'requirements.skills:id,name',
+                'interests:id,name',
+            ])
+            ->withCount('activeMembers');
+
+        if ($statusFilter === 'open') {
+            $teamsQuery->where('status', TeamStatus::OPEN->value);
+        }
+
+        if ($roleFilter !== '') {
+            $escapedRole = addcslashes($roleFilter, '\\%_');
+            $teamsQuery->whereHas(
+                'requirements',
+                static fn ($q) => $q->where('role_name', 'ILIKE', '%'.$escapedRole.'%')
+            );
+        }
+
+        if ($skillId !== null) {
+            $teamsQuery->whereHas(
+                'requirements.skills',
+                static fn ($q) => $q->where('skills.id', $skillId)
+            );
+        }
+
+        if ($interestId !== null) {
+            $teamsQuery->whereHas(
+                'interests',
+                static fn ($q) => $q->where('interests.id', $interestId)
+            );
+        }
+
+        if ($hasSlot) {
+            $teamsQuery->whereRaw(
+                '(SELECT COUNT(*) FROM team_members WHERE team_members.team_id = teams.id AND team_members.status = ?) < teams.max_members',
+                [TeamMemberStatus::ACTIVE->value]
+            );
+        }
+
+        $teams = $teamsQuery
+            ->orderByDesc('created_at')
+            ->paginate(9)
+            ->withQueryString();
+
+        // Petakan relasi skills gabungan dari requirements agar x-team-card menampilkan chip keahlian rapi tanpa PII
+        $teams->getCollection()->each(static function (Team $team): void {
+            $skills = $team->requirements
+                ->flatMap(static fn ($requirement) => $requirement->skills)
+                ->unique('id')
+                ->values();
+
+            $team->setRelation('skills', $skills);
+        });
+
+        $skills = Skill::query()->orderBy('name')->get(['id', 'name']);
+        $interests = Interest::query()->orderBy('name')->get(['id', 'name']);
+
+        return view('competitions.show', [
+            'competition' => $competition,
+            'teams' => $teams,
+            'skills' => $skills,
+            'interests' => $interests,
+            'filters' => [
+                'status' => $statusFilter,
+                'role_name' => $roleFilter,
+                'skill_id' => $skillId,
+                'interest_id' => $interestId,
+                'has_slot' => $hasSlot,
+            ],
+        ]);
+    }
+
+    public function edit(Competition $competition): View
+    {
+        Gate::authorize('update', $competition);
+
+        return view('competitions.edit', [
+            'competition' => $competition,
+            'competitionTypes' => config('teammatch.competition_types', []),
+        ]);
+    }
+
+    public function update(UpdateCompetitionRequest $request, Competition $competition): RedirectResponse
+    {
+        Gate::authorize('update', $competition);
+
+        $validated = $request->validated();
+
+        if ($competition->status === CompetitionStatus::OPEN) {
+            $existing = $this->duplicateService->findExactOpenDuplicate(
+                $validated['name'],
+                $validated['guide_url'] ?? null,
+                $competition->id
+            );
+
+            if ($existing !== null) {
+                return back()
+                    ->withInput()
+                    ->with('error', 'Nama atau tautan panduan tersebut sudah digunakan oleh kompetisi aktif lain.');
+            }
+        }
+
+        try {
+            $competition->update([
+                'name' => $validated['name'],
+                'normalized_name' => $this->duplicateService->normalizeName($validated['name']),
+                'organizer' => $validated['organizer'],
+                'competition_type' => $validated['competition_type'],
+                'description' => $validated['description'],
+                'registration_end' => DateTimeHelper::parseInputToUtc($validated['registration_end']),
+                'location' => $validated['location'] ?? null,
+                'guide_url' => $validated['guide_url'] ?? null,
+                'normalized_guide_url' => $this->duplicateService->normalizeGuideUrl($validated['guide_url'] ?? null),
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            return back()
+                ->withInput()
+                ->with('error', 'Nama atau tautan panduan tersebut sudah digunakan oleh kompetisi aktif lain.');
+        }
+
+        Cache::forget('landing:public_data');
+
+        return redirect()
+            ->route('competitions.show', $competition)
+            ->with('success', 'Perubahan data kompetisi berhasil disimpan.');
+    }
+
+    public function destroy(Competition $competition): RedirectResponse
+    {
+        Gate::authorize('delete', $competition);
+
+        $competition->delete();
+        Cache::forget('landing:public_data');
+
+        return redirect()
+            ->route('competitions.index')
+            ->with('success', 'Kompetisi berhasil dihapus dari katalog.');
+    }
+}

@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\AvatarController;
+use App\Http\Controllers\CompetitionController;
 use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Lecturer\DashboardController as LecturerDashboardController;
@@ -100,13 +101,32 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
     /*
     |--------------------------------------------------------------------------
-    | Placeholder Detail Lomba Sementara (Diganti penuh di Fase 4)
-    | Menjaga alur Smart Redirect (BR-27) melalui middleware auth + active.
+    | Katalog, Saran Live Anti-Duplikat & Detail Kompetisi (Fase 4 — ROUTES_CONTRACT §2.5)
     |--------------------------------------------------------------------------
     */
-    Route::get('/competitions/{competition}', function (string $competition) {
-        return redirect()
-            ->route('dashboard')
-            ->with('info', 'Halaman detail lomba akan diaktifkan penuh pada Fase 4.');
-    })->name('competitions.show');
+    Route::get('/competitions', [CompetitionController::class, 'index'])
+        ->name('competitions.index');
+    Route::get('/competitions/check-duplicate', [CompetitionController::class, 'checkDuplicate'])
+        ->middleware('throttle:suggest')
+        ->name('competitions.check-duplicate');
+
+    Route::middleware('verified')->group(function (): void {
+        Route::get('/competitions/create', [CompetitionController::class, 'create'])
+            ->name('competitions.create');
+        Route::post('/competitions', [CompetitionController::class, 'store'])
+            ->name('competitions.store');
+        Route::get('/competitions/{competition}/edit', [CompetitionController::class, 'edit'])
+            ->whereNumber('competition')
+            ->name('competitions.edit');
+        Route::put('/competitions/{competition}', [CompetitionController::class, 'update'])
+            ->whereNumber('competition')
+            ->name('competitions.update');
+        Route::delete('/competitions/{competition}', [CompetitionController::class, 'destroy'])
+            ->whereNumber('competition')
+            ->name('competitions.destroy');
+    });
+
+    Route::get('/competitions/{competition}', [CompetitionController::class, 'show'])
+        ->whereNumber('competition')
+        ->name('competitions.show');
 });
