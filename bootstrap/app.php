@@ -1,8 +1,12 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountActive;
+use App\Http\Middleware\EnsureProfileCompleted;
+use App\Http\Middleware\EnsureRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -11,7 +15,31 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->alias([
+            'active' => EnsureAccountActive::class,
+            'role' => EnsureRole::class,
+            'profile.completed' => EnsureProfileCompleted::class,
+        ]);
+
+        $middleware->redirectGuestsTo(function (Request $request): string {
+            if (! $request->expectsJson() && $request->hasSession()) {
+                if ($request->routeIs('competitions.show')) {
+                    $request->session()->flash(
+                        'info',
+                        'Silakan masuk terlebih dahulu untuk melihat detail lomba dan daftar tim yang tersedia.'
+                    );
+                } elseif (! $request->session()->has('info')) {
+                    $request->session()->flash(
+                        'info',
+                        'Silakan masuk terlebih dahulu untuk melanjutkan.'
+                    );
+                }
+            }
+
+            return route('login');
+        });
+
+        $middleware->redirectUsersTo(fn (): string => route('dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

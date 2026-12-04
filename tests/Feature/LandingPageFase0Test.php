@@ -36,10 +36,10 @@ class LandingPageFase0Test extends TestCase
         $response->assertDontSee('2300018001', false);
     }
 
-    public function test_landing_page_placeholder_routes_do_not_return_404(): void
+    public function test_landing_page_primary_auth_and_competition_routes_work(): void
     {
-        $this->get(route('login'))->assertRedirect(route('landing'));
-        $this->get(route('register'))->assertRedirect(route('landing'));
+        $this->get(route('login'))->assertOk();
+        $this->get(route('register'))->assertOk();
 
         $competitionUrl = route('competitions.show', ['competition' => 1]);
         $this->get($competitionUrl)
