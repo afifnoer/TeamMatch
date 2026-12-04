@@ -1,42 +1,91 @@
 <?php
 
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\LandingController;
-use Illuminate\Http\Request;
+use App\Http\Controllers\Lecturer\DashboardController as LecturerDashboardController;
+use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Public Landing Page (Fase 0)
+| Public Landing Page (Fase 0 & Fase 1)
 |--------------------------------------------------------------------------
 */
 Route::get('/', [LandingController::class, 'index'])->name('landing');
 
 /*
 |--------------------------------------------------------------------------
-| Fase 0 Placeholder Routes (Diganti implementasi penuh pada Fase 2 & Fase 4)
+| Autentikasi, Verifikasi Email & Reset Password (Fase 2 — ROUTES_CONTRACT §2.2)
 |--------------------------------------------------------------------------
 */
-Route::get('/login', function (Request $request) {
-    $previousInfo = $request->session()->get('info');
-    $message = $previousInfo
-        ? $previousInfo.' (Halaman masuk sedang disiapkan pada Fase 2.)'
-        : 'Halaman masuk akan diaktifkan pada Fase 2. Jelajahi daftar lomba aktif yang tersedia.';
+Route::middleware('guest')->group(function (): void {
+    Route::get('/register', [RegisterController::class, 'create'])->name('register');
+    Route::post('/register', [RegisterController::class, 'store'])
+        ->middleware('throttle:auth')
+        ->name('register.store');
 
-    return redirect()
-        ->route('landing')
-        ->with('info', $message);
-})->name('login');
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])
+        ->middleware('throttle:auth')
+        ->name('login.store');
 
-Route::get('/register', function () {
-    return redirect()
-        ->route('landing')
-        ->with('info', 'Pendaftaran akun mahasiswa akan diaktifkan pada Fase 2.');
-})->name('register');
+    Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendLink'])
+        ->middleware('throttle:auth')
+        ->name('password.email');
 
-Route::get('/competitions/{competition}', function (Request $request, string $competition) {
-    $request->session()->put('url.intended', url()->current());
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])
+        ->middleware('throttle:auth')
+        ->name('password.update');
+});
 
-    return redirect()
-        ->route('login')
-        ->with('info', 'Silakan masuk terlebih dahulu untuk melihat detail lomba dan daftar tim yang tersedia.');
-})->name('competitions.show');
+Route::middleware('auth')->group(function (): void {
+    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->middleware('signed')
+        ->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
+        ->middleware('throttle:auth')
+        ->name('verification.send');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Dashboard Redirector & Dashboard Awal per Peran (Fase 2 — ROUTES_CONTRACT §2.3)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'active'])->group(function (): void {
+    Route::get('/dashboard', DashboardRedirectController::class)->name('dashboard');
+
+    Route::get('/student/dashboard', [StudentDashboardController::class, 'index'])
+        ->middleware('role:student')
+        ->name('student.dashboard');
+
+    Route::get('/lecturer/dashboard', [LecturerDashboardController::class, 'index'])
+        ->middleware('role:lecturer')
+        ->name('lecturer.dashboard');
+
+    Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])
+        ->middleware('role:admin')
+        ->name('admin.dashboard');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Placeholder Detail Lomba Sementara (Diganti penuh di Fase 4)
+    | Menjaga alur Smart Redirect (BR-27) melalui middleware auth + active.
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/competitions/{competition}', function (string $competition) {
+        return redirect()
+            ->route('dashboard')
+            ->with('info', 'Halaman detail lomba akan diaktifkan penuh pada Fase 4.');
+    })->name('competitions.show');
+});
