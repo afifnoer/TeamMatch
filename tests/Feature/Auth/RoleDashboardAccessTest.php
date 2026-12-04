@@ -109,7 +109,7 @@ class RoleDashboardAccessTest extends TestCase
 
         $this->actingAs($incompleteStudent)
             ->get('/_test/profile-guarded')
-            ->assertRedirect(route('student.dashboard'))
+            ->assertRedirect(route('student.profile.edit'))
             ->assertSessionHas('warning');
 
         $this->actingAs($completeStudent)
