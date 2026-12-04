@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **22 `DONE`**, **38 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 3 / `TASK-001`–`TASK-022`** selesai & terverifikasi) |
+| **Status Progres** | **26 `DONE`**, **34 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 4 / `TASK-001`–`TASK-026`** selesai & terverifikasi) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -618,7 +618,7 @@
 ## Fase 4 — Kompetisi, Saran Live Anti-Duplikat & Detail Lomba + Daftar Tim
 
 #### TASK-023 — Implementasi `CompetitionDuplicateService` (Normalisasi, `pg_trgm`, Blokir Duplikat `BR-22` & Limit 3/Hari `SR-09`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 4 — Kompetisi, Saran Live Anti-Duplikat & Detail Lomba + Daftar Tim
 - Dependencies: TASK-009
@@ -634,17 +634,17 @@
   - `hasReachedDailyLimit(User $user): bool` (khusus `UserRole::STUDENT`: cek jumlah unggahan dalam 24 jam terakhir `>= config('teammatch.student_daily_competition_limit')`).
 
 **Acceptance Criteria:**
-- [ ] Mengetik `"gem"` mengembalikan `"GEMASTIK 2026"` dengan urutan lomba `OPEN` di atas `CLOSED` (maks. 5 hasil).
-- [ ] Input `"  gemastik 2026 "` atau URL panduan sama mendeteksi duplikat persis pada lomba `OPEN` dan mengembalikan ID kompetisi eksisting.
-- [ ] Lomba berstatus `CLOSED` tidak dianggap duplikat pemblokir (`BR-23`).
-- [ ] Mahasiswa dengan 3 unggahan dalam 24 jam terakhir terdeteksi mencapai batas (`SR-09`), sedangkan Dosen & Admin tidak dibatasi.
+- [x] Mengetik `"gem"` mengembalikan `"GEMASTIK 2026"` dengan urutan lomba `OPEN` di atas `CLOSED` (maks. 5 hasil).
+- [x] Input `"  gemastik 2026 "` atau URL panduan sama mendeteksi duplikat persis pada lomba `OPEN` dan mengembalikan ID kompetisi eksisting.
+- [x] Lomba berstatus `CLOSED` tidak dianggap duplikat pemblokir (`BR-23`).
+- [x] Mahasiswa dengan 3 unggahan dalam 24 jam terakhir terdeteksi mencapai batas (`SR-09`), sedangkan Dosen & Admin tidak dibatasi.
 
 **Verification:** Uji metode service lewat Unit & Feature Test di `TASK-026`.
 
 ---
 
 #### TASK-024 — `CompetitionPolicy` (`BR-24`), FormRequests & `CompetitionController`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 4 — Kompetisi, Saran Live Anti-Duplikat & Detail Lomba + Daftar Tim
 - Dependencies: TASK-012, TASK-023
@@ -663,17 +663,17 @@
 - Daftarkan 8 route kompetisi pada `routes/web.php` sesuai `ROUTES_CONTRACT` §2.5 (hapus placeholder dari Fase 0).
 
 **Acceptance Criteria:**
-- [ ] Mahasiswa/Dosen hanya dapat edit/hapus kompetisi miliknya bila `teams_count == 0` (`BR-24`); Admin dapat edit/hapus semua kompetisi.
-- [ ] Unggahan Dosen/Admin otomatis `is_verified = true`; unggahan Mahasiswa `is_verified = false`.
-- [ ] Duplikat persis lomba `OPEN` mengalihkan user ke halaman kompetisi eksisting dengan flash `info` (`ROUTES_CONTRACT` §5).
-- [ ] `GET /competitions/check-duplicate` mengembalikan struktur JSON persis sesuai `ROUTES_CONTRACT` §4.1.
+- [x] Mahasiswa/Dosen hanya dapat edit/hapus kompetisi miliknya bila `teams_count == 0` (`BR-24`); Admin dapat edit/hapus semua kompetisi.
+- [x] Unggahan Dosen/Admin otomatis `is_verified = true`; unggahan Mahasiswa `is_verified = false`.
+- [x] Duplikat persis lomba `OPEN` mengalihkan user ke halaman kompetisi eksisting dengan flash `info` (`ROUTES_CONTRACT` §5).
+- [x] `GET /competitions/check-duplicate` mengembalikan struktur JSON persis sesuai `ROUTES_CONTRACT` §4.1.
 
 **Verification:** Uji seluruh rute lewat browser dan Feature Test di `TASK-026`.
 
 ---
 
 #### TASK-025 — UI Katalog 2 Tab, Form Unggah + Komponen `competition-duplicate-box`, & Detail Kompetisi + Daftar Tim (`BR-25`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 4 — Kompetisi, Saran Live Anti-Duplikat & Detail Lomba + Daftar Tim
 - Dependencies: TASK-002, TASK-016, TASK-024
@@ -687,16 +687,16 @@
 - Buat `resources/views/competitions/show.blade.php` (header info lengkap lomba, lencana `✓ Terverifikasi`, deadline WIB, link panduan, tombol edit/hapus kondisional sesuai Policy, tombol pintasan `+ Buat Tim di Lomba Ini` & `Rekomendasi Tim Saya`, serta daftar tim tersedia + panel filter posisi/skill/minat/slot kosong).
 
 **Acceptance Criteria:**
-- [ ] Mengetik ≥ 3 huruf di input Nama Lomba menampilkan dropdown saran live tanpa reload halaman.
-- [ ] Katalog memisahkan lomba `OPEN` dan arsip `CLOSED` dengan jelas.
-- [ ] Detail lomba menampilkan daftar tim dan filter fungsional tanpa kebocoran PII (`SR-03`).
+- [x] Mengetik ≥ 3 huruf di input Nama Lomba menampilkan dropdown saran live tanpa reload halaman.
+- [x] Katalog memisahkan lomba `OPEN` dan arsip `CLOSED` dengan jelas.
+- [x] Detail lomba menampilkan daftar tim dan filter fungsional tanpa kebocoran PII (`SR-03`).
 
 **Verification:** Uji interaktif di browser (desktop & mobile), termasuk mengetik `"gem"` pada form unggah lomba.
 
 ---
 
 #### TASK-026 — Unit & Feature Test Modul Kompetisi (Live Suggest, Duplikat, Rate Limit 3/Hari & Otorisasi Pengunggah)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 4 — Kompetisi, Saran Live Anti-Duplikat & Detail Lomba + Daftar Tim
 - Dependencies: TASK-024, TASK-025
@@ -713,7 +713,7 @@
   - Uji auto-verified untuk Dosen/Admin vs unverified untuk Mahasiswa, dan filter daftar tim pada `competitions.show`.
 
 **Acceptance Criteria:**
-- [ ] Seluruh `AC-04.1`–`AC-04.4`, `BR-22`–`BR-25`, dan `SR-09` (limit harian) lulus 100%.
+- [x] Seluruh `AC-04.1`–`AC-04.4`, `BR-22`–`BR-25`, dan `SR-09` (limit harian) lulus 100%.
 
 **Verification:** Jalankan `php artisan test tests/Unit/Services/CompetitionDuplicateServiceTest.php tests/Feature/CompetitionTest.php`.
 
