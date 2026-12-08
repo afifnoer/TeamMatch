@@ -13,6 +13,7 @@ use App\Http\Controllers\Lecturer\DashboardController as LecturerDashboardContro
 use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
 use App\Http\Controllers\Student\ProfileAttributeController;
 use App\Http\Controllers\Student\ProfileController as StudentProfileController;
+use App\Http\Controllers\TeamController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -89,6 +90,37 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             ->name('student.profile.interests.sync');
         Route::put('/student/profile/availabilities', [ProfileAttributeController::class, 'syncAvailabilities'])
             ->name('student.profile.availabilities.sync');
+
+        /*
+        |--------------------------------------------------------------------------
+        | Tim Saya & Manajemen Tim (Fase 5 — TASK-027, ROUTES_CONTRACT §2.7)
+        |--------------------------------------------------------------------------
+        */
+        Route::get('/my-teams', [TeamController::class, 'myTeams'])
+            ->name('teams.my');
+
+        Route::middleware(['verified', 'profile.completed'])->group(function (): void {
+            Route::get('/teams/create', [TeamController::class, 'create'])
+                ->name('teams.create');
+            Route::post('/teams', [TeamController::class, 'store'])
+                ->name('teams.store');
+        });
+
+        Route::get('/teams/{team}', [TeamController::class, 'show'])
+            ->whereNumber('team')
+            ->name('teams.show');
+
+        Route::middleware('verified')->group(function (): void {
+            Route::put('/teams/{team}', [TeamController::class, 'update'])
+                ->whereNumber('team')
+                ->name('teams.update');
+            Route::patch('/teams/{team}/status', [TeamController::class, 'updateStatus'])
+                ->whereNumber('team')
+                ->name('teams.status.update');
+            Route::delete('/teams/{team}', [TeamController::class, 'destroy'])
+                ->whereNumber('team')
+                ->name('teams.destroy');
+        });
     });
 
     Route::get('/lecturer/dashboard', [LecturerDashboardController::class, 'index'])

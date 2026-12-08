@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **26 `DONE`**, **34 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 4 / `TASK-001`–`TASK-026`** selesai & terverifikasi) |
+| **Status Progres** | **27 `DONE`**, **33 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 4** & **`TASK-027`** selesai & terverifikasi) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -722,7 +722,7 @@
 ## Fase 5 — Manajemen Tim (`Tim Saya`), Posisi FE/BE & Siklus Hidup Tim
 
 #### TASK-027 — `TeamPolicy`, FormRequests & `TeamController` (CRUD Tim, Transaksi Buat Tim, Status & Bubarkan Tim)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 5 — Manajemen Tim (`Tim Saya`), Posisi FE/BE & Siklus Hidup Tim
 - Dependencies: TASK-012, TASK-024
@@ -742,10 +742,10 @@
 - Daftarkan 7 route `TeamController` di `routes/web.php` (`ROUTES_CONTRACT` §2.7).
 
 **Acceptance Criteria:**
-- [ ] Membuat tim otomatis mendaftarkan ketua sebagai anggota aktif pertama (`BR-02`) dan membuat ruang chat tim + peserta ketua.
-- [ ] Mahasiswa yang sudah aktif di tim lain pada lomba sama ditolak membuat tim baru (`BR-01`).
-- [ ] Tim dengan `initial_status = CLOSED` tersimpan dan tidak muncul pada pencarian/rekomendasi `OPEN`.
-- [ ] Ketua tidak dapat membubarkan tim jika masih ada anggota aktif lain (`BR-15`).
+- [x] Membuat tim otomatis mendaftarkan ketua sebagai anggota aktif pertama (`BR-02`) dan membuat ruang chat tim + peserta ketua.
+- [x] Mahasiswa yang sudah aktif di tim lain pada lomba sama ditolak membuat tim baru (`BR-01`).
+- [x] Tim dengan `initial_status = CLOSED` tersimpan dan tidak muncul pada pencarian/rekomendasi `OPEN`.
+- [x] Ketua tidak dapat membubarkan tim jika masih ada anggota aktif lain (`BR-15`).
 
 **Verification:** Uji seluruh aksi `TeamController` lewat Feature Test di `TASK-031`.
 
