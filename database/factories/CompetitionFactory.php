@@ -24,7 +24,7 @@ class CompetitionFactory extends Factory
         return [
             'created_by' => User::factory()->admin(),
             'name' => $name,
-            'normalized_name' => Str::of($name)->lower()->replaceMatches('/[^a-z0-9\s]/', '')->squish()->toString(),
+            'normalized_name' => Str::of($name)->lower()->replaceMatches('/[^a-z0-9\s]/', ' ')->squish()->toString(),
             'organizer' => fake()->company(),
             'description' => fake()->paragraph(2),
             'competition_type' => fake()->randomElement($types),

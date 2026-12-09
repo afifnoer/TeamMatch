@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Http\Controllers\Student;
+
+use App\Enums\CompetitionStatus;
+use App\Enums\RequestStatus;
+use App\Enums\TeamMemberStatus;
+use App\Enums\TeamStatus;
+use App\Http\Controllers\Controller;
+use App\Models\Competition;
+use App\Models\User;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
+
+class DashboardController extends Controller
+{
+    public function index(Request $request): View
+    {
+        /** @var User $user */
+        $user = $request->user()->load('studentProfile');
+
+        $profileCompletion = (int) ($user->studentProfile?->profile_completion ?? 0);
+        $minCompletion = (int) config('teammatch.profile_completion_min', 70);
+
+        $activeTeamsCount = $user->teamMemberships()
+            ->where('status', TeamMemberStatus::ACTIVE->value)
+            ->whereHas('team', fn ($query) => $query->where('status', '!=', TeamStatus::COMPLETED->value))
+            ->count();
+
+        $pendingInvitationsCount = $user->receivedInvitations()
+            ->where('status', RequestStatus::PENDING->value)
+            ->count();
+
+        $pendingJoinRequestsCount = $user->joinRequests()
+            ->where('status', RequestStatus::PENDING->value)
+            ->count();
+
+        $upcomingCompetitions = Competition::query()
+            ->select([
+                'id',
+                'name',
+                'organizer',
+                'competition_type',
+                'registration_end',
+                'is_verified',
+                'status',
+            ])
+            ->where('status', CompetitionStatus::OPEN->value)
+            ->withCount([
+                'teams as open_teams_count' => fn ($query) => $query->where('status', TeamStatus::OPEN->value),
+            ])
+            ->orderBy('registration_end')
+            ->limit(3)
+            ->get();
+
+        return view('student.dashboard', [
+            'user' => $user,
+            'profileCompletion' => $profileCompletion,
+            'minCompletion' => $minCompletion,
+            'activeTeamsCount' => $activeTeamsCount,
+            'pendingInvitationsCount' => $pendingInvitationsCount,
+            'pendingJoinRequestsCount' => $pendingJoinRequestsCount,
+            'upcomingCompetitions' => $upcomingCompetitions,
+        ]);
+    }
+}

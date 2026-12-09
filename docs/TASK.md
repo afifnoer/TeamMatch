@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **11 `DONE`**, **49 `NOT STARTED`** (Seluruh **Fase 0** & **Fase 1 / `TASK-001`–`TASK-011`** selesai & terverifikasi) |
+| **Status Progres** | **27 `DONE`**, **33 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 4** & **`TASK-027`** selesai & terverifikasi) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -333,7 +333,7 @@
 ## Fase 2 — Autentikasi, Verifikasi Email, Reset Password & App Shell
 
 #### TASK-012 — Middleware Keamanan (`EnsureAccountActive`, `EnsureRole`, `EnsureProfileCompleted`) & Rate Limiters
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 2 — Autentikasi, Verifikasi Email, Reset Password & App Shell
 - Dependencies: TASK-009
@@ -349,16 +349,16 @@
 - Modifikasi `app/Providers/AppServiceProvider.php`: definisikan `RateLimiter::for('auth', ...)` (5/menit per email+IP) dan `RateLimiter::for('suggest', ...)` (60/menit per user/IP) (`SR-09`).
 
 **Acceptance Criteria:**
-- [ ] Alias middleware `active`, `role`, dan `profile.completed` terdaftar aktif di Laravel 13.
-- [ ] User nonaktif (`is_active = false`) langsung di-logout dan dialihkan ke halaman login dengan flash `error`.
-- [ ] Rate limiter `auth` mengembalikan `429` pada percobaan ke-6 dalam 1 menit; `suggest` membatasi 60/menit.
+- [x] Alias middleware `active`, `role`, dan `profile.completed` terdaftar aktif di Laravel 13.
+- [x] User nonaktif (`is_active = false`) langsung di-logout dan dialihkan ke halaman login dengan flash `error`.
+- [x] Rate limiter `auth` mengembalikan `429` pada percobaan ke-6 dalam 1 menit; `suggest` membatasi 60/menit.
 
 **Verification:** Verifikasi lewat `php artisan route:list` dan unit/feature test pada `TASK-017`.
 
 ---
 
 #### TASK-013 — Registrasi Mahasiswa & Alur Verifikasi Email
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 2 — Autentikasi, Verifikasi Email, Reset Password & App Shell
 - Dependencies: TASK-012
@@ -373,16 +373,16 @@
 - Daftarkan route registrasi & verifikasi email di `routes/web.php` sesuai `ROUTES_CONTRACT` §2.2.
 
 **Acceptance Criteria:**
-- [ ] Registrasi membuat record `users` (`role = student`, password ter-hash) dan `student_profiles` (`nim`, `prodi`, `profile_completion = 0`) dalam 1 transaksi atomik.
-- [ ] Email/NIM duplikat ditolak dengan pesan validasi yang jelas.
-- [ ] Tautan verifikasi email bertanda tangan (`signed`) memverifikasi akun; akun belum terverifikasi diblokir pada rute ber-middleware `verified`.
+- [x] Registrasi membuat record `users` (`role = student`, password ter-hash) dan `student_profiles` (`nim`, `prodi`, `profile_completion = 0`) dalam 1 transaksi atomik.
+- [x] Email/NIM duplikat ditolak dengan pesan validasi yang jelas.
+- [x] Tautan verifikasi email bertanda tangan (`signed`) memverifikasi akun; akun belum terverifikasi diblokir pada rute ber-middleware `verified`.
 
 **Verification:** Uji form `/register`, cek log email verifikasi (`MAIL_MAILER=log`), dan klik URL verifikasi.
 
 ---
 
 #### TASK-014 — Login, Logout & Smart Redirect (`BR-27`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 2 — Autentikasi, Verifikasi Email, Reset Password & App Shell
 - Dependencies: TASK-012, TASK-013
@@ -401,17 +401,17 @@
 - Pertahankan `session('url.intended')` jika tamu berpindah dari `/login` ke `/register`, sehingga setelah registrasi & verifikasi tetap diarahkan dengan mulus (`AUD-18`).
 
 **Acceptance Criteria:**
-- [ ] Login berhasil melakukan `session()->regenerate()` dan mengarahkan ke `url.intended` atau `/dashboard`.
-- [ ] Tamu yang mengklik `/competitions/{id}` diarahkan ke `/login` dengan pesan kontekstual, lalu langsung masuk ke `/competitions/{id}` setelah login (`BR-27`).
-- [ ] Akun dengan `is_active = false` ditolak masuk dengan pesan error jelas.
-- [ ] Logout menghapus sesi secara penuh dan mengarahkan ke `/`.
+- [x] Login berhasil melakukan `session()->regenerate()` dan mengarahkan ke `url.intended` atau `/dashboard`.
+- [x] Tamu yang mengklik `/competitions/{id}` diarahkan ke `/login` dengan pesan kontekstual, lalu langsung masuk ke `/competitions/{id}` setelah login (`BR-27`).
+- [x] Akun dengan `is_active = false` ditolak masuk dengan pesan error jelas.
+- [x] Logout menghapus sesi secara penuh dan mengarahkan ke `/`.
 
 **Verification:** Uji alur login, logout, akun diblokir, dan klik detail lomba dari Landing Page sebagai Guest.
 
 ---
 
 #### TASK-015 — Lupa Kata Sandi, Reset Password & Pembatalan Sesi Lama
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 2 — Autentikasi, Verifikasi Email, Reset Password & App Shell
 - Dependencies: TASK-012, TASK-014
@@ -426,16 +426,16 @@
 - Daftarkan 4 route di `routes/web.php` dengan `guest` & `throttle:auth`.
 
 **Acceptance Criteria:**
-- [ ] Tautan reset password dikirim ke email terdaftar dan token hanya dapat dipakai satu kali.
-- [ ] Setelah reset password, login dengan password lama gagal dan seluruh sesi aktif perangkat lain langsung dibatalkan.
-- [ ] Password tidak pernah muncul di log maupun response (`SR-07`).
+- [x] Tautan reset password dikirim ke email terdaftar dan token hanya dapat dipakai satu kali.
+- [x] Setelah reset password, login dengan password lama gagal dan seluruh sesi aktif perangkat lain langsung dibatalkan.
+- [x] Password tidak pernah muncul di log maupun response (`SR-07`).
 
 **Verification:** Uji alur forgot/reset password melalui `MAIL_MAILER=log` dan pastikan sesi lama ter-logout pada request berikutnya.
 
 ---
 
 #### TASK-016 — App Layout Dinamis per Peran (`layouts/app.blade.php`), `DashboardRedirectController` & Dashboard Awal 3 Peran
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 2 — Autentikasi, Verifikasi Email, Reset Password & App Shell
 - Dependencies: TASK-012, TASK-014
@@ -456,17 +456,17 @@
 - Daftarkan route `dashboard`, `student.dashboard`, `lecturer.dashboard`, `admin.dashboard` di `routes/web.php`.
 
 **Acceptance Criteria:**
-- [ ] `GET /dashboard` otomatis mengarahkan setiap peran ke dashboard masing-masing.
-- [ ] Sidebar menampilkan tepat 7 menu Mahasiswa, 6 menu Dosen, atau 6 menu Admin sesuai `PRD` §6.12.
-- [ ] Non-pemilik peran menerima `403 Forbidden` saat mengakses dashboard peran lain.
-- [ ] Responsif di desktop dan mobile (`>= 360px`).
+- [x] `GET /dashboard` otomatis mengarahkan setiap peran ke dashboard masing-masing.
+- [x] Sidebar menampilkan tepat 7 menu Mahasiswa, 6 menu Dosen, atau 6 menu Admin sesuai `PRD` §6.12.
+- [x] Non-pemilik peran menerima `403 Forbidden` saat mengakses dashboard peran lain.
+- [x] Responsif di desktop dan mobile (`>= 360px`).
 
 **Verification:** Login sebagai akun demo Mahasiswa, Dosen, dan Admin, lalu cek navigasi sidebar, topbar, dan pembatasan akses lintas peran.
 
 ---
 
 #### TASK-017 — Feature Test Modul Autentikasi, Verifikasi Email, Akun Nonaktif & Smart Redirect
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 2 — Autentikasi, Verifikasi Email, Reset Password & App Shell
 - Dependencies: TASK-013, TASK-014, TASK-015, TASK-016
@@ -481,8 +481,8 @@
   - `RoleDashboardAccessTest.php` (redirect `/dashboard` per role + penolakan `403` lintas role).
 
 **Acceptance Criteria:**
-- [ ] Seluruh skenario `SRS-FR-02`, `AC-01.3`, `AC-02.1`, `AC-02.2`, dan `BR-27` memiliki test otomatis.
-- [ ] 100% test di `tests/Feature/Auth/` lulus pada PostgreSQL test database.
+- [x] Seluruh skenario `SRS-FR-02`, `AC-01.3`, `AC-02.1`, `AC-02.2`, dan `BR-27` memiliki test otomatis.
+- [x] 100% test di `tests/Feature/Auth/` lulus pada PostgreSQL test database.
 
 **Verification:** Jalankan `php artisan test tests/Feature/Auth`.
 
@@ -491,7 +491,7 @@
 ## Fase 3 — Profil Mahasiswa & Guard Kelengkapan `>= 70%`
 
 #### TASK-018 — Implementasi `ProfileCompletionService` (Rumus SRS §4.1) & Unit Test
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 3 — Profil Mahasiswa & Guard Kelengkapan `>= 70%`
 - Dependencies: TASK-009
@@ -506,16 +506,16 @@
 - Buat `tests/Unit/Services/ProfileCompletionServiceTest.php` menguji seluruh kombinasi bobot (0%, 20%, 65%, 70%, 75%, bio saja, foto saja, 100%).
 
 **Acceptance Criteria:**
-- [ ] Mahasiswa dengan `nim`, `prodi`, `semester`, ≥ 1 skill, ≥ 1 minat, dan `availability_status` terisi memperoleh tepat `75%` (lulus ambang `70%`).
-- [ ] Seluruh 8 komponen sesuai tabel `SRS` §4.1 dan menghasilkan skor di rentang `0–100` integer.
-- [ ] Semua Unit Test lulus 100%.
+- [x] Mahasiswa dengan `nim`, `prodi`, `semester`, ≥ 1 skill, ≥ 1 minat, dan `availability_status` terisi memperoleh tepat `75%` (lulus ambang `70%`).
+- [x] Seluruh 8 komponen sesuai tabel `SRS` §4.1 dan menghasilkan skor di rentang `0–100` integer.
+- [x] Semua Unit Test lulus 100%.
 
 **Verification:** Jalankan `php artisan test tests/Unit/Services/ProfileCompletionServiceTest.php`.
 
 ---
 
 #### TASK-019 — Update Data Diri Profil & Upload/Hapus Foto Aman (`SR-08`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 3 — Profil Mahasiswa & Guard Kelengkapan `>= 70%`
 - Dependencies: TASK-018, TASK-016
@@ -532,17 +532,17 @@
 - Daftarkan route `student.profile.edit`, `update`, `photo.store`, `photo.destroy`, dan `avatars.show` (`GET /avatars/{user}`) di `routes/web.php` (`ROUTES_CONTRACT` §2.4 + `DEC-04`).
 
 **Acceptance Criteria:**
-- [ ] Validasi menolak file non-gambar, MIME palsu (mis. PHP/HTML diubah jadi `.jpg`), dan ukuran `> 2 MB`.
-- [ ] Foto tersimpan menggunakan nama acak UUID dan foto lama terhapus saat diganti/dihapus.
-- [ ] `portfolio_url` menolak skema non-HTTP(S) seperti `javascript:`.
-- [ ] `profile_completion` otomatis dihitung ulang setiap kali profil atau foto diperbarui.
+- [x] Validasi menolak file non-gambar, MIME palsu (mis. PHP/HTML diubah jadi `.jpg`), dan ukuran `> 2 MB`.
+- [x] Foto tersimpan menggunakan nama acak UUID dan foto lama terhapus saat diganti/dihapus.
+- [x] `portfolio_url` menolak skema non-HTTP(S) seperti `javascript:`.
+- [x] `profile_completion` otomatis dihitung ulang setiap kali profil atau foto diperbarui.
 
 **Verification:** Uji upload, ganti, hapus foto, dan update profil lewat browser serta Feature Test di `TASK-022`.
 
 ---
 
 #### TASK-020 — Bulk Sync Keahlian, Minat & Jadwal Ketersediaan Anti-Overlap
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 3 — Profil Mahasiswa & Guard Kelengkapan `>= 70%`
 - Dependencies: TASK-018, TASK-016
@@ -558,16 +558,16 @@
 - Daftarkan route `student.profile.skills.sync`, `interests.sync`, `availabilities.sync` di `routes/web.php`.
 
 **Acceptance Criteria:**
-- [ ] Bulk sync skill menyimpan level (`BEGINNER`/`INTERMEDIATE`/`ADVANCED`) dan menghapus skill yang tidak dipilih.
-- [ ] Bulk sync jadwal menolak slot dengan `end_time <= start_time` maupun dua slot bertumpuk di hari yang sama (mis. `18:00–20:00` dan `19:30–21:00`).
-- [ ] Setiap sinkronisasi otomatis memperbarui `profile_completion` dan (nantinya di Fase 7) meng-invalidasi cache rekomendasi user.
+- [x] Bulk sync skill menyimpan level (`BEGINNER`/`INTERMEDIATE`/`ADVANCED`) dan menghapus skill yang tidak dipilih.
+- [x] Bulk sync jadwal menolak slot dengan `end_time <= start_time` maupun dua slot bertumpuk di hari yang sama (mis. `18:00–20:00` dan `19:30–21:00`).
+- [x] Setiap sinkronisasi otomatis memperbarui `profile_completion` dan (nantinya di Fase 7) meng-invalidasi cache rekomendasi user.
 
 **Verification:** Uji sync skills, interests, dan skenario jadwal valid/overlap lewat Feature Test di `TASK-022`.
 
 ---
 
 #### TASK-021 — UI Halaman `Profil Saya` & Meteran Kelengkapan Profil di Sidebar
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 3 — Profil Mahasiswa & Guard Kelengkapan `>= 70%`
 - Dependencies: TASK-019, TASK-020
@@ -584,16 +584,16 @@
 - Update komponen progress bar mini di `resources/views/layouts/app.blade.php` agar menampilkan persentase nyata dari profil Mahasiswa yang login.
 
 **Acceptance Criteria:**
-- [ ] Seluruh 4 form (Profil, Foto, Skills, Interests, Availabilities) menampilkan error validasi per field dan mempertahankan `old()` input.
-- [ ] Meteran kelengkapan profil di halaman profil dan sidebar langsung mencerminkan persentase terbaru setelah simpan.
-- [ ] Tampilan rapi dan responsif di desktop maupun mobile.
+- [x] Seluruh 4 form (Profil, Foto, Skills, Interests, Availabilities) menampilkan error validasi per field dan mempertahankan `old()` input.
+- [x] Meteran kelengkapan profil di halaman profil dan sidebar langsung mencerminkan persentase terbaru setelah simpan.
+- [x] Tampilan rapi dan responsif di desktop maupun mobile.
 
 **Verification:** Uji interaksi seluruh bagian halaman `/student/profile` dan cek pembaruan progress bar di sidebar.
 
 ---
 
 #### TASK-022 — Feature Test Profil Mahasiswa, Upload Foto `SR-08`, Validasi Anti-Overlap & Guard `< 70%`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 3 — Profil Mahasiswa & Guard Kelengkapan `>= 70%`
 - Dependencies: TASK-019, TASK-020, TASK-021
@@ -608,8 +608,8 @@
   - Uji `AC-03.1` & `AC-03.2`: user dengan `profile_completion = 65%` dialihkan dari rute ber-middleware `profile.completed` ke `student.profile.edit` dengan flash `warning`; setelah melengkapi menjadi `>= 70%`, akses diizinkan.
 
 **Acceptance Criteria:**
-- [ ] Seluruh skenario `SRS-FR-03`, `AC-03.1`, `AC-03.2`, dan `SR-08` terverifikasi otomatis.
-- [ ] Semua test di `tests/Feature/Student/ProfileTest.php` lulus 100%.
+- [x] Seluruh skenario `SRS-FR-03`, `AC-03.1`, `AC-03.2`, dan `SR-08` terverifikasi otomatis.
+- [x] Semua test di `tests/Feature/Student/ProfileTest.php` lulus 100%.
 
 **Verification:** Jalankan `php artisan test tests/Feature/Student/ProfileTest.php`.
 
@@ -618,7 +618,7 @@
 ## Fase 4 — Kompetisi, Saran Live Anti-Duplikat & Detail Lomba + Daftar Tim
 
 #### TASK-023 — Implementasi `CompetitionDuplicateService` (Normalisasi, `pg_trgm`, Blokir Duplikat `BR-22` & Limit 3/Hari `SR-09`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 4 — Kompetisi, Saran Live Anti-Duplikat & Detail Lomba + Daftar Tim
 - Dependencies: TASK-009
@@ -634,17 +634,17 @@
   - `hasReachedDailyLimit(User $user): bool` (khusus `UserRole::STUDENT`: cek jumlah unggahan dalam 24 jam terakhir `>= config('teammatch.student_daily_competition_limit')`).
 
 **Acceptance Criteria:**
-- [ ] Mengetik `"gem"` mengembalikan `"GEMASTIK 2026"` dengan urutan lomba `OPEN` di atas `CLOSED` (maks. 5 hasil).
-- [ ] Input `"  gemastik 2026 "` atau URL panduan sama mendeteksi duplikat persis pada lomba `OPEN` dan mengembalikan ID kompetisi eksisting.
-- [ ] Lomba berstatus `CLOSED` tidak dianggap duplikat pemblokir (`BR-23`).
-- [ ] Mahasiswa dengan 3 unggahan dalam 24 jam terakhir terdeteksi mencapai batas (`SR-09`), sedangkan Dosen & Admin tidak dibatasi.
+- [x] Mengetik `"gem"` mengembalikan `"GEMASTIK 2026"` dengan urutan lomba `OPEN` di atas `CLOSED` (maks. 5 hasil).
+- [x] Input `"  gemastik 2026 "` atau URL panduan sama mendeteksi duplikat persis pada lomba `OPEN` dan mengembalikan ID kompetisi eksisting.
+- [x] Lomba berstatus `CLOSED` tidak dianggap duplikat pemblokir (`BR-23`).
+- [x] Mahasiswa dengan 3 unggahan dalam 24 jam terakhir terdeteksi mencapai batas (`SR-09`), sedangkan Dosen & Admin tidak dibatasi.
 
 **Verification:** Uji metode service lewat Unit & Feature Test di `TASK-026`.
 
 ---
 
 #### TASK-024 — `CompetitionPolicy` (`BR-24`), FormRequests & `CompetitionController`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 4 — Kompetisi, Saran Live Anti-Duplikat & Detail Lomba + Daftar Tim
 - Dependencies: TASK-012, TASK-023
@@ -663,17 +663,17 @@
 - Daftarkan 8 route kompetisi pada `routes/web.php` sesuai `ROUTES_CONTRACT` §2.5 (hapus placeholder dari Fase 0).
 
 **Acceptance Criteria:**
-- [ ] Mahasiswa/Dosen hanya dapat edit/hapus kompetisi miliknya bila `teams_count == 0` (`BR-24`); Admin dapat edit/hapus semua kompetisi.
-- [ ] Unggahan Dosen/Admin otomatis `is_verified = true`; unggahan Mahasiswa `is_verified = false`.
-- [ ] Duplikat persis lomba `OPEN` mengalihkan user ke halaman kompetisi eksisting dengan flash `info` (`ROUTES_CONTRACT` §5).
-- [ ] `GET /competitions/check-duplicate` mengembalikan struktur JSON persis sesuai `ROUTES_CONTRACT` §4.1.
+- [x] Mahasiswa/Dosen hanya dapat edit/hapus kompetisi miliknya bila `teams_count == 0` (`BR-24`); Admin dapat edit/hapus semua kompetisi.
+- [x] Unggahan Dosen/Admin otomatis `is_verified = true`; unggahan Mahasiswa `is_verified = false`.
+- [x] Duplikat persis lomba `OPEN` mengalihkan user ke halaman kompetisi eksisting dengan flash `info` (`ROUTES_CONTRACT` §5).
+- [x] `GET /competitions/check-duplicate` mengembalikan struktur JSON persis sesuai `ROUTES_CONTRACT` §4.1.
 
 **Verification:** Uji seluruh rute lewat browser dan Feature Test di `TASK-026`.
 
 ---
 
 #### TASK-025 — UI Katalog 2 Tab, Form Unggah + Komponen `competition-duplicate-box`, & Detail Kompetisi + Daftar Tim (`BR-25`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 4 — Kompetisi, Saran Live Anti-Duplikat & Detail Lomba + Daftar Tim
 - Dependencies: TASK-002, TASK-016, TASK-024
@@ -687,16 +687,16 @@
 - Buat `resources/views/competitions/show.blade.php` (header info lengkap lomba, lencana `✓ Terverifikasi`, deadline WIB, link panduan, tombol edit/hapus kondisional sesuai Policy, tombol pintasan `+ Buat Tim di Lomba Ini` & `Rekomendasi Tim Saya`, serta daftar tim tersedia + panel filter posisi/skill/minat/slot kosong).
 
 **Acceptance Criteria:**
-- [ ] Mengetik ≥ 3 huruf di input Nama Lomba menampilkan dropdown saran live tanpa reload halaman.
-- [ ] Katalog memisahkan lomba `OPEN` dan arsip `CLOSED` dengan jelas.
-- [ ] Detail lomba menampilkan daftar tim dan filter fungsional tanpa kebocoran PII (`SR-03`).
+- [x] Mengetik ≥ 3 huruf di input Nama Lomba menampilkan dropdown saran live tanpa reload halaman.
+- [x] Katalog memisahkan lomba `OPEN` dan arsip `CLOSED` dengan jelas.
+- [x] Detail lomba menampilkan daftar tim dan filter fungsional tanpa kebocoran PII (`SR-03`).
 
 **Verification:** Uji interaktif di browser (desktop & mobile), termasuk mengetik `"gem"` pada form unggah lomba.
 
 ---
 
 #### TASK-026 — Unit & Feature Test Modul Kompetisi (Live Suggest, Duplikat, Rate Limit 3/Hari & Otorisasi Pengunggah)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 4 — Kompetisi, Saran Live Anti-Duplikat & Detail Lomba + Daftar Tim
 - Dependencies: TASK-024, TASK-025
@@ -713,7 +713,7 @@
   - Uji auto-verified untuk Dosen/Admin vs unverified untuk Mahasiswa, dan filter daftar tim pada `competitions.show`.
 
 **Acceptance Criteria:**
-- [ ] Seluruh `AC-04.1`–`AC-04.4`, `BR-22`–`BR-25`, dan `SR-09` (limit harian) lulus 100%.
+- [x] Seluruh `AC-04.1`–`AC-04.4`, `BR-22`–`BR-25`, dan `SR-09` (limit harian) lulus 100%.
 
 **Verification:** Jalankan `php artisan test tests/Unit/Services/CompetitionDuplicateServiceTest.php tests/Feature/CompetitionTest.php`.
 
@@ -722,7 +722,7 @@
 ## Fase 5 — Manajemen Tim (`Tim Saya`), Posisi FE/BE & Siklus Hidup Tim
 
 #### TASK-027 — `TeamPolicy`, FormRequests & `TeamController` (CRUD Tim, Transaksi Buat Tim, Status & Bubarkan Tim)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 5 — Manajemen Tim (`Tim Saya`), Posisi FE/BE & Siklus Hidup Tim
 - Dependencies: TASK-012, TASK-024
@@ -742,10 +742,10 @@
 - Daftarkan 7 route `TeamController` di `routes/web.php` (`ROUTES_CONTRACT` §2.7).
 
 **Acceptance Criteria:**
-- [ ] Membuat tim otomatis mendaftarkan ketua sebagai anggota aktif pertama (`BR-02`) dan membuat ruang chat tim + peserta ketua.
-- [ ] Mahasiswa yang sudah aktif di tim lain pada lomba sama ditolak membuat tim baru (`BR-01`).
-- [ ] Tim dengan `initial_status = CLOSED` tersimpan dan tidak muncul pada pencarian/rekomendasi `OPEN`.
-- [ ] Ketua tidak dapat membubarkan tim jika masih ada anggota aktif lain (`BR-15`).
+- [x] Membuat tim otomatis mendaftarkan ketua sebagai anggota aktif pertama (`BR-02`) dan membuat ruang chat tim + peserta ketua.
+- [x] Mahasiswa yang sudah aktif di tim lain pada lomba sama ditolak membuat tim baru (`BR-01`).
+- [x] Tim dengan `initial_status = CLOSED` tersimpan dan tidak muncul pada pencarian/rekomendasi `OPEN`.
+- [x] Ketua tidak dapat membubarkan tim jika masih ada anggota aktif lain (`BR-15`).
 
 **Verification:** Uji seluruh aksi `TeamController` lewat Feature Test di `TASK-031`.
 
