@@ -11,7 +11,13 @@
 </head>
 <body class="min-h-screen bg-surface-canvas font-sans text-ink-primary antialiased selection:bg-brand-mint selection:text-brand-dark">
     @php
+        use App\Enums\RequestStatus;
         use App\Enums\UserRole;
+        use App\Models\AdvisorRequest;
+        use App\Models\ConversationMember;
+        use App\Models\Invitation;
+        use App\Models\Message;
+        use App\Support\DateTimeHelper;
         use Illuminate\Support\Facades\Route;
 
         $authUser = auth()->user();
@@ -32,21 +38,80 @@
             ? $authUser->appNotifications()->whereNull('read_at')->count()
             : 0;
 
+        $recentNotifications = $authUser
+            ? $authUser->appNotifications()->orderByDesc('created_at')->limit(5)->get()
+            : collect();
+
+        $pendingInvitationsBadge = ($authUser && $role === UserRole::STUDENT)
+            ? Invitation::query()
+                ->where('receiver_id', $authUser->id)
+                ->where('status', RequestStatus::PENDING->value)
+                ->where(static fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                ->count()
+            : 0;
+
+        $pendingAdvisorRequestsBadge = ($authUser && $role === UserRole::LECTURER)
+            ? AdvisorRequest::query()
+                ->where('lecturer_id', $authUser->id)
+                ->where('status', RequestStatus::PENDING->value)
+                ->where('expires_at', '>', now())
+                ->count()
+            : 0;
+
+        $unreadChatBadge = 0;
+        if ($authUser && in_array($role, [UserRole::STUDENT, UserRole::LECTURER], true)) {
+            $convMemberships = ConversationMember::query()
+                ->where('user_id', $authUser->id)
+                ->get(['conversation_id', 'last_read_at']);
+
+            if ($convMemberships->isNotEmpty()) {
+                $unreadChatBadge = Message::query()
+                    ->where('sender_id', '!=', $authUser->id)
+                    ->where(static function ($query) use ($convMemberships): void {
+                        foreach ($convMemberships as $cm) {
+                            $query->orWhere(static function ($sub) use ($cm): void {
+                                $sub->where('conversation_id', $cm->conversation_id);
+                                if ($cm->last_read_at !== null) {
+                                    $sub->where('created_at', '>', $cm->last_read_at);
+                                }
+                            });
+                        }
+                    })
+                    ->count();
+            }
+        }
+
+        $initialTopbarNotifications = $recentNotifications->map(static function ($notif): array {
+            $url = is_array($notif->data) && isset($notif->data['url']) && is_string($notif->data['url'])
+                ? $notif->data['url']
+                : null;
+
+            return [
+                'id' => (int) $notif->id,
+                'title' => (string) $notif->title,
+                'message' => (string) $notif->message,
+                'unread' => $notif->read_at === null,
+                'url' => ($url !== null && str_starts_with($url, '/')) ? $url : null,
+                'read_url' => Route::has('notifications.read') ? route('notifications.read', $notif) : '#',
+                'created_at_human' => DateTimeHelper::formatDateTimeWib($notif->created_at),
+            ];
+        })->values()->all();
+
         $sidebarItems = match ($role) {
             UserRole::STUDENT => [
                 ['key' => 'dashboard', 'label' => 'Dashboard', 'route' => 'student.dashboard', 'active' => 'student.dashboard', 'icon' => 'home', 'badge' => null],
                 ['key' => 'competitions', 'label' => 'Kompetisi', 'route' => 'competitions.index', 'active' => 'competitions.*', 'icon' => 'trophy', 'badge' => null],
                 ['key' => 'explore', 'label' => 'Cari Tim', 'route' => 'teams.explore', 'active' => 'teams.explore', 'icon' => 'search', 'badge' => null],
                 ['key' => 'my-teams', 'label' => 'Tim Saya', 'route' => 'teams.my', 'active' => 'teams.*', 'icon' => 'users', 'badge' => null],
-                ['key' => 'recruitment', 'label' => 'Rekrutmen', 'route' => 'recruitment.index', 'active' => 'recruitment.*', 'icon' => 'inbox', 'badge' => 0],
-                ['key' => 'chat', 'label' => 'Chat Tim', 'route' => 'chat.index', 'active' => 'chat.*', 'icon' => 'chat', 'badge' => 0],
+                ['key' => 'recruitment', 'label' => 'Rekrutmen', 'route' => 'recruitment.index', 'active' => 'recruitment.*', 'icon' => 'inbox', 'badge' => $pendingInvitationsBadge],
+                ['key' => 'chat', 'label' => 'Chat Tim', 'route' => 'chat.index', 'active' => 'chat.*', 'icon' => 'chat', 'badge' => $unreadChatBadge],
                 ['key' => 'profile', 'label' => 'Profil Saya', 'route' => 'student.profile.edit', 'active' => 'student.profile.*', 'icon' => 'user', 'badge' => null],
             ],
             UserRole::LECTURER => [
                 ['key' => 'dashboard', 'label' => 'Dashboard', 'route' => 'lecturer.dashboard', 'active' => 'lecturer.dashboard', 'icon' => 'home', 'badge' => null],
-                ['key' => 'requests', 'label' => 'Pengajuan Bimbingan', 'route' => 'lecturer.requests.index', 'active' => 'lecturer.requests.*', 'icon' => 'inbox', 'badge' => 0],
+                ['key' => 'requests', 'label' => 'Pengajuan Bimbingan', 'route' => 'lecturer.requests.index', 'active' => 'lecturer.requests.*', 'icon' => 'inbox', 'badge' => $pendingAdvisorRequestsBadge],
                 ['key' => 'teams', 'label' => 'Tim Bimbingan', 'route' => 'lecturer.teams.index', 'active' => 'lecturer.teams.*', 'icon' => 'users', 'badge' => null],
-                ['key' => 'chat', 'label' => 'Chat Tim', 'route' => 'chat.index', 'active' => 'chat.*', 'icon' => 'chat', 'badge' => 0],
+                ['key' => 'chat', 'label' => 'Chat Tim', 'route' => 'chat.index', 'active' => 'chat.*', 'icon' => 'chat', 'badge' => $unreadChatBadge],
                 ['key' => 'competitions', 'label' => 'Kompetisi', 'route' => 'competitions.index', 'active' => 'competitions.*', 'icon' => 'trophy', 'badge' => null],
                 ['key' => 'profile', 'label' => 'Profil Dosen', 'route' => 'lecturer.profile.edit', 'active' => 'lecturer.profile.*', 'icon' => 'user', 'badge' => null],
             ],
@@ -295,8 +360,40 @@
                 </div>
 
                 <div class="flex items-center gap-2 sm:gap-3">
-                    <!-- Notification Dropdown -->
-                    <div x-data="{ open: false }" class="relative">
+                    <!-- Notification Dropdown (Real-Time Reverb private-user.{id} — TASK-048) -->
+                    <div
+                        x-data="{
+                            open: false,
+                            userId: {{ (int) ($authUser?->id ?? 0) }},
+                            unreadCount: {{ (int) $unreadNotificationsCount }},
+                            items: @js($initialTopbarNotifications),
+                            init() {
+                                if (window.Echo && this.userId > 0) {
+                                    window.Echo.private('user.' + this.userId)
+                                        .listen('NotificationCreated', (event) => {
+                                            if (typeof event?.unread_count === 'number') {
+                                                this.unreadCount = event.unread_count;
+                                            } else {
+                                                this.unreadCount += 1;
+                                            }
+                                            if (!event?.id) return;
+                                            const safeUrl = (typeof event.url === 'string' && event.url.startsWith('/')) ? event.url : null;
+                                            const newItem = {
+                                                id: event.id,
+                                                title: event.title ?? 'Notifikasi Baru',
+                                                message: event.message ?? '',
+                                                unread: true,
+                                                url: safeUrl,
+                                                read_url: '/notifications/' + event.id + '/read',
+                                                created_at_human: event.created_at_human ?? 'Baru saja',
+                                            };
+                                            this.items = [newItem, ...this.items.filter(i => Number(i.id) !== Number(event.id))].slice(0, 5);
+                                        });
+                                }
+                            }
+                        }"
+                        class="relative"
+                    >
                         <button
                             type="button"
                             @click="open = !open"
@@ -307,24 +404,74 @@
                             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
                             </svg>
-                            @if ($unreadNotificationsCount > 0)
-                                <span class="absolute top-2 right-2 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white"></span>
-                            @endif
+                            <span
+                                x-show="unreadCount > 0"
+                                x-cloak
+                                class="absolute top-2 right-2 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white"
+                            ></span>
                         </button>
 
                         <div
                             x-show="open"
                             x-cloak
                             x-transition
-                            class="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl border border-border-subtle bg-white p-4 shadow-lg"
+                            class="absolute right-0 mt-2 w-80 max-w-[90vw] overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-lg"
                         >
-                            <div class="flex items-center justify-between border-b border-border-subtle pb-2.5">
-                                <h2 class="text-sm font-bold text-ink-primary">Notifikasi</h2>
-                                <span class="text-xs font-medium text-ink-secondary">{{ $unreadNotificationsCount }} belum dibaca</span>
+                            <div class="flex items-center justify-between border-b border-border-subtle px-4 py-3">
+                                <div class="flex items-center gap-2">
+                                    <h2 class="text-sm font-bold text-ink-primary">Notifikasi</h2>
+                                    <span
+                                        x-show="unreadCount > 0"
+                                        x-cloak
+                                        class="rounded-full bg-brand-mint px-2 py-0.5 text-[10px] font-bold tabular-nums text-brand-dark"
+                                    >
+                                        <span x-text="unreadCount"></span> baru
+                                    </span>
+                                </div>
+                                @if (Route::has('notifications.read-all'))
+                                    <form x-show="unreadCount > 0" x-cloak method="POST" action="{{ route('notifications.read-all') }}">
+                                        @csrf
+                                        <button type="submit" class="cursor-pointer text-[11px] font-semibold text-brand-dark hover:underline">
+                                            Tandai semua
+                                        </button>
+                                    </form>
+                                @endif
                             </div>
-                            <div class="py-6 text-center text-xs text-ink-secondary">
+
+                            <div x-show="items.length === 0" class="px-4 py-7 text-center text-xs text-ink-secondary">
                                 Belum ada notifikasi baru saat ini.
                             </div>
+
+                            <div x-show="items.length > 0" class="max-h-80 divide-y divide-border-subtle overflow-y-auto">
+                                <template x-for="notif in items" :key="notif.id">
+                                    <div class="px-4 py-3 transition hover:bg-surface-canvas" :class="notif.unread ? 'bg-brand-mint/20' : 'bg-white'">
+                                        <form method="POST" :action="notif.read_url">
+                                            @csrf
+                                            <template x-if="notif.url">
+                                                <input type="hidden" name="follow" value="1">
+                                            </template>
+                                            <button type="submit" class="w-full cursor-pointer text-left">
+                                                <div class="flex items-start gap-2">
+                                                    <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" :class="notif.unread ? 'bg-brand-primary' : 'bg-slate-200'"></span>
+                                                    <div class="min-w-0 flex-1">
+                                                        <p class="truncate text-xs font-bold text-ink-primary" x-text="notif.title"></p>
+                                                        <p class="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-ink-secondary" x-text="notif.message"></p>
+                                                        <p class="mt-1 text-[10px] font-medium tabular-nums text-ink-secondary" x-text="notif.created_at_human"></p>
+                                                    </div>
+                                                </div>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </template>
+                            </div>
+
+                            @if (Route::has('notifications.index'))
+                                <div class="border-t border-border-subtle bg-surface-canvas/70 px-4 py-2.5 text-center">
+                                    <a href="{{ route('notifications.index') }}" class="text-xs font-semibold text-brand-dark hover:underline">
+                                        Lihat Semua Notifikasi &rarr;
+                                    </a>
+                                </div>
+                            @endif
                         </div>
                     </div>
 
@@ -421,7 +568,7 @@
                 @php
                     $routeExists = Route::has($item['route']);
                     $href = $routeExists ? route($item['route']) : '#';
-                    $isActive = $routeExists && request()->routeIs($item['active']);
+                    $isActive = $routeExists && request()->routeIs($item['active']) && ! ($item['route'] === 'teams.my' && request()->routeIs(['teams.explore', 'teams.public.show']));
                 @endphp
                 <a
                     href="{{ $href }}"

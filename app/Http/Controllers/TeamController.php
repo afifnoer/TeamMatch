@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Contracts\RecommendationEngineInterface;
 use App\Enums\CompetitionStatus;
 use App\Enums\DayOfWeek;
 use App\Enums\RequestStatus;
@@ -20,6 +21,8 @@ use App\Models\TeamAvailability;
 use App\Models\TeamMember;
 use App\Models\TeamRequirement;
 use App\Models\User;
+use App\Services\AdvisorService;
+use App\Support\RecommendationCacheInvalidator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -31,6 +34,11 @@ use Illuminate\Support\Facades\Route;
 
 class TeamController extends Controller
 {
+    public function __construct(
+        private readonly RecommendationEngineInterface $recommendationEngine,
+        private readonly AdvisorService $advisorService,
+    ) {}
+
     /**
      * Halaman Tim Saya: Tab Tim Aktif & Tab Riwayat Selesai (COMPLETED — DEC-02).
      */
@@ -221,6 +229,8 @@ class TeamController extends Controller
         }
 
         Cache::forget('landing:public_data');
+        RecommendationCacheInvalidator::invalidateForTeam($team);
+        RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         return redirect()
             ->route('teams.show', $team)
@@ -268,10 +278,99 @@ class TeamController extends Controller
         $requestedTab = (string) $request->query('tab', 'overview');
         $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'overview';
 
+        $incomingJoinRequests = collect();
+        $sentInvitations = collect();
+        $candidateRecommendations = collect();
+        $selectedCandidateRequirementId = null;
+        $pendingInvitedUserIds = [];
+        $advisorRequests = collect();
+        $pendingAdvisorRequest = null;
+        $lecturers = collect();
+        $advisorSearch = '';
+        $advisorProdi = '';
+
+        if ($isLeader) {
+            $incomingJoinRequests = $team->joinRequests()
+                ->with([
+                    'user:id,name',
+                    'user.studentProfile:id,user_id,prodi,semester,photo',
+                    'user.skills:id,name',
+                    'requirement:id,role_name,quota',
+                ])
+                ->orderByRaw("CASE WHEN status = 'PENDING' THEN 0 ELSE 1 END")
+                ->orderByDesc('created_at')
+                ->get();
+
+            $sentInvitations = $team->invitations()
+                ->with([
+                    'receiver:id,name',
+                    'receiver.studentProfile:id,user_id,prodi,semester,photo',
+                    'requirement:id,role_name,quota',
+                ])
+                ->orderByRaw("CASE WHEN status = 'PENDING' THEN 0 ELSE 1 END")
+                ->orderByDesc('created_at')
+                ->get();
+
+            $pendingInvitedUserIds = $sentInvitations
+                ->filter(static fn ($inv): bool => $inv->status === RequestStatus::PENDING && ($inv->expires_at === null || $inv->expires_at->isFuture()))
+                ->pluck('receiver_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+
+            $advisorRequests = $team->advisorRequests()
+                ->with([
+                    'lecturer:id,name',
+                    'lecturer.lecturerProfile:id,user_id,prodi,expertise,advising_status',
+                ])
+                ->orderByRaw("CASE WHEN status = 'PENDING' THEN 0 ELSE 1 END")
+                ->orderByDesc('created_at')
+                ->get();
+
+            $pendingAdvisorRequest = $advisorRequests
+                ->first(static fn ($req): bool => $req->status === RequestStatus::PENDING && ($req->expires_at === null || $req->expires_at->isFuture()));
+
+            if ($activeTab === 'candidates') {
+                $requestedReqId = $request->filled('team_requirement_id')
+                    ? (int) $request->query('team_requirement_id')
+                    : null;
+
+                if ($requestedReqId !== null && $team->requirements->contains('id', $requestedReqId)) {
+                    $selectedCandidateRequirementId = $requestedReqId;
+                }
+
+                $candidateRecommendations = $this->recommendationEngine->recommendStudentsForTeam(
+                    team: $team,
+                    teamRequirementId: $selectedCandidateRequirementId,
+                    limit: (int) config('teammatch.recommendation.default_limit', 20),
+                );
+            }
+
+            if ($activeTab === 'advisor') {
+                $advisorSearch = trim((string) $request->query('q', $request->query('advisor_q', '')));
+                $advisorProdi = trim((string) $request->query('prodi', $request->query('advisor_prodi', '')));
+
+                $lecturers = $this->advisorService->listAvailableLecturers(
+                    search: $advisorSearch !== '' ? $advisorSearch : null,
+                    prodi: $advisorProdi !== '' ? $advisorProdi : null,
+                );
+            }
+        }
+
         return view('teams.show', [
             'team' => $team,
             'isLeader' => $isLeader,
             'activeTab' => $activeTab,
+            'incomingJoinRequests' => $incomingJoinRequests,
+            'sentInvitations' => $sentInvitations,
+            'candidateRecommendations' => $candidateRecommendations,
+            'selectedCandidateRequirementId' => $selectedCandidateRequirementId,
+            'pendingInvitedUserIds' => $pendingInvitedUserIds,
+            'advisorRequests' => $advisorRequests,
+            'pendingAdvisorRequest' => $pendingAdvisorRequest,
+            'lecturers' => $lecturers,
+            'advisorSearch' => $advisorSearch,
+            'advisorProdi' => $advisorProdi,
+            'prodiOptions' => config('teammatch.prodi_options', []),
             'allInterests' => Interest::query()->orderBy('name')->get(['id', 'name']),
             'allSkills' => Skill::query()->orderBy('category')->orderBy('name')->get(['id', 'name', 'category']),
             'daysOfWeek' => DayOfWeek::cases(),
@@ -354,6 +453,7 @@ class TeamController extends Controller
         }
 
         Cache::forget('landing:public_data');
+        RecommendationCacheInvalidator::invalidateForTeam($team);
 
         return redirect()
             ->route('teams.show', ['team' => $team, 'tab' => 'settings'])
@@ -392,6 +492,7 @@ class TeamController extends Controller
             });
 
             Cache::forget('landing:public_data');
+            RecommendationCacheInvalidator::invalidateForTeam($team);
 
             return redirect()
                 ->route('teams.show', $team)
@@ -424,6 +525,7 @@ class TeamController extends Controller
             }
 
             Cache::forget('landing:public_data');
+            RecommendationCacheInvalidator::invalidateForTeam($team);
 
             return redirect()
                 ->route('teams.show', ['team' => $team, 'tab' => 'settings'])
@@ -438,6 +540,7 @@ class TeamController extends Controller
         });
 
         Cache::forget('landing:public_data');
+        RecommendationCacheInvalidator::invalidateForTeam($team);
 
         return redirect()
             ->route('teams.show', ['team' => $team, 'tab' => 'settings'])
@@ -474,6 +577,7 @@ class TeamController extends Controller
         }
 
         Cache::forget('landing:public_data');
+        RecommendationCacheInvalidator::invalidateForCompetition($team->competition_id);
 
         return redirect()
             ->route('teams.my')

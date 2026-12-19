@@ -9,6 +9,7 @@ use App\Http\Requests\Student\SyncSkillsRequest;
 use App\Models\Availability;
 use App\Models\User;
 use App\Services\ProfileCompletionService;
+use App\Support\RecommendationCacheInvalidator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -36,6 +37,7 @@ class ProfileAttributeController extends Controller
         });
 
         $percentage = $this->completionService->recalculateAndSave($user);
+        RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         return redirect()
             ->route('student.profile.edit')
@@ -53,6 +55,7 @@ class ProfileAttributeController extends Controller
         });
 
         $percentage = $this->completionService->recalculateAndSave($user);
+        RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         return redirect()
             ->route('student.profile.edit')
@@ -81,6 +84,7 @@ class ProfileAttributeController extends Controller
         });
 
         $percentage = $this->completionService->recalculateAndSave($user);
+        RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         return redirect()
             ->route('student.profile.edit')

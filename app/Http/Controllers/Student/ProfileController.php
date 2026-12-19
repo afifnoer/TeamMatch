@@ -12,6 +12,7 @@ use App\Models\Interest;
 use App\Models\Skill;
 use App\Models\User;
 use App\Services\ProfileCompletionService;
+use App\Support\RecommendationCacheInvalidator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -117,6 +118,7 @@ class ProfileController extends Controller
         });
 
         $percentage = $this->completionService->recalculateAndSave($user);
+        RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         return redirect()
             ->route('student.profile.edit')
@@ -148,6 +150,7 @@ class ProfileController extends Controller
         }
 
         $percentage = $this->completionService->recalculateAndSave($user);
+        RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         return redirect()
             ->route('student.profile.edit')
@@ -170,6 +173,7 @@ class ProfileController extends Controller
         }
 
         $percentage = $this->completionService->recalculateAndSave($user);
+        RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         return redirect()
             ->route('student.profile.edit')
