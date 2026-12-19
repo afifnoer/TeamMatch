@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **27 `DONE`**, **33 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 4** & **`TASK-027`** selesai & terverifikasi) |
+| **Status Progres** | **31 `DONE`**, **29 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 5** selesai & terverifikasi) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -752,7 +752,7 @@
 ---
 
 #### TASK-028 — Manajemen Posisi/Skill (`TeamRequirementController`) & Aksi Keanggotaan (`TeamMemberController`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 5 — Manajemen Tim (`Tim Saya`), Posisi FE/BE & Siklus Hidup Tim
 - Dependencies: TASK-027
@@ -770,17 +770,17 @@
 - Daftarkan 6 route di `routes/web.php` (`ROUTES_CONTRACT` §2.7).
 
 **Acceptance Criteria:**
-- [ ] Hanya Ketua Tim yang dapat menambah/mengedit/menghapus posisi, mengeluarkan anggota, dan mengalihkan jabatan ketua (`BR-11`, `SR-05`).
-- [ ] Anggota biasa dapat keluar sendiri saat lomba `OPEN`, namun ditolak saat lomba `CLOSED` (`BR-14`).
-- [ ] Mengeluarkan anggota atau self-leave dari tim `FULL` tetap menjaga status `FULL` (`AC-05.3`).
-- [ ] Ketua tidak dapat `leave` selama masih ada anggota aktif lain tanpa `transferLeader` dulu (`AC-05.2`).
+- [x] Hanya Ketua Tim yang dapat menambah/mengedit/menghapus posisi, mengeluarkan anggota, dan mengalihkan jabatan ketua (`BR-11`, `SR-05`).
+- [x] Anggota biasa dapat keluar sendiri saat lomba `OPEN`, namun ditolak saat lomba `CLOSED` (`BR-14`).
+- [x] Mengeluarkan anggota atau self-leave dari tim `FULL` tetap menjaga status `FULL` (`AC-05.3`).
+- [x] Ketua tidak dapat `leave` selama masih ada anggota aktif lain tanpa `transferLeader` dulu (`AC-05.2`).
 
 **Verification:** Jalankan Feature Test siklus hidup keanggotaan pada `TASK-031`.
 
 ---
 
 #### TASK-029 — UI `Tim Saya`, Form Buat Tim 2 Langkah Alpine.js & Detail Tim (5 Tab Ketua / 1 Tab Anggota)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 5 — Manajemen Tim (`Tim Saya`), Posisi FE/BE & Siklus Hidup Tim
 - Dependencies: TASK-002, TASK-016, TASK-027, TASK-028
@@ -795,16 +795,16 @@
   - Ketua Tim: 5 tab (`Ringkasan & Anggota` dengan aksi Keluarkan/Alihkan Ketua/Tandai Selesai/Bubarkan, `Posisi & Pengaturan` + saklar `OPEN`/`CLOSED` + CRUD posisi/minat/jadwal, serta placeholder terstruktur untuk Tab 3 `Cari Kandidat`, Tab 4 `Lamaran & Undangan`, dan Tab 5 `Dosen Pembimbing` yang diisi di Fase 6–8).
 
 **Acceptance Criteria:**
-- [ ] Form Buat Tim 2 langkah mendukung tambah/hapus baris posisi secara dinamis dan mempertahankan input saat validasi gagal.
-- [ ] Detail Tim menampilkan tepat 5 tab untuk Ketua Tim dan 1 tab untuk Anggota Biasa.
-- [ ] Seluruh aksi destruktif/berisiko melewati `<x-confirm-modal>`.
+- [x] Form Buat Tim 2 langkah mendukung tambah/hapus baris posisi secara dinamis dan mempertahankan input saat validasi gagal.
+- [x] Detail Tim menampilkan tepat 5 tab untuk Ketua Tim dan 1 tab untuk Anggota Biasa.
+- [x] Seluruh aksi destruktif/berisiko melewati `<x-confirm-modal>`.
 
 **Verification:** Uji pembuatan tim, perubahan posisi, saklar status, keluar tim, alihkan ketua, dan bubarkan tim di browser.
 
 ---
 
 #### TASK-030 — Halaman Detail Tim Publik Non-Anggota Tanpa PII (`GET /teams/{team}/public`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 5 — Manajemen Tim (`Tim Saya`), Posisi FE/BE & Siklus Hidup Tim
 - Dependencies: TASK-027, TASK-029
@@ -819,16 +819,16 @@
 - Daftarkan route `teams.public.show` di `routes/web.php` (`ROUTES_CONTRACT` §2.6).
 
 **Acceptance Criteria:**
-- [ ] Non-anggota dapat melihat ringkasan tim, posisi terbuka, sisa slot, skill, minat, jadwal, dan info dosen pembimbing.
-- [ ] Response HTML tidak mengandung `nim` atau `email` anggota mana pun (`AC-06.2`, `SR-03`).
-- [ ] Non-anggota yang mengakses `/teams/{team}` (rute internal) ditolak `403` atau diarahkan aman sesuai `TeamPolicy`.
+- [x] Non-anggota dapat melihat ringkasan tim, posisi terbuka, sisa slot, skill, minat, jadwal, dan info dosen pembimbing.
+- [x] Response HTML tidak mengandung `nim` atau `email` anggota mana pun (`AC-06.2`, `SR-03`).
+- [x] Non-anggota yang mengakses `/teams/{team}` (rute internal) ditolak `403` atau diarahkan aman sesuai `TeamPolicy`.
 
 **Verification:** Uji akses `/teams/{team}/public` sebagai mahasiswa lain & cek tidak ada PII pada HTML response.
 
 ---
 
 #### TASK-031 — Feature & IDOR Security Test Siklus Hidup Tim (`BR-01`, `BR-02`, `BR-10`, `BR-11`, `BR-14`, `BR-15`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 5 — Manajemen Tim (`Tim Saya`), Posisi FE/BE & Siklus Hidup Tim
 - Dependencies: TASK-028, TASK-029, TASK-030
@@ -845,8 +845,8 @@
   - Uji `AC-06.2`: `/teams/{team}/public` tidak membocorkan `nim`/`email`.
 
 **Acceptance Criteria:**
-- [ ] 100% aturan `BR-01`, `BR-02`, `BR-10`–`BR-12`, `BR-14`, `BR-15`, dan `AC-05.1`–`AC-05.3` lulus otomatis.
-- [ ] Seluruh percobaan IDOR lintas ketua tim mengembalikan `403 Forbidden`.
+- [x] 100% aturan `BR-01`, `BR-02`, `BR-10`–`BR-12`, `BR-14`, `BR-15`, dan `AC-05.1`–`AC-05.3` lulus otomatis.
+- [x] Seluruh percobaan IDOR lintas ketua tim mengembalikan `403 Forbidden`.
 
 **Verification:** Jalankan `php artisan test tests/Feature/TeamManagementTest.php`.
 

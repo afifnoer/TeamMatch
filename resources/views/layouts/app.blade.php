@@ -100,7 +100,7 @@
     <div x-data="{ mobileDrawerOpen: false }" class="flex min-h-screen">
         <!-- Desktop Left Sidebar (w-64, DESIGN §4.2) -->
         <aside
-            class="hidden w-64 shrink-0 flex-col border-r border-border-subtle bg-white md:flex"
+            class="hidden w-64 shrink-0 flex-col border-r border-border-subtle bg-white md:sticky md:top-0 md:flex md:h-screen"
             aria-label="Navigasi Sidebar"
         >
             <!-- Logo & Role Header -->
@@ -124,7 +124,7 @@
                     @php
                         $routeExists = Route::has($item['route']);
                         $href = $routeExists ? route($item['route']) : '#';
-                        $isActive = $routeExists && request()->routeIs($item['active']) && ! ($item['key'] === 'my-teams' && request()->routeIs('teams.explore'));
+                        $isActive = $routeExists && request()->routeIs($item['active']) && ! ($item['key'] === 'my-teams' && request()->routeIs(['teams.explore', 'teams.public.show']));
                     @endphp
                     <a
                         href="{{ $href }}"
@@ -259,7 +259,7 @@
                         @php
                             $routeExists = Route::has($item['route']);
                             $href = $routeExists ? route($item['route']) : '#';
-                            $isActive = $routeExists && request()->routeIs($item['active']) && ! ($item['key'] === 'my-teams' && request()->routeIs('teams.explore'));
+                            $isActive = $routeExists && request()->routeIs($item['active']) && ! ($item['key'] === 'my-teams' && request()->routeIs(['teams.explore', 'teams.public.show']));
                         @endphp
                         <a
                             href="{{ $href }}"
@@ -403,7 +403,7 @@
             <x-toast />
 
             <!-- Page Body -->
-            <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8 {{ count($mobileBottomItems) > 0 ? 'pb-24 md:pb-8' : '' }}">
+            <main class="min-w-0 flex-1 overflow-x-clip px-4 py-6 sm:px-6 lg:px-8 {{ count($mobileBottomItems) > 0 ? 'pb-24 md:pb-8' : '' }}">
                 <div class="mx-auto max-w-6xl">
                     @yield('content')
                 </div>

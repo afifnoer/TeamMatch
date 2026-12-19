@@ -47,6 +47,8 @@ class TeamController extends Controller
                 'team' => static function ($query): void {
                     $query->with([
                         'competition:id,name,organizer,status,registration_end',
+                        'advisor:id,name',
+                        'conversation:id,team_id',
                         'requirements:id,team_id,role_name,quota',
                         'requirements.skills:id,name',
                     ])->withCount('activeMembers');
