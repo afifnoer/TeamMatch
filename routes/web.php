@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\AvatarController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CompetitionController;
 use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\InvitationController;
@@ -213,6 +214,25 @@ Route::middleware(['auth', 'active'])->group(function (): void {
                 ->whereNumber('team')
                 ->name('teams.advisor.detach');
         });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Ruang Chat Tim Real-Time (Fase 9 — ROUTES_CONTRACT §2.10)
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:student,lecturer')->group(function (): void {
+        Route::get('/chat', [ChatController::class, 'index'])
+            ->name('chat.index');
+        Route::get('/chat/{conversation}', [ChatController::class, 'show'])
+            ->whereNumber('conversation')
+            ->name('chat.show');
+        Route::post('/chat/{conversation}/messages', [ChatController::class, 'storeMessage'])
+            ->whereNumber('conversation')
+            ->name('chat.messages.store');
+        Route::post('/chat/{conversation}/read', [ChatController::class, 'markRead'])
+            ->whereNumber('conversation')
+            ->name('chat.read');
     });
 
     /*

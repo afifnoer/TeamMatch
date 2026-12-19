@@ -2,9 +2,12 @@
 
 namespace App\Services;
 
+use App\Events\NotificationCreated;
 use App\Jobs\SendNotificationJob;
 use App\Models\Notification;
 use App\Models\User;
+use Illuminate\Broadcasting\BroadcastException;
+use Illuminate\Support\Facades\Log;
 
 class NotificationService
 {
@@ -29,7 +32,7 @@ class NotificationService
             ...$data,
         ], static fn (mixed $value): bool => $value !== null);
 
-        return Notification::query()->create([
+        $notification = Notification::query()->create([
             'user_id' => $userId,
             'type' => $type,
             'title' => $title,
@@ -37,6 +40,19 @@ class NotificationService
             'data' => $normalizedData,
             'created_at' => now(),
         ]);
+
+        $unreadCount = Notification::query()
+            ->where('user_id', $userId)
+            ->whereNull('read_at')
+            ->count();
+
+        try {
+            event(new NotificationCreated($notification, $unreadCount));
+        } catch (BroadcastException $e) {
+            Log::warning('Notification broadcast skipped: '.$e->getMessage());
+        }
+
+        return $notification;
     }
 
     /**
