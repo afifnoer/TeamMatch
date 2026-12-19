@@ -10,6 +10,7 @@ use App\Models\ConversationMember;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
+use App\Services\AuditLogService;
 use App\Services\NotificationService;
 use App\Support\RecommendationCacheInvalidator;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +23,7 @@ class TeamMemberController extends Controller
 {
     public function __construct(
         private readonly NotificationService $notificationService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     /**
@@ -231,6 +233,14 @@ class TeamMemberController extends Controller
 
         $newLeaderName = $result['name'] ?? 'anggota terpilih';
         RecommendationCacheInvalidator::invalidateForTeam($team);
+
+        $this->auditLogService->record(
+            action: 'team.leader_transferred',
+            model: $team,
+            oldValues: ['leader_id' => $currentLeaderId],
+            newValues: ['leader_id' => $newLeaderId],
+            actor: $request->user(),
+        );
 
         $this->notificationService->send(
             user: $newLeaderId,

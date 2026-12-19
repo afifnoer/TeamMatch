@@ -1,6 +1,13 @@
 <?php
 
+use App\Http\Controllers\Admin\ActivityLogController as AdminActivityLogController;
+use App\Http\Controllers\Admin\CompetitionController as AdminCompetitionController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\InterestController as AdminInterestController;
+use App\Http\Controllers\Admin\MasterDataController as AdminMasterDataController;
+use App\Http\Controllers\Admin\SkillController as AdminSkillController;
+use App\Http\Controllers\Admin\TeamController as AdminTeamController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AdvisorRequestController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
@@ -290,9 +297,82 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         });
     });
 
-    Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])
-        ->middleware('role:admin')
-        ->name('admin.dashboard');
+    /*
+    |--------------------------------------------------------------------------
+    | Panel Admin (Fase 10 — ROUTES_CONTRACT §2.11)
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function (): void {
+        Route::get('/dashboard', [AdminDashboardController::class, 'index'])
+            ->name('dashboard');
+
+        // Moderasi Kompetisi
+        Route::get('/competitions', [AdminCompetitionController::class, 'index'])
+            ->name('competitions.index');
+        Route::patch('/competitions/{competition}/verify', [AdminCompetitionController::class, 'verify'])
+            ->whereNumber('competition')
+            ->name('competitions.verify');
+        Route::patch('/competitions/{competition}/extend', [AdminCompetitionController::class, 'extend'])
+            ->whereNumber('competition')
+            ->name('competitions.extend');
+        Route::patch('/competitions/{competition}/close', [AdminCompetitionController::class, 'close'])
+            ->whereNumber('competition')
+            ->name('competitions.close');
+
+        // Pengawasan & Intervensi Darurat Tim
+        Route::get('/teams', [AdminTeamController::class, 'index'])
+            ->name('teams.index');
+        Route::get('/teams/{team}', [AdminTeamController::class, 'show'])
+            ->whereNumber('team')
+            ->name('teams.show');
+        Route::delete('/teams/{team}/members/{user}', [AdminTeamController::class, 'removeMember'])
+            ->whereNumber(['team', 'user'])
+            ->name('teams.members.remove');
+        Route::delete('/teams/{team}/advisor', [AdminTeamController::class, 'detachAdvisor'])
+            ->whereNumber('team')
+            ->name('teams.advisor.detach');
+        Route::delete('/teams/{team}', [AdminTeamController::class, 'destroy'])
+            ->whereNumber('team')
+            ->name('teams.destroy');
+
+        // Manajemen Pengguna (tanpa hard-delete user — DEC-19)
+        Route::get('/users', [AdminUserController::class, 'index'])
+            ->name('users.index');
+        Route::get('/users/create', [AdminUserController::class, 'create'])
+            ->name('users.create');
+        Route::post('/users', [AdminUserController::class, 'store'])
+            ->name('users.store');
+        Route::put('/users/{user}', [AdminUserController::class, 'update'])
+            ->whereNumber('user')
+            ->name('users.update');
+        Route::patch('/users/{user}/toggle-active', [AdminUserController::class, 'toggleActive'])
+            ->whereNumber('user')
+            ->name('users.toggle-active');
+
+        // Data Master: Skills & Interests
+        Route::get('/master', [AdminMasterDataController::class, 'index'])
+            ->name('master.index');
+        Route::post('/master/skills', [AdminSkillController::class, 'store'])
+            ->name('master.skills.store');
+        Route::put('/master/skills/{skill}', [AdminSkillController::class, 'update'])
+            ->whereNumber('skill')
+            ->name('master.skills.update');
+        Route::delete('/master/skills/{skill}', [AdminSkillController::class, 'destroy'])
+            ->whereNumber('skill')
+            ->name('master.skills.destroy');
+        Route::post('/master/interests', [AdminInterestController::class, 'store'])
+            ->name('master.interests.store');
+        Route::put('/master/interests/{interest}', [AdminInterestController::class, 'update'])
+            ->whereNumber('interest')
+            ->name('master.interests.update');
+        Route::delete('/master/interests/{interest}', [AdminInterestController::class, 'destroy'])
+            ->whereNumber('interest')
+            ->name('master.interests.destroy');
+
+        // Riwayat Aktivitas / Audit Log (Read-Only)
+        Route::get('/activity-logs', [AdminActivityLogController::class, 'index'])
+            ->name('activity-logs.index');
+    });
 
     /*
     |--------------------------------------------------------------------------

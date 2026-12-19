@@ -22,6 +22,7 @@ class AdvisorService
 {
     public function __construct(
         private readonly NotificationService $notificationService,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     /**
@@ -406,6 +407,14 @@ class AdvisorService
 
         $updatedTeam = $result['team'];
 
+        $this->auditLogService->record(
+            action: 'advisor.detached_by_leader',
+            model: $updatedTeam,
+            oldValues: ['advisor_id' => $result['former_advisor_id']],
+            newValues: ['advisor_id' => null],
+            actor: $leader,
+        );
+
         $this->notificationService->send(
             user: $result['former_advisor_id'],
             type: 'advisor_detached',
@@ -474,6 +483,14 @@ class AdvisorService
         });
 
         $updatedTeam = $result['team'];
+
+        $this->auditLogService->record(
+            action: 'advisor.resigned',
+            model: $updatedTeam,
+            oldValues: ['advisor_id' => $lecturer->id],
+            newValues: ['advisor_id' => null, 'reason' => $cleanReason],
+            actor: $lecturer,
+        );
 
         $notifMessage = $cleanReason !== null
             ? "{$lecturer->name} mundur dari pembimbingan tim {$updatedTeam->name}. Alasan: {$cleanReason}"
