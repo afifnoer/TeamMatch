@@ -13,6 +13,7 @@
     @php
         use App\Enums\RequestStatus;
         use App\Enums\UserRole;
+        use App\Models\AdvisorRequest;
         use App\Models\Invitation;
         use App\Support\DateTimeHelper;
         use Illuminate\Support\Facades\Route;
@@ -47,6 +48,14 @@
                 ->count()
             : 0;
 
+        $pendingAdvisorRequestsBadge = ($authUser && $role === UserRole::LECTURER)
+            ? AdvisorRequest::query()
+                ->where('lecturer_id', $authUser->id)
+                ->where('status', RequestStatus::PENDING->value)
+                ->where('expires_at', '>', now())
+                ->count()
+            : 0;
+
         $sidebarItems = match ($role) {
             UserRole::STUDENT => [
                 ['key' => 'dashboard', 'label' => 'Dashboard', 'route' => 'student.dashboard', 'active' => 'student.dashboard', 'icon' => 'home', 'badge' => null],
@@ -59,7 +68,7 @@
             ],
             UserRole::LECTURER => [
                 ['key' => 'dashboard', 'label' => 'Dashboard', 'route' => 'lecturer.dashboard', 'active' => 'lecturer.dashboard', 'icon' => 'home', 'badge' => null],
-                ['key' => 'requests', 'label' => 'Pengajuan Bimbingan', 'route' => 'lecturer.requests.index', 'active' => 'lecturer.requests.*', 'icon' => 'inbox', 'badge' => 0],
+                ['key' => 'requests', 'label' => 'Pengajuan Bimbingan', 'route' => 'lecturer.requests.index', 'active' => 'lecturer.requests.*', 'icon' => 'inbox', 'badge' => $pendingAdvisorRequestsBadge],
                 ['key' => 'teams', 'label' => 'Tim Bimbingan', 'route' => 'lecturer.teams.index', 'active' => 'lecturer.teams.*', 'icon' => 'users', 'badge' => null],
                 ['key' => 'chat', 'label' => 'Chat Tim', 'route' => 'chat.index', 'active' => 'chat.*', 'icon' => 'chat', 'badge' => 0],
                 ['key' => 'competitions', 'label' => 'Kompetisi', 'route' => 'competitions.index', 'active' => 'competitions.*', 'icon' => 'trophy', 'badge' => null],

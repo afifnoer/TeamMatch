@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\AdvisorRequestController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -11,7 +12,9 @@ use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\JoinRequestController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\Lecturer\AdvisorController as LecturerAdvisorController;
 use App\Http\Controllers\Lecturer\DashboardController as LecturerDashboardController;
+use App\Http\Controllers\Lecturer\ProfileController as LecturerProfileController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
 use App\Http\Controllers\Student\ExploreTeamController;
@@ -194,6 +197,21 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             Route::post('/invitations/{invitation}/cancel', [InvitationController::class, 'cancel'])
                 ->whereNumber('invitation')
                 ->name('invitations.cancel');
+
+            /*
+            |--------------------------------------------------------------------------
+            | Pengajuan & Pelepasan Dosen Pembimbing oleh Ketua Tim (Fase 8 — ROUTES_CONTRACT §2.9)
+            |--------------------------------------------------------------------------
+            */
+            Route::post('/teams/{team}/advisor-requests', [AdvisorRequestController::class, 'store'])
+                ->whereNumber('team')
+                ->name('advisor-requests.store');
+            Route::post('/advisor-requests/{advisorRequest}/cancel', [AdvisorRequestController::class, 'cancel'])
+                ->whereNumber('advisorRequest')
+                ->name('advisor-requests.cancel');
+            Route::delete('/teams/{team}/advisor', [AdvisorRequestController::class, 'detachByLeader'])
+                ->whereNumber('team')
+                ->name('teams.advisor.detach');
         });
     });
 
@@ -219,9 +237,38 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         ->whereNumber('team')
         ->name('teams.public.show');
 
-    Route::get('/lecturer/dashboard', [LecturerDashboardController::class, 'index'])
-        ->middleware('role:lecturer')
-        ->name('lecturer.dashboard');
+    /*
+    |--------------------------------------------------------------------------
+    | Portal Dosen Pembimbing (Fase 8 — ROUTES_CONTRACT §2.9)
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:lecturer')->group(function (): void {
+        Route::get('/lecturer/dashboard', [LecturerDashboardController::class, 'index'])
+            ->name('lecturer.dashboard');
+        Route::get('/lecturer/profile', [LecturerProfileController::class, 'edit'])
+            ->name('lecturer.profile.edit');
+        Route::get('/lecturer/advisor-requests', [LecturerAdvisorController::class, 'requests'])
+            ->name('lecturer.requests.index');
+        Route::get('/lecturer/teams', [LecturerAdvisorController::class, 'teams'])
+            ->name('lecturer.teams.index');
+        Route::get('/lecturer/teams/{team}', [LecturerAdvisorController::class, 'showTeam'])
+            ->whereNumber('team')
+            ->name('lecturer.teams.show');
+
+        Route::middleware('verified')->group(function (): void {
+            Route::put('/lecturer/profile', [LecturerProfileController::class, 'update'])
+                ->name('lecturer.profile.update');
+            Route::post('/advisor-requests/{advisorRequest}/accept', [AdvisorRequestController::class, 'accept'])
+                ->whereNumber('advisorRequest')
+                ->name('advisor-requests.accept');
+            Route::post('/advisor-requests/{advisorRequest}/reject', [AdvisorRequestController::class, 'reject'])
+                ->whereNumber('advisorRequest')
+                ->name('advisor-requests.reject');
+            Route::post('/lecturer/teams/{team}/resign', [AdvisorRequestController::class, 'resignByLecturer'])
+                ->whereNumber('team')
+                ->name('lecturer.teams.resign');
+        });
+    });
 
     Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])
         ->middleware('role:admin')

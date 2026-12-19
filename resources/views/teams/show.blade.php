@@ -5,6 +5,7 @@
 
 @section('content')
     @php
+        use App\Enums\AdvisingStatus;
         use App\Enums\CompetitionStatus;
         use App\Enums\RequestStatus;
         use App\Enums\TeamStatus;
@@ -1648,29 +1649,428 @@
         @endif
 
         <!-- ============================================================= -->
-        <!-- TAB 5: DOSEN PEMBIMBING (Placeholder Terstruktur Fase 8)      -->
+        <!-- TAB 5: DOSEN PEMBIMBING (Direktori & Pengajuan — Fase 8)      -->
         <!-- ============================================================= -->
         @if ($isLeader && $activeTab === 'advisor')
-            <section class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border {{ $activeCount >= $minMembers ? 'border-brand-light bg-brand-mint/45' : 'border-amber-200 bg-amber-50' }} p-4 text-xs">
+            @php
+                $meetsMinMembers = $activeCount >= $minMembers;
+                $hasActiveAdvisor = $team->advisor !== null;
+                $hasPendingAdvisorReq = isset($pendingAdvisorRequest) && $pendingAdvisorRequest !== null;
+                $canRequestAdvisor = $meetsMinMembers && ! $hasActiveAdvisor && ! $hasPendingAdvisorReq && $competitionOpen && ! $isCompleted;
+                $canDetachAdvisor = $hasActiveAdvisor && $competitionOpen && ! $isCompleted;
+
+                $advisorStatusBadge = static fn (RequestStatus $status): array => match ($status) {
+                    RequestStatus::PENDING => ['label' => 'Menunggu', 'variant' => 'warning'],
+                    RequestStatus::ACCEPTED => ['label' => 'Diterima', 'variant' => 'success'],
+                    RequestStatus::REJECTED => ['label' => 'Ditolak', 'variant' => 'error'],
+                    RequestStatus::CANCELLED => ['label' => 'Dibatalkan', 'variant' => 'neutral'],
+                    RequestStatus::EXPIRED => ['label' => 'Kedaluwarsa', 'variant' => 'neutral'],
+                };
+            @endphp
+
+            <div
+                x-data="{
+                    requestModalOpen: {{ old('lecturer_id') ? 'true' : 'false' }},
+                    selectedLecturerId: @js(old('lecturer_id') ? (int) old('lecturer_id') : null),
+                    selectedLecturerName: @js(old('lecturer_name', '')),
+                    selectedLecturerProdi: @js(old('lecturer_prodi', '')),
+                    openAdvisorModal(id, name, prodi) {
+                        this.selectedLecturerId = id;
+                        this.selectedLecturerName = name;
+                        this.selectedLecturerProdi = prodi;
+                        this.requestModalOpen = true;
+                    }
+                }"
+                class="space-y-6"
+            >
+                <!-- Status Kesiapan Pengajuan (BR-17) -->
+                <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border {{ $meetsMinMembers ? 'border-brand-light bg-brand-mint/45' : 'border-amber-200 bg-amber-50' }} p-4 text-xs">
                     <div>
-                        <p class="font-bold {{ $activeCount >= $minMembers ? 'text-brand-dark' : 'text-amber-900' }}">
-                            Kesiapan Pengajuan Dosen Pembimbing (BR-17)
+                        <p class="font-bold {{ $meetsMinMembers ? 'text-brand-dark' : 'text-amber-900' }}">
+                            Kesiapan Pengajuan Dosen Pembimbing
                         </p>
-                        <p class="mt-0.5 {{ $activeCount >= $minMembers ? 'text-brand-dark/80' : 'text-amber-800' }}">
+                        <p class="mt-0.5 {{ $meetsMinMembers ? 'text-brand-dark/80' : 'text-amber-800' }}">
                             Anggota aktif saat ini: <strong class="tabular-nums">{{ $activeCount }} / {{ $minMembers }}</strong> batas minimal tim.
+                            @if (! $meetsMinMembers)
+                                Lengkapi anggota tim terlebih dahulu hingga mencapai minimal {{ $minMembers }} orang sebelum mengajukan Dosen Pembimbing.
+                            @elseif (! $competitionOpen || $isCompleted)
+                                Pendaftaran kompetisi telah ditutup atau tim selesai sehingga pengajuan/pelepasan pembimbing tidak tersedia.
+                            @endif
                         </p>
                     </div>
-                    <x-badge :variant="$activeCount >= $minMembers ? 'success' : 'warning'">
-                        {{ $activeCount >= $minMembers ? 'Syarat Minimal Terpenuhi' : 'Belum Mencapai Minimal' }}
+                    <x-badge :variant="$meetsMinMembers ? 'success' : 'warning'">
+                        {{ $meetsMinMembers ? 'Syarat Minimal Terpenuhi' : 'Belum Mencapai Minimal' }}
                     </x-badge>
                 </div>
 
-                <x-empty-state
-                    title="Direktori & Pengajuan Dosen Pembimbing"
-                    description="Pada Fase 8, Ketua Tim dapat mencari dosen berdasarkan prodi/keahlian, mengirim pengajuan bimbingan, dan mengelola status pembimbing langsung di tab ini."
-                />
-            </section>
+                <!-- A. Kartu Dosen Pembimbing Aktif -->
+                @if ($hasActiveAdvisor)
+                    <section class="rounded-2xl border border-brand-light bg-white p-6 shadow-xs">
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <x-badge variant="success">Pembimbing Aktif</x-badge>
+                                    @if ($team->advisor->lecturerProfile?->prodi)
+                                        <span class="text-xs font-medium text-ink-secondary">
+                                            {{ $team->advisor->lecturerProfile->prodi }}
+                                        </span>
+                                    @endif
+                                </div>
+                                <h2 class="mt-2 text-lg font-extrabold text-ink-primary">
+                                    {{ $team->advisor->name }}
+                                </h2>
+                                @if ($team->advisor->lecturerProfile?->expertise)
+                                    <p class="mt-1.5 text-xs leading-relaxed text-ink-secondary">
+                                        <span class="font-semibold text-ink-primary">Bidang Keahlian:</span>
+                                        {{ $team->advisor->lecturerProfile->expertise }}
+                                    </p>
+                                @endif
+                                <p class="mt-2 text-xs text-brand-dark">
+                                    Dosen pembimbing otomatis tergabung di ruang chat tim dan dapat memantau anggota tim secara read-only.
+                                </p>
+                            </div>
+
+                            <div class="flex shrink-0 flex-col gap-2 sm:items-end">
+                                @if ($canDetachAdvisor)
+                                    <x-button
+                                        type="button"
+                                        variant="danger"
+                                        size="sm"
+                                        @click="$dispatch('open-modal', 'detach-advisor-modal')"
+                                    >
+                                        Lepas Pembimbing
+                                    </x-button>
+
+                                    <x-confirm-modal
+                                        name="detach-advisor-modal"
+                                        title="Lepas Dosen Pembimbing?"
+                                        :message="$team->advisor->name.' akan dilepas sebagai Dosen Pembimbing '.$team->name.' dan otomatis dikeluarkan dari ruang chat tim.'"
+                                        variant="danger"
+                                    >
+                                        <form method="POST" action="{{ route('teams.advisor.detach', $team) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <x-button type="submit" variant="danger" size="sm">Ya, Lepas Pembimbing</x-button>
+                                        </form>
+                                    </x-confirm-modal>
+                                @else
+                                    <span class="text-[11px] font-medium text-ink-secondary">
+                                        Pelepasan sepihak hanya tersedia saat lomba OPEN.
+                                    </span>
+                                @endif
+                            </div>
+                        </div>
+                    </section>
+                @endif
+
+                <!-- B. Kartu Pengajuan Sedang Menunggu (PENDING — BR-18) -->
+                @if ($hasPendingAdvisorReq)
+                    <section class="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 shadow-xs">
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <x-badge variant="warning">Pengajuan Menunggu Respons</x-badge>
+                                    <span class="text-xs font-medium tabular-nums text-amber-800">
+                                        Batas: {{ DateTimeHelper::formatDateTimeWib($pendingAdvisorRequest->expires_at) }}
+                                    </span>
+                                </div>
+                                <h2 class="mt-2 text-base font-bold text-ink-primary">
+                                    {{ $pendingAdvisorRequest->lecturer?->name }}
+                                </h2>
+                                @if ($pendingAdvisorRequest->lecturer?->lecturerProfile?->prodi)
+                                    <p class="mt-0.5 text-xs text-ink-secondary">
+                                        {{ $pendingAdvisorRequest->lecturer->lecturerProfile->prodi }}
+                                    </p>
+                                @endif
+                                <p class="mt-3 rounded-xl border border-amber-200/80 bg-white px-3.5 py-2.5 text-xs leading-relaxed text-ink-primary">
+                                    "{{ $pendingAdvisorRequest->message }}"
+                                </p>
+                                <p class="mt-2 text-[11px] text-amber-900">
+                                    Maksimal 1 pengajuan pembimbingan yang dapat menunggu pada satu waktu. Batalkan pengajuan ini bila ingin mengajukan ke dosen lain.
+                                </p>
+                            </div>
+
+                            <div class="shrink-0">
+                                <x-button
+                                    type="button"
+                                    variant="danger"
+                                    size="sm"
+                                    @click="$dispatch('open-modal', 'cancel-advisor-req-{{ $pendingAdvisorRequest->id }}')"
+                                >
+                                    Batalkan Pengajuan
+                                </x-button>
+
+                                <x-confirm-modal
+                                    :name="'cancel-advisor-req-'.$pendingAdvisorRequest->id"
+                                    title="Batalkan Pengajuan Dosen?"
+                                    :message="'Pengajuan pembimbingan kepada '.($pendingAdvisorRequest->lecturer?->name ?? 'dosen ini').' akan dibatalkan.'"
+                                    variant="danger"
+                                >
+                                    <form method="POST" action="{{ route('advisor-requests.cancel', $pendingAdvisorRequest) }}">
+                                        @csrf
+                                        <x-button type="submit" variant="danger" size="sm">Ya, Batalkan</x-button>
+                                    </form>
+                                </x-confirm-modal>
+                            </div>
+                        </div>
+                    </section>
+                @endif
+
+                <!-- C. Direktori Dosen Pembimbing (DEC-08) -->
+                <section class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
+                    <div class="flex flex-col gap-4 border-b border-border-subtle pb-4 lg:flex-row lg:items-end lg:justify-between">
+                        <div>
+                            <h2 class="text-base font-bold text-ink-primary">Direktori Dosen Pembimbing</h2>
+                            <p class="mt-0.5 text-xs text-ink-secondary">
+                                Cari dosen berdasarkan nama, bidang keahlian, atau program studi. Dosen dapat membimbing lebih dari satu tim secara bersamaan.
+                            </p>
+                        </div>
+
+                        <form method="GET" action="{{ route('teams.show', $team) }}" class="flex flex-wrap items-center gap-2">
+                            <input type="hidden" name="tab" value="advisor">
+                            <input
+                                type="text"
+                                name="q"
+                                value="{{ $advisorSearch ?? '' }}"
+                                placeholder="Cari nama / keahlian..."
+                                class="w-48 rounded-xl border border-border-subtle bg-white px-3 py-2 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint sm:w-56"
+                            >
+                            <select
+                                name="prodi"
+                                class="rounded-xl border border-border-subtle bg-white px-3 py-2 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
+                            >
+                                <option value="">Semua Prodi</option>
+                                @foreach ($prodiOptions ?? [] as $prodiOption)
+                                    <option value="{{ $prodiOption }}" @selected(($advisorProdi ?? '') === $prodiOption)>
+                                        {{ $prodiOption }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <x-button type="submit" variant="primary" size="sm">Cari</x-button>
+                            @if (($advisorSearch ?? '') !== '' || ($advisorProdi ?? '') !== '')
+                                <a
+                                    href="{{ route('teams.show', ['team' => $team, 'tab' => 'advisor']) }}"
+                                    class="text-xs font-semibold text-ink-secondary hover:text-brand-dark"
+                                >
+                                    Reset
+                                </a>
+                            @endif
+                        </form>
+                    </div>
+
+                    @if (($lecturers ?? collect())->isEmpty())
+                        <div class="mt-4">
+                            <x-empty-state
+                                title="Dosen pembimbing tidak ditemukan"
+                                description="Coba ubah kata kunci pencarian atau pilih program studi lain."
+                            />
+                        </div>
+                    @else
+                        <div class="mt-4 grid gap-4 md:grid-cols-2">
+                            @foreach ($lecturers as $lecturer)
+                                @php
+                                    $lecProfile = $lecturer->lecturerProfile;
+                                    $isLecturerAvailable = $lecProfile?->advising_status === AdvisingStatus::AVAILABLE;
+                                    $lecActiveTeams = (int) ($lecturer->active_teams_count ?? 0);
+                                    $canApplyToThis = $canRequestAdvisor && $isLecturerAvailable;
+                                    $lecInitials = collect(explode(' ', trim($lecturer->name)))
+                                        ->filter()
+                                        ->take(2)
+                                        ->map(fn (string $part): string => strtoupper(mb_substr($part, 0, 1)))
+                                        ->implode('');
+                                @endphp
+
+                                <article class="flex flex-col justify-between rounded-2xl border border-border-subtle bg-surface-canvas/60 p-4 transition hover:border-brand-primary/40 hover:bg-white">
+                                    <div>
+                                        <div class="flex items-start justify-between gap-3">
+                                            <div class="flex min-w-0 items-center gap-3">
+                                                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand-light bg-brand-mint text-xs font-bold text-brand-dark">
+                                                    {{ $lecInitials }}
+                                                </span>
+                                                <div class="min-w-0">
+                                                    <h3 class="truncate text-sm font-bold text-ink-primary">{{ $lecturer->name }}</h3>
+                                                    <p class="truncate text-xs text-ink-secondary">
+                                                        {{ $lecProfile?->prodi ?? 'Program Studi belum diatur' }}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <x-badge :variant="$isLecturerAvailable ? 'success' : 'neutral'" class="shrink-0">
+                                                {{ $isLecturerAvailable ? 'Bersedia Membimbing' : 'Penuh' }}
+                                            </x-badge>
+                                        </div>
+
+                                        @if ($lecProfile?->expertise)
+                                            <p class="mt-3 text-xs leading-relaxed text-ink-primary">
+                                                <span class="font-semibold text-ink-secondary">Keahlian:</span>
+                                                {{ $lecProfile->expertise }}
+                                            </p>
+                                        @endif
+
+                                        @if ($lecProfile?->bio)
+                                            <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-secondary">
+                                                {{ $lecProfile->bio }}
+                                            </p>
+                                        @endif
+                                    </div>
+
+                                    <div class="mt-4 flex items-center justify-between gap-3 border-t border-border-subtle pt-3">
+                                        <span class="text-xs font-medium tabular-nums text-ink-secondary">
+                                            Membimbing <strong class="text-ink-primary">{{ $lecActiveTeams }}</strong> tim aktif
+                                        </span>
+
+                                        <x-button
+                                            type="button"
+                                            variant="primary"
+                                            size="sm"
+                                            :disabled="! $canApplyToThis"
+                                            @click="openAdvisorModal({{ $lecturer->id }}, @js($lecturer->name), @js($lecProfile?->prodi ?? ''))"
+                                        >
+                                            @if ($hasActiveAdvisor && (int) $team->advisor_id === (int) $lecturer->id)
+                                                Pembimbing Tim Ini
+                                            @elseif (! $isLecturerAvailable)
+                                                Sedang Penuh
+                                            @else
+                                                Ajukan Pembimbingan
+                                            @endif
+                                        </x-button>
+                                    </div>
+                                </article>
+                            @endforeach
+                        </div>
+                    @endif
+                </section>
+
+                <!-- D. Riwayat Pengajuan Pembimbingan -->
+                @if (($advisorRequests ?? collect())->isNotEmpty())
+                    <section class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
+                        <h2 class="text-base font-bold text-ink-primary">Riwayat Pengajuan Dosen Pembimbing</h2>
+                        <div class="mt-4 space-y-3">
+                            @foreach ($advisorRequests as $aReq)
+                                @php
+                                    $isExpiredNow = $aReq->status === RequestStatus::PENDING && $aReq->expires_at !== null && $aReq->expires_at->isPast();
+                                    $effStatus = $isExpiredNow ? RequestStatus::EXPIRED : $aReq->status;
+                                    $badgeMeta = $advisorStatusBadge($effStatus);
+                                @endphp
+                                <div class="rounded-xl border border-border-subtle bg-surface-canvas/70 p-4">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <p class="text-sm font-bold text-ink-primary">{{ $aReq->lecturer?->name }}</p>
+                                            <p class="text-xs text-ink-secondary">
+                                                {{ $aReq->lecturer?->lecturerProfile?->prodi ?? '-' }}
+                                                &middot;
+                                                <span class="tabular-nums">{{ DateTimeHelper::formatDateTimeWib($aReq->created_at) }}</span>
+                                            </p>
+                                        </div>
+                                        <x-badge :variant="$badgeMeta['variant']">{{ $badgeMeta['label'] }}</x-badge>
+                                    </div>
+                                    <p class="mt-2 text-xs text-ink-primary">"{{ $aReq->message }}"</p>
+                                    @if ($aReq->rejection_reason)
+                                        <p class="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                                            <span class="font-semibold">Alasan Penolakan:</span> {{ $aReq->rejection_reason }}
+                                        </p>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
+
+                <!-- Modal Form Kirim Pengajuan Dosen Pembimbing -->
+                <div
+                    x-show="requestModalOpen"
+                    x-cloak
+                    @keydown.escape.window="requestModalOpen = false"
+                    class="fixed inset-0 z-50 flex items-center justify-center p-4"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Ajukan Dosen Pembimbing"
+                >
+                    <div
+                        x-show="requestModalOpen"
+                        x-transition.opacity
+                        @click="requestModalOpen = false"
+                        class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
+                    ></div>
+
+                    <div
+                        x-show="requestModalOpen"
+                        x-transition
+                        class="relative z-10 w-full max-w-lg rounded-2xl border border-border-subtle bg-white p-6 shadow-xl"
+                    >
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <h3 class="text-base font-bold text-ink-primary">Ajukan Dosen Pembimbing</h3>
+                                <p class="mt-0.5 text-xs text-ink-secondary">
+                                    Tujuan: <strong class="text-ink-primary" x-text="selectedLecturerName"></strong>
+                                    <span x-show="selectedLecturerProdi" x-text="' (' + selectedLecturerProdi + ')'"></span>
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                @click="requestModalOpen = false"
+                                aria-label="Tutup modal"
+                                class="rounded-lg p-1.5 text-ink-secondary hover:bg-surface-canvas hover:text-ink-primary"
+                            >
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <form method="POST" action="{{ route('advisor-requests.store', $team) }}" class="mt-4 space-y-4">
+                            @csrf
+                            <input type="hidden" name="lecturer_id" :value="selectedLecturerId">
+                            <input type="hidden" name="lecturer_name" :value="selectedLecturerName">
+                            <input type="hidden" name="lecturer_prodi" :value="selectedLecturerProdi">
+
+                            <div>
+                                <label for="advisor_message" class="block text-xs font-semibold text-ink-primary">
+                                    Pesan Permohonan Bimbingan <span class="text-red-600">*</span>
+                                </label>
+                                <textarea
+                                    id="advisor_message"
+                                    name="message"
+                                    rows="4"
+                                    required
+                                    minlength="10"
+                                    maxlength="1000"
+                                    placeholder="Jelaskan ide/topik lomba tim Anda dan dukungan bimbingan yang diharapkan..."
+                                    class="mt-1.5 block w-full rounded-xl border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
+                                >{{ old('message') }}</textarea>
+                                @error('message')
+                                    <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div>
+                                <label for="advisor_expires_in_days" class="block text-xs font-semibold text-ink-primary">
+                                    Batas Waktu Respons (Hari)
+                                </label>
+                                <input
+                                    id="advisor_expires_in_days"
+                                    name="expires_in_days"
+                                    type="number"
+                                    min="1"
+                                    max="{{ (int) config('teammatch.max_invitation_expiry_days', 14) }}"
+                                    value="{{ old('expires_in_days', (int) config('teammatch.default_invitation_expiry_days', 3)) }}"
+                                    class="mt-1.5 block w-32 rounded-xl border border-border-subtle bg-white px-3.5 py-2 text-sm tabular-nums text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
+                                >
+                                <p class="mt-1 text-[11px] text-ink-secondary">
+                                    Otomatis disesuaikan bila melewati batas akhir pendaftaran lomba.
+                                </p>
+                                @error('expires_in_days')
+                                    <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div class="flex justify-end gap-2 pt-2">
+                                <x-button type="button" variant="secondary" size="sm" @click="requestModalOpen = false">Batal</x-button>
+                                <x-button type="submit" variant="primary" size="sm">Kirim Pengajuan</x-button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
         @endif
     </div>
 

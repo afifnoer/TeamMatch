@@ -21,6 +21,7 @@ use App\Models\TeamAvailability;
 use App\Models\TeamMember;
 use App\Models\TeamRequirement;
 use App\Models\User;
+use App\Services\AdvisorService;
 use App\Support\RecommendationCacheInvalidator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -35,6 +36,7 @@ class TeamController extends Controller
 {
     public function __construct(
         private readonly RecommendationEngineInterface $recommendationEngine,
+        private readonly AdvisorService $advisorService,
     ) {}
 
     /**
@@ -281,6 +283,11 @@ class TeamController extends Controller
         $candidateRecommendations = collect();
         $selectedCandidateRequirementId = null;
         $pendingInvitedUserIds = [];
+        $advisorRequests = collect();
+        $pendingAdvisorRequest = null;
+        $lecturers = collect();
+        $advisorSearch = '';
+        $advisorProdi = '';
 
         if ($isLeader) {
             $incomingJoinRequests = $team->joinRequests()
@@ -310,6 +317,18 @@ class TeamController extends Controller
                 ->map(static fn ($id): int => (int) $id)
                 ->all();
 
+            $advisorRequests = $team->advisorRequests()
+                ->with([
+                    'lecturer:id,name',
+                    'lecturer.lecturerProfile:id,user_id,prodi,expertise,advising_status',
+                ])
+                ->orderByRaw("CASE WHEN status = 'PENDING' THEN 0 ELSE 1 END")
+                ->orderByDesc('created_at')
+                ->get();
+
+            $pendingAdvisorRequest = $advisorRequests
+                ->first(static fn ($req): bool => $req->status === RequestStatus::PENDING && ($req->expires_at === null || $req->expires_at->isFuture()));
+
             if ($activeTab === 'candidates') {
                 $requestedReqId = $request->filled('team_requirement_id')
                     ? (int) $request->query('team_requirement_id')
@@ -325,6 +344,16 @@ class TeamController extends Controller
                     limit: (int) config('teammatch.recommendation.default_limit', 20),
                 );
             }
+
+            if ($activeTab === 'advisor') {
+                $advisorSearch = trim((string) $request->query('q', $request->query('advisor_q', '')));
+                $advisorProdi = trim((string) $request->query('prodi', $request->query('advisor_prodi', '')));
+
+                $lecturers = $this->advisorService->listAvailableLecturers(
+                    search: $advisorSearch !== '' ? $advisorSearch : null,
+                    prodi: $advisorProdi !== '' ? $advisorProdi : null,
+                );
+            }
         }
 
         return view('teams.show', [
@@ -336,6 +365,12 @@ class TeamController extends Controller
             'candidateRecommendations' => $candidateRecommendations,
             'selectedCandidateRequirementId' => $selectedCandidateRequirementId,
             'pendingInvitedUserIds' => $pendingInvitedUserIds,
+            'advisorRequests' => $advisorRequests,
+            'pendingAdvisorRequest' => $pendingAdvisorRequest,
+            'lecturers' => $lecturers,
+            'advisorSearch' => $advisorSearch,
+            'advisorProdi' => $advisorProdi,
+            'prodiOptions' => config('teammatch.prodi_options', []),
             'allInterests' => Interest::query()->orderBy('name')->get(['id', 'name']),
             'allSkills' => Skill::query()->orderBy('category')->orderBy('name')->get(['id', 'name', 'category']),
             'daysOfWeek' => DayOfWeek::cases(),
