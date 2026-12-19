@@ -11,7 +11,10 @@
 </head>
 <body class="min-h-screen bg-surface-canvas font-sans text-ink-primary antialiased selection:bg-brand-mint selection:text-brand-dark">
     @php
+        use App\Enums\RequestStatus;
         use App\Enums\UserRole;
+        use App\Models\Invitation;
+        use App\Support\DateTimeHelper;
         use Illuminate\Support\Facades\Route;
 
         $authUser = auth()->user();
@@ -32,13 +35,25 @@
             ? $authUser->appNotifications()->whereNull('read_at')->count()
             : 0;
 
+        $recentNotifications = $authUser
+            ? $authUser->appNotifications()->orderByDesc('created_at')->limit(5)->get()
+            : collect();
+
+        $pendingInvitationsBadge = ($authUser && $role === UserRole::STUDENT)
+            ? Invitation::query()
+                ->where('receiver_id', $authUser->id)
+                ->where('status', RequestStatus::PENDING->value)
+                ->where(static fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                ->count()
+            : 0;
+
         $sidebarItems = match ($role) {
             UserRole::STUDENT => [
                 ['key' => 'dashboard', 'label' => 'Dashboard', 'route' => 'student.dashboard', 'active' => 'student.dashboard', 'icon' => 'home', 'badge' => null],
                 ['key' => 'competitions', 'label' => 'Kompetisi', 'route' => 'competitions.index', 'active' => 'competitions.*', 'icon' => 'trophy', 'badge' => null],
                 ['key' => 'explore', 'label' => 'Cari Tim', 'route' => 'teams.explore', 'active' => 'teams.explore', 'icon' => 'search', 'badge' => null],
                 ['key' => 'my-teams', 'label' => 'Tim Saya', 'route' => 'teams.my', 'active' => 'teams.*', 'icon' => 'users', 'badge' => null],
-                ['key' => 'recruitment', 'label' => 'Rekrutmen', 'route' => 'recruitment.index', 'active' => 'recruitment.*', 'icon' => 'inbox', 'badge' => 0],
+                ['key' => 'recruitment', 'label' => 'Rekrutmen', 'route' => 'recruitment.index', 'active' => 'recruitment.*', 'icon' => 'inbox', 'badge' => $pendingInvitationsBadge],
                 ['key' => 'chat', 'label' => 'Chat Tim', 'route' => 'chat.index', 'active' => 'chat.*', 'icon' => 'chat', 'badge' => 0],
                 ['key' => 'profile', 'label' => 'Profil Saya', 'route' => 'student.profile.edit', 'active' => 'student.profile.*', 'icon' => 'user', 'badge' => null],
             ],
@@ -100,7 +115,7 @@
     <div x-data="{ mobileDrawerOpen: false }" class="flex min-h-screen">
         <!-- Desktop Left Sidebar (w-64, DESIGN §4.2) -->
         <aside
-            class="hidden w-64 shrink-0 flex-col border-r border-border-subtle bg-white md:flex"
+            class="hidden w-64 shrink-0 flex-col border-r border-border-subtle bg-white md:sticky md:top-0 md:flex md:h-screen"
             aria-label="Navigasi Sidebar"
         >
             <!-- Logo & Role Header -->
@@ -124,7 +139,7 @@
                     @php
                         $routeExists = Route::has($item['route']);
                         $href = $routeExists ? route($item['route']) : '#';
-                        $isActive = $routeExists && request()->routeIs($item['active']) && ! ($item['key'] === 'my-teams' && request()->routeIs('teams.explore'));
+                        $isActive = $routeExists && request()->routeIs($item['active']) && ! ($item['key'] === 'my-teams' && request()->routeIs(['teams.explore', 'teams.public.show']));
                     @endphp
                     <a
                         href="{{ $href }}"
@@ -259,7 +274,7 @@
                         @php
                             $routeExists = Route::has($item['route']);
                             $href = $routeExists ? route($item['route']) : '#';
-                            $isActive = $routeExists && request()->routeIs($item['active']) && ! ($item['key'] === 'my-teams' && request()->routeIs('teams.explore'));
+                            $isActive = $routeExists && request()->routeIs($item['active']) && ! ($item['key'] === 'my-teams' && request()->routeIs(['teams.explore', 'teams.public.show']));
                         @endphp
                         <a
                             href="{{ $href }}"
@@ -316,15 +331,69 @@
                             x-show="open"
                             x-cloak
                             x-transition
-                            class="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl border border-border-subtle bg-white p-4 shadow-lg"
+                            class="absolute right-0 mt-2 w-80 max-w-[90vw] overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-lg"
                         >
-                            <div class="flex items-center justify-between border-b border-border-subtle pb-2.5">
-                                <h2 class="text-sm font-bold text-ink-primary">Notifikasi</h2>
-                                <span class="text-xs font-medium text-ink-secondary">{{ $unreadNotificationsCount }} belum dibaca</span>
+                            <div class="flex items-center justify-between border-b border-border-subtle px-4 py-3">
+                                <div class="flex items-center gap-2">
+                                    <h2 class="text-sm font-bold text-ink-primary">Notifikasi</h2>
+                                    @if ($unreadNotificationsCount > 0)
+                                        <span class="rounded-full bg-brand-mint px-2 py-0.5 text-[10px] font-bold tabular-nums text-brand-dark">
+                                            {{ $unreadNotificationsCount }} baru
+                                        </span>
+                                    @endif
+                                </div>
+                                @if ($unreadNotificationsCount > 0 && Route::has('notifications.read-all'))
+                                    <form method="POST" action="{{ route('notifications.read-all') }}">
+                                        @csrf
+                                        <button type="submit" class="cursor-pointer text-[11px] font-semibold text-brand-dark hover:underline">
+                                            Tandai semua
+                                        </button>
+                                    </form>
+                                @endif
                             </div>
-                            <div class="py-6 text-center text-xs text-ink-secondary">
-                                Belum ada notifikasi baru saat ini.
-                            </div>
+
+                            @if ($recentNotifications->isEmpty())
+                                <div class="px-4 py-7 text-center text-xs text-ink-secondary">
+                                    Belum ada notifikasi baru saat ini.
+                                </div>
+                            @else
+                                <div class="max-h-80 divide-y divide-border-subtle overflow-y-auto">
+                                    @foreach ($recentNotifications as $notif)
+                                        @php
+                                            $notifUnread = $notif->read_at === null;
+                                            $notifUrl = is_array($notif->data) ? ($notif->data['url'] ?? null) : null;
+                                        @endphp
+                                        <div class="px-4 py-3 transition hover:bg-surface-canvas {{ $notifUnread ? 'bg-brand-mint/20' : 'bg-white' }}">
+                                            <form method="POST" action="{{ Route::has('notifications.read') ? route('notifications.read', $notif) : '#' }}">
+                                                @csrf
+                                                @if (is_string($notifUrl) && str_starts_with($notifUrl, '/'))
+                                                    <input type="hidden" name="follow" value="1">
+                                                @endif
+                                                <button type="submit" class="w-full cursor-pointer text-left">
+                                                    <div class="flex items-start gap-2">
+                                                        <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full {{ $notifUnread ? 'bg-brand-primary' : 'bg-slate-200' }}"></span>
+                                                        <div class="min-w-0 flex-1">
+                                                            <p class="truncate text-xs font-bold text-ink-primary">{{ $notif->title }}</p>
+                                                            <p class="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-ink-secondary">{{ $notif->message }}</p>
+                                                            <p class="mt-1 text-[10px] font-medium tabular-nums text-ink-secondary">
+                                                                {{ DateTimeHelper::formatDateTimeWib($notif->created_at) }}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endif
+
+                            @if (Route::has('notifications.index'))
+                                <div class="border-t border-border-subtle bg-surface-canvas/70 px-4 py-2.5 text-center">
+                                    <a href="{{ route('notifications.index') }}" class="text-xs font-semibold text-brand-dark hover:underline">
+                                        Lihat Semua Notifikasi &rarr;
+                                    </a>
+                                </div>
+                            @endif
                         </div>
                     </div>
 
@@ -403,7 +472,7 @@
             <x-toast />
 
             <!-- Page Body -->
-            <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8 {{ count($mobileBottomItems) > 0 ? 'pb-24 md:pb-8' : '' }}">
+            <main class="min-w-0 flex-1 overflow-x-clip px-4 py-6 sm:px-6 lg:px-8 {{ count($mobileBottomItems) > 0 ? 'pb-24 md:pb-8' : '' }}">
                 <div class="mx-auto max-w-6xl">
                     @yield('content')
                 </div>

@@ -6,12 +6,21 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\AvatarController;
+use App\Http\Controllers\CompetitionController;
 use App\Http\Controllers\DashboardRedirectController;
+use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\JoinRequestController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Lecturer\DashboardController as LecturerDashboardController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
+use App\Http\Controllers\Student\ExploreTeamController;
 use App\Http\Controllers\Student\ProfileAttributeController;
 use App\Http\Controllers\Student\ProfileController as StudentProfileController;
+use App\Http\Controllers\Student\RecruitmentPageController;
+use App\Http\Controllers\TeamController;
+use App\Http\Controllers\TeamMemberController;
+use App\Http\Controllers\TeamRequirementController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -88,7 +97,119 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             ->name('student.profile.interests.sync');
         Route::put('/student/profile/availabilities', [ProfileAttributeController::class, 'syncAvailabilities'])
             ->name('student.profile.availabilities.sync');
+
+        /*
+        |--------------------------------------------------------------------------
+        | Tim Saya & Manajemen Tim (Fase 5 — TASK-027 & TASK-028, ROUTES_CONTRACT §2.7)
+        |--------------------------------------------------------------------------
+        */
+        Route::get('/my-teams', [TeamController::class, 'myTeams'])
+            ->name('teams.my');
+
+        Route::middleware(['verified', 'profile.completed'])->group(function (): void {
+            Route::get('/teams/create', [TeamController::class, 'create'])
+                ->name('teams.create');
+            Route::post('/teams', [TeamController::class, 'store'])
+                ->name('teams.store');
+        });
+
+        Route::get('/teams/{team}', [TeamController::class, 'show'])
+            ->whereNumber('team')
+            ->name('teams.show');
+
+        Route::middleware('verified')->group(function (): void {
+            Route::put('/teams/{team}', [TeamController::class, 'update'])
+                ->whereNumber('team')
+                ->name('teams.update');
+            Route::patch('/teams/{team}/status', [TeamController::class, 'updateStatus'])
+                ->whereNumber('team')
+                ->name('teams.status.update');
+            Route::delete('/teams/{team}', [TeamController::class, 'destroy'])
+                ->whereNumber('team')
+                ->name('teams.destroy');
+
+            Route::post('/teams/{team}/requirements', [TeamRequirementController::class, 'store'])
+                ->whereNumber('team')
+                ->name('teams.requirements.store');
+            Route::put('/teams/{team}/requirements/{requirement}', [TeamRequirementController::class, 'update'])
+                ->whereNumber(['team', 'requirement'])
+                ->name('teams.requirements.update');
+            Route::delete('/teams/{team}/requirements/{requirement}', [TeamRequirementController::class, 'destroy'])
+                ->whereNumber(['team', 'requirement'])
+                ->name('teams.requirements.destroy');
+
+            Route::delete('/teams/{team}/members/{user}', [TeamMemberController::class, 'remove'])
+                ->whereNumber(['team', 'user'])
+                ->name('teams.members.remove');
+            Route::post('/teams/{team}/leave', [TeamMemberController::class, 'leave'])
+                ->whereNumber('team')
+                ->name('teams.leave');
+            Route::post('/teams/{team}/transfer-leader', [TeamMemberController::class, 'transferLeader'])
+                ->whereNumber('team')
+                ->name('teams.transfer-leader');
+        });
+
+        /*
+        |--------------------------------------------------------------------------
+        | Rekrutmen Anggota: Join Request & Invitation (Fase 6 — ROUTES_CONTRACT §2.8)
+        |--------------------------------------------------------------------------
+        */
+        Route::get('/recruitment', [RecruitmentPageController::class, 'index'])
+            ->name('recruitment.index');
+
+        Route::middleware(['verified', 'profile.completed'])->group(function (): void {
+            Route::post('/teams/{team}/join-requests', [JoinRequestController::class, 'store'])
+                ->whereNumber('team')
+                ->name('join-requests.store');
+            Route::post('/invitations/{invitation}/accept', [InvitationController::class, 'accept'])
+                ->whereNumber('invitation')
+                ->name('invitations.accept');
+        });
+
+        Route::middleware('verified')->group(function (): void {
+            Route::post('/join-requests/{joinRequest}/accept', [JoinRequestController::class, 'accept'])
+                ->whereNumber('joinRequest')
+                ->name('join-requests.accept');
+            Route::post('/join-requests/{joinRequest}/reject', [JoinRequestController::class, 'reject'])
+                ->whereNumber('joinRequest')
+                ->name('join-requests.reject');
+            Route::post('/join-requests/{joinRequest}/cancel', [JoinRequestController::class, 'cancel'])
+                ->whereNumber('joinRequest')
+                ->name('join-requests.cancel');
+
+            Route::post('/teams/{team}/invitations', [InvitationController::class, 'store'])
+                ->whereNumber('team')
+                ->name('invitations.store');
+            Route::post('/invitations/{invitation}/reject', [InvitationController::class, 'reject'])
+                ->whereNumber('invitation')
+                ->name('invitations.reject');
+            Route::post('/invitations/{invitation}/cancel', [InvitationController::class, 'cancel'])
+                ->whereNumber('invitation')
+                ->name('invitations.cancel');
+        });
     });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Notifikasi Sistem (Fase 6 — ROUTES_CONTRACT §2.10)
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
+        ->whereNumber('notification')
+        ->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])
+        ->name('notifications.read-all');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Detail Tim Publik Non-Anggota Tanpa PII (Fase 5 — TASK-030, ROUTES_CONTRACT §2.6)
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/teams/{team}/public', [ExploreTeamController::class, 'show'])
+        ->whereNumber('team')
+        ->name('teams.public.show');
 
     Route::get('/lecturer/dashboard', [LecturerDashboardController::class, 'index'])
         ->middleware('role:lecturer')
@@ -100,13 +221,32 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
     /*
     |--------------------------------------------------------------------------
-    | Placeholder Detail Lomba Sementara (Diganti penuh di Fase 4)
-    | Menjaga alur Smart Redirect (BR-27) melalui middleware auth + active.
+    | Katalog, Saran Live Anti-Duplikat & Detail Kompetisi (Fase 4 — ROUTES_CONTRACT §2.5)
     |--------------------------------------------------------------------------
     */
-    Route::get('/competitions/{competition}', function (string $competition) {
-        return redirect()
-            ->route('dashboard')
-            ->with('info', 'Halaman detail lomba akan diaktifkan penuh pada Fase 4.');
-    })->name('competitions.show');
+    Route::get('/competitions', [CompetitionController::class, 'index'])
+        ->name('competitions.index');
+    Route::get('/competitions/check-duplicate', [CompetitionController::class, 'checkDuplicate'])
+        ->middleware('throttle:suggest')
+        ->name('competitions.check-duplicate');
+
+    Route::middleware('verified')->group(function (): void {
+        Route::get('/competitions/create', [CompetitionController::class, 'create'])
+            ->name('competitions.create');
+        Route::post('/competitions', [CompetitionController::class, 'store'])
+            ->name('competitions.store');
+        Route::get('/competitions/{competition}/edit', [CompetitionController::class, 'edit'])
+            ->whereNumber('competition')
+            ->name('competitions.edit');
+        Route::put('/competitions/{competition}', [CompetitionController::class, 'update'])
+            ->whereNumber('competition')
+            ->name('competitions.update');
+        Route::delete('/competitions/{competition}', [CompetitionController::class, 'destroy'])
+            ->whereNumber('competition')
+            ->name('competitions.destroy');
+    });
+
+    Route::get('/competitions/{competition}', [CompetitionController::class, 'show'])
+        ->whereNumber('competition')
+        ->name('competitions.show');
 });

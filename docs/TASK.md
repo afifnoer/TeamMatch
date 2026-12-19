@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **22 `DONE`**, **38 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 3 / `TASK-001`–`TASK-022`** selesai & terverifikasi) |
+| **Status Progres** | **36 `DONE`**, **24 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 6** selesai & terverifikasi) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -618,7 +618,7 @@
 ## Fase 4 — Kompetisi, Saran Live Anti-Duplikat & Detail Lomba + Daftar Tim
 
 #### TASK-023 — Implementasi `CompetitionDuplicateService` (Normalisasi, `pg_trgm`, Blokir Duplikat `BR-22` & Limit 3/Hari `SR-09`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 4 — Kompetisi, Saran Live Anti-Duplikat & Detail Lomba + Daftar Tim
 - Dependencies: TASK-009
@@ -634,17 +634,17 @@
   - `hasReachedDailyLimit(User $user): bool` (khusus `UserRole::STUDENT`: cek jumlah unggahan dalam 24 jam terakhir `>= config('teammatch.student_daily_competition_limit')`).
 
 **Acceptance Criteria:**
-- [ ] Mengetik `"gem"` mengembalikan `"GEMASTIK 2026"` dengan urutan lomba `OPEN` di atas `CLOSED` (maks. 5 hasil).
-- [ ] Input `"  gemastik 2026 "` atau URL panduan sama mendeteksi duplikat persis pada lomba `OPEN` dan mengembalikan ID kompetisi eksisting.
-- [ ] Lomba berstatus `CLOSED` tidak dianggap duplikat pemblokir (`BR-23`).
-- [ ] Mahasiswa dengan 3 unggahan dalam 24 jam terakhir terdeteksi mencapai batas (`SR-09`), sedangkan Dosen & Admin tidak dibatasi.
+- [x] Mengetik `"gem"` mengembalikan `"GEMASTIK 2026"` dengan urutan lomba `OPEN` di atas `CLOSED` (maks. 5 hasil).
+- [x] Input `"  gemastik 2026 "` atau URL panduan sama mendeteksi duplikat persis pada lomba `OPEN` dan mengembalikan ID kompetisi eksisting.
+- [x] Lomba berstatus `CLOSED` tidak dianggap duplikat pemblokir (`BR-23`).
+- [x] Mahasiswa dengan 3 unggahan dalam 24 jam terakhir terdeteksi mencapai batas (`SR-09`), sedangkan Dosen & Admin tidak dibatasi.
 
 **Verification:** Uji metode service lewat Unit & Feature Test di `TASK-026`.
 
 ---
 
 #### TASK-024 — `CompetitionPolicy` (`BR-24`), FormRequests & `CompetitionController`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 4 — Kompetisi, Saran Live Anti-Duplikat & Detail Lomba + Daftar Tim
 - Dependencies: TASK-012, TASK-023
@@ -663,17 +663,17 @@
 - Daftarkan 8 route kompetisi pada `routes/web.php` sesuai `ROUTES_CONTRACT` §2.5 (hapus placeholder dari Fase 0).
 
 **Acceptance Criteria:**
-- [ ] Mahasiswa/Dosen hanya dapat edit/hapus kompetisi miliknya bila `teams_count == 0` (`BR-24`); Admin dapat edit/hapus semua kompetisi.
-- [ ] Unggahan Dosen/Admin otomatis `is_verified = true`; unggahan Mahasiswa `is_verified = false`.
-- [ ] Duplikat persis lomba `OPEN` mengalihkan user ke halaman kompetisi eksisting dengan flash `info` (`ROUTES_CONTRACT` §5).
-- [ ] `GET /competitions/check-duplicate` mengembalikan struktur JSON persis sesuai `ROUTES_CONTRACT` §4.1.
+- [x] Mahasiswa/Dosen hanya dapat edit/hapus kompetisi miliknya bila `teams_count == 0` (`BR-24`); Admin dapat edit/hapus semua kompetisi.
+- [x] Unggahan Dosen/Admin otomatis `is_verified = true`; unggahan Mahasiswa `is_verified = false`.
+- [x] Duplikat persis lomba `OPEN` mengalihkan user ke halaman kompetisi eksisting dengan flash `info` (`ROUTES_CONTRACT` §5).
+- [x] `GET /competitions/check-duplicate` mengembalikan struktur JSON persis sesuai `ROUTES_CONTRACT` §4.1.
 
 **Verification:** Uji seluruh rute lewat browser dan Feature Test di `TASK-026`.
 
 ---
 
 #### TASK-025 — UI Katalog 2 Tab, Form Unggah + Komponen `competition-duplicate-box`, & Detail Kompetisi + Daftar Tim (`BR-25`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 4 — Kompetisi, Saran Live Anti-Duplikat & Detail Lomba + Daftar Tim
 - Dependencies: TASK-002, TASK-016, TASK-024
@@ -687,16 +687,16 @@
 - Buat `resources/views/competitions/show.blade.php` (header info lengkap lomba, lencana `✓ Terverifikasi`, deadline WIB, link panduan, tombol edit/hapus kondisional sesuai Policy, tombol pintasan `+ Buat Tim di Lomba Ini` & `Rekomendasi Tim Saya`, serta daftar tim tersedia + panel filter posisi/skill/minat/slot kosong).
 
 **Acceptance Criteria:**
-- [ ] Mengetik ≥ 3 huruf di input Nama Lomba menampilkan dropdown saran live tanpa reload halaman.
-- [ ] Katalog memisahkan lomba `OPEN` dan arsip `CLOSED` dengan jelas.
-- [ ] Detail lomba menampilkan daftar tim dan filter fungsional tanpa kebocoran PII (`SR-03`).
+- [x] Mengetik ≥ 3 huruf di input Nama Lomba menampilkan dropdown saran live tanpa reload halaman.
+- [x] Katalog memisahkan lomba `OPEN` dan arsip `CLOSED` dengan jelas.
+- [x] Detail lomba menampilkan daftar tim dan filter fungsional tanpa kebocoran PII (`SR-03`).
 
 **Verification:** Uji interaktif di browser (desktop & mobile), termasuk mengetik `"gem"` pada form unggah lomba.
 
 ---
 
 #### TASK-026 — Unit & Feature Test Modul Kompetisi (Live Suggest, Duplikat, Rate Limit 3/Hari & Otorisasi Pengunggah)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 4 — Kompetisi, Saran Live Anti-Duplikat & Detail Lomba + Daftar Tim
 - Dependencies: TASK-024, TASK-025
@@ -713,7 +713,7 @@
   - Uji auto-verified untuk Dosen/Admin vs unverified untuk Mahasiswa, dan filter daftar tim pada `competitions.show`.
 
 **Acceptance Criteria:**
-- [ ] Seluruh `AC-04.1`–`AC-04.4`, `BR-22`–`BR-25`, dan `SR-09` (limit harian) lulus 100%.
+- [x] Seluruh `AC-04.1`–`AC-04.4`, `BR-22`–`BR-25`, dan `SR-09` (limit harian) lulus 100%.
 
 **Verification:** Jalankan `php artisan test tests/Unit/Services/CompetitionDuplicateServiceTest.php tests/Feature/CompetitionTest.php`.
 
@@ -722,7 +722,7 @@
 ## Fase 5 — Manajemen Tim (`Tim Saya`), Posisi FE/BE & Siklus Hidup Tim
 
 #### TASK-027 — `TeamPolicy`, FormRequests & `TeamController` (CRUD Tim, Transaksi Buat Tim, Status & Bubarkan Tim)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 5 — Manajemen Tim (`Tim Saya`), Posisi FE/BE & Siklus Hidup Tim
 - Dependencies: TASK-012, TASK-024
@@ -742,17 +742,17 @@
 - Daftarkan 7 route `TeamController` di `routes/web.php` (`ROUTES_CONTRACT` §2.7).
 
 **Acceptance Criteria:**
-- [ ] Membuat tim otomatis mendaftarkan ketua sebagai anggota aktif pertama (`BR-02`) dan membuat ruang chat tim + peserta ketua.
-- [ ] Mahasiswa yang sudah aktif di tim lain pada lomba sama ditolak membuat tim baru (`BR-01`).
-- [ ] Tim dengan `initial_status = CLOSED` tersimpan dan tidak muncul pada pencarian/rekomendasi `OPEN`.
-- [ ] Ketua tidak dapat membubarkan tim jika masih ada anggota aktif lain (`BR-15`).
+- [x] Membuat tim otomatis mendaftarkan ketua sebagai anggota aktif pertama (`BR-02`) dan membuat ruang chat tim + peserta ketua.
+- [x] Mahasiswa yang sudah aktif di tim lain pada lomba sama ditolak membuat tim baru (`BR-01`).
+- [x] Tim dengan `initial_status = CLOSED` tersimpan dan tidak muncul pada pencarian/rekomendasi `OPEN`.
+- [x] Ketua tidak dapat membubarkan tim jika masih ada anggota aktif lain (`BR-15`).
 
 **Verification:** Uji seluruh aksi `TeamController` lewat Feature Test di `TASK-031`.
 
 ---
 
 #### TASK-028 — Manajemen Posisi/Skill (`TeamRequirementController`) & Aksi Keanggotaan (`TeamMemberController`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 5 — Manajemen Tim (`Tim Saya`), Posisi FE/BE & Siklus Hidup Tim
 - Dependencies: TASK-027
@@ -770,17 +770,17 @@
 - Daftarkan 6 route di `routes/web.php` (`ROUTES_CONTRACT` §2.7).
 
 **Acceptance Criteria:**
-- [ ] Hanya Ketua Tim yang dapat menambah/mengedit/menghapus posisi, mengeluarkan anggota, dan mengalihkan jabatan ketua (`BR-11`, `SR-05`).
-- [ ] Anggota biasa dapat keluar sendiri saat lomba `OPEN`, namun ditolak saat lomba `CLOSED` (`BR-14`).
-- [ ] Mengeluarkan anggota atau self-leave dari tim `FULL` tetap menjaga status `FULL` (`AC-05.3`).
-- [ ] Ketua tidak dapat `leave` selama masih ada anggota aktif lain tanpa `transferLeader` dulu (`AC-05.2`).
+- [x] Hanya Ketua Tim yang dapat menambah/mengedit/menghapus posisi, mengeluarkan anggota, dan mengalihkan jabatan ketua (`BR-11`, `SR-05`).
+- [x] Anggota biasa dapat keluar sendiri saat lomba `OPEN`, namun ditolak saat lomba `CLOSED` (`BR-14`).
+- [x] Mengeluarkan anggota atau self-leave dari tim `FULL` tetap menjaga status `FULL` (`AC-05.3`).
+- [x] Ketua tidak dapat `leave` selama masih ada anggota aktif lain tanpa `transferLeader` dulu (`AC-05.2`).
 
 **Verification:** Jalankan Feature Test siklus hidup keanggotaan pada `TASK-031`.
 
 ---
 
 #### TASK-029 — UI `Tim Saya`, Form Buat Tim 2 Langkah Alpine.js & Detail Tim (5 Tab Ketua / 1 Tab Anggota)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 5 — Manajemen Tim (`Tim Saya`), Posisi FE/BE & Siklus Hidup Tim
 - Dependencies: TASK-002, TASK-016, TASK-027, TASK-028
@@ -795,16 +795,16 @@
   - Ketua Tim: 5 tab (`Ringkasan & Anggota` dengan aksi Keluarkan/Alihkan Ketua/Tandai Selesai/Bubarkan, `Posisi & Pengaturan` + saklar `OPEN`/`CLOSED` + CRUD posisi/minat/jadwal, serta placeholder terstruktur untuk Tab 3 `Cari Kandidat`, Tab 4 `Lamaran & Undangan`, dan Tab 5 `Dosen Pembimbing` yang diisi di Fase 6–8).
 
 **Acceptance Criteria:**
-- [ ] Form Buat Tim 2 langkah mendukung tambah/hapus baris posisi secara dinamis dan mempertahankan input saat validasi gagal.
-- [ ] Detail Tim menampilkan tepat 5 tab untuk Ketua Tim dan 1 tab untuk Anggota Biasa.
-- [ ] Seluruh aksi destruktif/berisiko melewati `<x-confirm-modal>`.
+- [x] Form Buat Tim 2 langkah mendukung tambah/hapus baris posisi secara dinamis dan mempertahankan input saat validasi gagal.
+- [x] Detail Tim menampilkan tepat 5 tab untuk Ketua Tim dan 1 tab untuk Anggota Biasa.
+- [x] Seluruh aksi destruktif/berisiko melewati `<x-confirm-modal>`.
 
 **Verification:** Uji pembuatan tim, perubahan posisi, saklar status, keluar tim, alihkan ketua, dan bubarkan tim di browser.
 
 ---
 
 #### TASK-030 — Halaman Detail Tim Publik Non-Anggota Tanpa PII (`GET /teams/{team}/public`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 5 — Manajemen Tim (`Tim Saya`), Posisi FE/BE & Siklus Hidup Tim
 - Dependencies: TASK-027, TASK-029
@@ -819,16 +819,16 @@
 - Daftarkan route `teams.public.show` di `routes/web.php` (`ROUTES_CONTRACT` §2.6).
 
 **Acceptance Criteria:**
-- [ ] Non-anggota dapat melihat ringkasan tim, posisi terbuka, sisa slot, skill, minat, jadwal, dan info dosen pembimbing.
-- [ ] Response HTML tidak mengandung `nim` atau `email` anggota mana pun (`AC-06.2`, `SR-03`).
-- [ ] Non-anggota yang mengakses `/teams/{team}` (rute internal) ditolak `403` atau diarahkan aman sesuai `TeamPolicy`.
+- [x] Non-anggota dapat melihat ringkasan tim, posisi terbuka, sisa slot, skill, minat, jadwal, dan info dosen pembimbing.
+- [x] Response HTML tidak mengandung `nim` atau `email` anggota mana pun (`AC-06.2`, `SR-03`).
+- [x] Non-anggota yang mengakses `/teams/{team}` (rute internal) ditolak `403` atau diarahkan aman sesuai `TeamPolicy`.
 
 **Verification:** Uji akses `/teams/{team}/public` sebagai mahasiswa lain & cek tidak ada PII pada HTML response.
 
 ---
 
 #### TASK-031 — Feature & IDOR Security Test Siklus Hidup Tim (`BR-01`, `BR-02`, `BR-10`, `BR-11`, `BR-14`, `BR-15`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 5 — Manajemen Tim (`Tim Saya`), Posisi FE/BE & Siklus Hidup Tim
 - Dependencies: TASK-028, TASK-029, TASK-030
@@ -845,8 +845,8 @@
   - Uji `AC-06.2`: `/teams/{team}/public` tidak membocorkan `nim`/`email`.
 
 **Acceptance Criteria:**
-- [ ] 100% aturan `BR-01`, `BR-02`, `BR-10`–`BR-12`, `BR-14`, `BR-15`, dan `AC-05.1`–`AC-05.3` lulus otomatis.
-- [ ] Seluruh percobaan IDOR lintas ketua tim mengembalikan `403 Forbidden`.
+- [x] 100% aturan `BR-01`, `BR-02`, `BR-10`–`BR-12`, `BR-14`, `BR-15`, dan `AC-05.1`–`AC-05.3` lulus otomatis.
+- [x] Seluruh percobaan IDOR lintas ketua tim mengembalikan `403 Forbidden`.
 
 **Verification:** Jalankan `php artisan test tests/Feature/TeamManagementTest.php`.
 
@@ -855,7 +855,7 @@
 ## Fase 6 — Rekrutmen Anggota (`Join Request` & `Invitation`) & Notifikasi
 
 #### TASK-032 — `NotificationService`, `NotificationPolicy`, `SendNotificationJob` & `NotificationController`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 6 — Rekrutmen Anggota (`Join Request` & `Invitation`) & Notifikasi
 - Dependencies: TASK-009, TASK-012
@@ -870,16 +870,16 @@
 - Daftarkan 3 route notifikasi di `routes/web.php` (`ROUTES_CONTRACT` §2.10).
 
 **Acceptance Criteria:**
-- [ ] Notifikasi tersimpan ke tabel `notifications` dengan struktur `type`, `title`, `message`, `data JSONB`, `read_at`.
-- [ ] User A menerima `403` saat mencoba membaca atau menandai dibaca notifikasi milik User B (`AC-12.1`).
-- [ ] `markRead` dan `markAllRead` memperbarui `read_at` dan menurunkan `unread_count` secara akurat.
+- [x] Notifikasi tersimpan ke tabel `notifications` dengan struktur `type`, `title`, `message`, `data JSONB`, `read_at`.
+- [x] User A menerima `403` saat mencoba membaca atau menandai dibaca notifikasi milik User B (`AC-12.1`).
+- [x] `markRead` dan `markAllRead` memperbarui `read_at` dan menurunkan `unread_count` secara akurat.
 
 **Verification:** Uji pembuatan notifikasi, `markRead`, `markAllRead`, dan proteksi lintas user di `TASK-036`.
 
 ---
 
 #### TASK-033 — `RecruitmentService` (Transaksi + `lockForUpdate()`, Auto-Cancel `BR-16`, Auto-Full `BR-09`, Validasi Posisi `BR-13`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 6 — Rekrutmen Anggota (`Join Request` & `Invitation`) & Notifikasi
 - Dependencies: TASK-027, TASK-028, TASK-032
@@ -897,17 +897,17 @@
 - Sambungkan notifikasi pada `TeamMemberController` (`remove`, `leave`, `transferLeader`) dari Fase 5 agar event `SRS-FR-12` lengkap.
 
 **Acceptance Criteria:**
-- [ ] Penerimaan `JoinRequest` & `Invitation` menggunakan `DB::transaction()` + `lockForUpdate()` pada baris `teams`.
-- [ ] Saat diterima di Tim A, seluruh lamaran & undangan `PENDING` lain pada lomba yang sama otomatis `CANCELLED`, sedangkan yang di lomba berbeda tetap `PENDING` (`AC-07.3`).
-- [ ] Status tim otomatis menjadi `FULL` tepat saat `active_members == max_members` (`BR-09`).
-- [ ] Undangan yang lewat `expires_at` gagal diterima dan statusnya berubah menjadi `EXPIRED` (`AC-08.2`).
+- [x] Penerimaan `JoinRequest` & `Invitation` menggunakan `DB::transaction()` + `lockForUpdate()` pada baris `teams`.
+- [x] Saat diterima di Tim A, seluruh lamaran & undangan `PENDING` lain pada lomba yang sama otomatis `CANCELLED`, sedangkan yang di lomba berbeda tetap `PENDING` (`AC-07.3`).
+- [x] Status tim otomatis menjadi `FULL` tepat saat `active_members == max_members` (`BR-09`).
+- [x] Undangan yang lewat `expires_at` gagal diterima dan statusnya berubah menjadi `EXPIRED` (`AC-08.2`).
 
 **Verification:** Jalankan test unit/feature & concurrency pada `TASK-036`.
 
 ---
 
 #### TASK-034 — `JoinRequestPolicy`, `InvitationPolicy`, FormRequests, `JoinRequestController` & `InvitationController` (`SR-04`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 6 — Rekrutmen Anggota (`Join Request` & `Invitation`) & Notifikasi
 - Dependencies: TASK-033
@@ -922,16 +922,16 @@
 - Daftarkan 8 route mutasi rekrutmen di `routes/web.php`.
 
 **Acceptance Criteria:**
-- [ ] Seluruh 8 rute rekrutmen dilindungi middleware (`auth`, `active`, `verified`, `role:student`, plus `profile.completed` pada `join-requests.store` dan `invitations.accept`) dan Policy eksplisit.
-- [ ] Ketua Tim A ditolak `403` saat mencoba mengirim/membatalkan undangan atau menerima lamaran untuk Tim B (`AC-08.1`, `SR-04`).
-- [ ] `team_requirement_id` lintas tim ditolak saat validasi.
+- [x] Seluruh 8 rute rekrutmen dilindungi middleware (`auth`, `active`, `verified`, `role:student`, plus `profile.completed` pada `join-requests.store` dan `invitations.accept`) dan Policy eksplisit.
+- [x] Ketua Tim A ditolak `403` saat mencoba mengirim/membatalkan undangan atau menerima lamaran untuk Tim B (`AC-08.1`, `SR-04`).
+- [x] `team_requirement_id` lintas tim ditolak saat validasi.
 
 **Verification:** Uji seluruh endpoint rekrutmen lewat Feature & IDOR test di `TASK-036`.
 
 ---
 
 #### TASK-035 — `Student\RecruitmentPageController`, UI Halaman Rekrutmen, Integrasi Tab 4 Detail Tim & UI Notifikasi
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 6 — Rekrutmen Anggota (`Join Request` & `Invitation`) & Notifikasi
 - Dependencies: TASK-029, TASK-030, TASK-032, TASK-034
@@ -946,16 +946,16 @@
 - Buat `resources/views/notifications/index.blade.php` dan aktifkan dropdown Notifikasi nyata + badge unread pada Topbar & Sidebar `layouts/app.blade.php`.
 
 **Acceptance Criteria:**
-- [ ] Mahasiswa dapat mengirim/membatalkan lamaran dan menerima/menolak undangan langsung dari antarmuka.
-- [ ] Ketua Tim dapat meninjau lamaran masuk dan undangan terkirim pada Tab 4 Detail Tim.
-- [ ] Dropdown Topbar & halaman `/notifications` menampilkan notifikasi milik sendiri + tombol `Tandai Dibaca` & `Tandai Semua Dibaca`.
+- [x] Mahasiswa dapat mengirim/membatalkan lamaran dan menerima/menolak undangan langsung dari antarmuka.
+- [x] Ketua Tim dapat meninjau lamaran masuk dan undangan terkirim pada Tab 4 Detail Tim.
+- [x] Dropdown Topbar & halaman `/notifications` menampilkan notifikasi milik sendiri + tombol `Tandai Dibaca` & `Tandai Semua Dibaca`.
 
 **Verification:** Uji end-to-end alur rekrutmen dua arah di browser antara 2 akun mahasiswa demo.
 
 ---
 
 #### TASK-036 — Feature, Concurrency & Anti-IDOR Test Modul Rekrutmen dan Notifikasi
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 6 — Rekrutmen Anggota (`Join Request` & `Invitation`) & Notifikasi
 - Dependencies: TASK-034, TASK-035
@@ -972,7 +972,7 @@
 - Buat `tests/Feature/NotificationTest.php` (`AC-12.1`, list, markRead, markAllRead).
 
 **Acceptance Criteria:**
-- [ ] Seluruh `AC-07.1`–`AC-07.3`, `AC-08.1`–`AC-08.2`, `AC-12.1`, `BR-03`–`BR-09`, `BR-13`, `BR-16`, dan `SR-04` lulus 100%.
+- [x] Seluruh `AC-07.1`–`AC-07.3`, `AC-08.1`–`AC-08.2`, `AC-12.1`, `BR-03`–`BR-09`, `BR-13`, `BR-16`, dan `SR-04` lulus 100%.
 
 **Verification:** Jalankan `php artisan test tests/Feature/RecruitmentTest.php tests/Feature/NotificationTest.php`.
 
