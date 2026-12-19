@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **50 `DONE`**, **10 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 9** selesai & terverifikasi) |
+| **Status Progres** | **57 `DONE`**, **3 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 10** selesai & terverifikasi) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -1356,7 +1356,7 @@
 ## Fase 10 — Panel Admin, Audit Log & QA Final
 
 #### TASK-051 — Implementasi `AuditLogService` & `AuditActivityObserver` (Immutable `activity_logs` — `NFR-06`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 10 — Panel Admin, Audit Log & QA Final
 - Dependencies: TASK-009, TASK-024, TASK-027
@@ -1369,16 +1369,16 @@
 - Pastikan aksi custom bisnis (`transferLeader`, `resignByLecturer` dengan alasan, moderasi kompetisi Admin, intervensi darurat tim Admin dengan `reason`, `toggleActive`) memanggil `AuditLogService::record()` secara eksplisit (`AUD-08`).
 
 **Acceptance Criteria:**
-- [ ] Setiap mutasi penting dan aksi intervensi darurat Admin terekam lengkap (`user_id`, `action`, `model_type`, `model_id`, `old_values`, `new_values`, `ip_address`, `created_at`).
-- [ ] Field `password` atau token sensitif tidak pernah tertulis ke `activity_logs` (`SR-07`).
-- [ ] Record `activity_logs` bersifat *immutable* (`NFR-06`).
+- [x] Setiap mutasi penting dan aksi intervensi darurat Admin terekam lengkap (`user_id`, `action`, `model_type`, `model_id`, `old_values`, `new_values`, `ip_address`, `created_at`).
+- [x] Field `password` atau token sensitif tidak pernah tertulis ke `activity_logs` (`SR-07`).
+- [x] Record `activity_logs` bersifat *immutable* (`NFR-06`).
 
 **Verification:** Uji pencatatan otomatis dan proteksi immutability lewat Feature Test di `TASK-056`.
 
 ---
 
 #### TASK-052 — `Admin\DashboardController` (Statistik & Laporan) & `Admin\ActivityLogController` (Filter & Diff)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 10 — Panel Admin, Audit Log & QA Final
 - Dependencies: TASK-016, TASK-051
@@ -1391,15 +1391,15 @@
 - Daftarkan `admin.activity-logs.index` di `routes/web.php` (`ROUTES_CONTRACT` §2.11).
 
 **Acceptance Criteria:**
-- [ ] Statistik dashboard dan laporan per kompetisi akurat berdasarkan data PostgreSQL.
-- [ ] Audit log hanya bisa dibaca oleh Admin (`role:admin`) dan mendukung filter kombinasi user, jenis aksi, dan rentang tanggal.
+- [x] Statistik dashboard dan laporan per kompetisi akurat berdasarkan data PostgreSQL.
+- [x] Audit log hanya bisa dibaca oleh Admin (`role:admin`) dan mendukung filter kombinasi user, jenis aksi, dan rentang tanggal.
 
 **Verification:** Uji lewat Feature Test di `TASK-056`.
 
 ---
 
 #### TASK-053 — `Admin\CompetitionController` (Moderasi) & `Admin\TeamController` (Pengawasan & Intervensi Darurat + Wajib Alasan)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 10 — Panel Admin, Audit Log & QA Final
 - Dependencies: TASK-024, TASK-032, TASK-042, TASK-051
@@ -1421,15 +1421,15 @@
 - Daftarkan 9 route di `routes/web.php` (`ROUTES_CONTRACT` §2.11).
 
 **Acceptance Criteria:**
-- [ ] Memperpanjang `registration_end > now()` pada lomba `CLOSED` otomatis mengembalikan status ke `OPEN`.
-- [ ] Seluruh aksi intervensi darurat tim menolak request tanpa `reason`, mencatat ke `activity_logs`, dan mengirim notifikasi ke tim.
+- [x] Memperpanjang `registration_end > now()` pada lomba `CLOSED` otomatis mengembalikan status ke `OPEN`.
+- [x] Seluruh aksi intervensi darurat tim menolak request tanpa `reason`, mencatat ke `activity_logs`, dan mengirim notifikasi ke tim.
 
 **Verification:** Uji seluruh aksi moderasi & intervensi darurat di `TASK-056`.
 
 ---
 
 #### TASK-054 — `Admin\UserController` (CRUD + Tambah Dosen + Blokir/Revokasi Sesi) & Data Master (`MasterDataController`, `SkillController`, `InterestController`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 10 — Panel Admin, Audit Log & QA Final
 - Dependencies: TASK-012, TASK-051
@@ -1448,16 +1448,16 @@
 - Daftarkan seluruh route users & master data di `routes/web.php` (`ROUTES_CONTRACT` §2.11).
 
 **Acceptance Criteria:**
-- [ ] Admin dapat membuat akun Dosen beserta `lecturer_profiles` dalam satu alur form.
-- [ ] Memblokir akun (`is_active = false`) langsung memutus akses user pada request berikutnya.
-- [ ] CRUD Master `Skills` (`name` unik, `category`) & `Interests` (`name` unik) berjalan bersih dengan perlindungan integritas data terpakai.
+- [x] Admin dapat membuat akun Dosen beserta `lecturer_profiles` dalam satu alur form.
+- [x] Memblokir akun (`is_active = false`) langsung memutus akses user pada request berikutnya.
+- [x] CRUD Master `Skills` (`name` unik, `category`) & `Interests` (`name` unik) berjalan bersih dengan perlindungan integritas data terpakai.
 
 **Verification:** Uji CRUD akun, blokir user, dan CRUD master data lewat Feature Test di `TASK-056`.
 
 ---
 
 #### TASK-055 — UI Panel Admin 6 Menu (`resources/views/admin/*`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 10 — Panel Admin, Audit Log & QA Final
 - Dependencies: TASK-052, TASK-053, TASK-054
@@ -1474,15 +1474,15 @@
   - `activity-logs/index.blade.php` (tabel read-only, filter user/aksi/tanggal, modal Alpine.js menampilkan diff `old_values` → `new_values`).
 
 **Acceptance Criteria:**
-- [ ] Seluruh 6 menu Admin memiliki tampilan konsisten dengan Design System TeamMatch, pagination, empty state, dan modal konfirmasi untuk aksi destruktif.
-- [ ] Modal diff di halaman Audit Log menampilkan `old_values` dan `new_values` secara terbaca.
+- [x] Seluruh 6 menu Admin memiliki tampilan konsisten dengan Design System TeamMatch, pagination, empty state, dan modal konfirmasi untuk aksi destruktif.
+- [x] Modal diff di halaman Audit Log menampilkan `old_values` dan `new_values` secara terbaca.
 
 **Verification:** Login sebagai Admin demo dan verifikasi seluruh 6 menu di browser desktop & tablet/mobile.
 
 ---
 
 #### TASK-056 — Feature & Authorization Test Panel Admin serta Audit Log
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 10 — Panel Admin, Audit Log & QA Final
 - Dependencies: TASK-052, TASK-053, TASK-054, TASK-055
@@ -1499,14 +1499,14 @@
   - Uji halaman `activity-logs` filter & verifikasi model `ActivityLog` menolak update/delete.
 
 **Acceptance Criteria:**
-- [ ] Seluruh `AC-13.1`, `AC-13.2`, `SRS-FR-13`, dan `NFR-06` lulus 100%.
+- [x] Seluruh `AC-13.1`, `AC-13.2`, `SRS-FR-13`, dan `NFR-06` lulus 100%.
 
 **Verification:** Jalankan `php artisan test tests/Feature/AdminPanelTest.php`.
 
 ---
 
 #### TASK-057 — Suite Audit Keamanan (IDOR, PII Leak `SR-03`, XSS/CSRF, Rate Limit `SR-09`), Regresi `BR-01`–`BR-27` & Build Produksi
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 10 — Panel Admin, Audit Log & QA Final
 - Dependencies: TASK-017, TASK-022, TASK-026, TASK-031, TASK-036, TASK-041, TASK-045, TASK-050, TASK-056
@@ -1523,9 +1523,9 @@
 - Tinjau kelulusan seluruh matriks ketertelusuran `BR-01`–`BR-27` dan `SR-01`–`SR-09`.
 
 **Acceptance Criteria:**
-- [ ] 100% Unit, Feature, dan Security Audit Test lulus tanpa error maupun skipped test yang tidak direncanakan.
-- [ ] Nol kebocoran PII (`SR-03`) pada seluruh halaman publik dan non-pemilik.
-- [ ] `npm run build` berhasil membangun manifest aset produksi tanpa error.
+- [x] 100% Unit, Feature, dan Security Audit Test lulus tanpa error maupun skipped test yang tidak direncanakan.
+- [x] Nol kebocoran PII (`SR-03`) pada seluruh halaman publik dan non-pemilik.
+- [x] `npm run build` berhasil membangun manifest aset produksi tanpa error.
 
 **Verification:** Jalankan `php artisan test && npm run build`.
 

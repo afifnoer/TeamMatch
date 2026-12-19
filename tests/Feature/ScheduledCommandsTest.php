@@ -12,6 +12,7 @@ use App\Models\Competition;
 use App\Models\Invitation;
 use App\Models\JoinRequest;
 use App\Models\LecturerProfile;
+use App\Models\Notification;
 use App\Models\StudentProfile;
 use App\Models\Team;
 use App\Models\TeamMember;
@@ -125,11 +126,11 @@ class ScheduledCommandsTest extends TestCase
             'type' => 'competition_auto_closed',
         ]);
 
-        $notifCountAfterFirstRun = \App\Models\Notification::query()->count();
+        $notifCountAfterFirstRun = Notification::query()->count();
 
         // Jalankan ulang: harus idempoten tanpa menggandakan notifikasi
         $this->artisan('competitions:auto-close')->assertSuccessful();
-        $this->assertSame($notifCountAfterFirstRun, \App\Models\Notification::query()->count());
+        $this->assertSame($notifCountAfterFirstRun, Notification::query()->count());
     }
 
     public function test_auto_expire_requests_command_expires_due_invitations_and_advisor_requests_with_notifications(): void
@@ -204,10 +205,10 @@ class ScheduledCommandsTest extends TestCase
             'type' => 'advisor_request_expired',
         ]);
 
-        $notifCountAfterFirstRun = \App\Models\Notification::query()->count();
+        $notifCountAfterFirstRun = Notification::query()->count();
 
         // Jalankan ulang: harus idempoten
         $this->artisan('requests:auto-expire')->assertSuccessful();
-        $this->assertSame($notifCountAfterFirstRun, \App\Models\Notification::query()->count());
+        $this->assertSame($notifCountAfterFirstRun, Notification::query()->count());
     }
 }

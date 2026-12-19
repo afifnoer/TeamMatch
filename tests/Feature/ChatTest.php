@@ -19,6 +19,7 @@ use App\Models\TeamMember;
 use App\Models\User;
 use App\Services\NotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
@@ -324,7 +325,7 @@ class ChatTest extends TestCase
 
         // Load channels & resolve callbacks registered in routes/channels.php
         require base_path('routes/channels.php');
-        $channels = \Illuminate\Support\Facades\Broadcast::getChannels();
+        $channels = Broadcast::getChannels();
 
         $convCallback = $channels->get('conversation.{conversationId}');
         $userCallback = $channels->get('user.{userId}');

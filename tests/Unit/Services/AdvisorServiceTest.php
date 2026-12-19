@@ -7,7 +7,6 @@ use App\Enums\RequestStatus;
 use App\Enums\TeamMemberStatus;
 use App\Enums\TeamStatus;
 use App\Exceptions\AdvisorException;
-use App\Models\AdvisorRequest;
 use App\Models\Competition;
 use App\Models\Conversation;
 use App\Models\ConversationMember;
