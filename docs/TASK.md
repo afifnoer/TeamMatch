@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **31 `DONE`**, **29 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 5** selesai & terverifikasi) |
+| **Status Progres** | **36 `DONE`**, **24 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 6** selesai & terverifikasi) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -855,7 +855,7 @@
 ## Fase 6 — Rekrutmen Anggota (`Join Request` & `Invitation`) & Notifikasi
 
 #### TASK-032 — `NotificationService`, `NotificationPolicy`, `SendNotificationJob` & `NotificationController`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 6 — Rekrutmen Anggota (`Join Request` & `Invitation`) & Notifikasi
 - Dependencies: TASK-009, TASK-012
@@ -870,16 +870,16 @@
 - Daftarkan 3 route notifikasi di `routes/web.php` (`ROUTES_CONTRACT` §2.10).
 
 **Acceptance Criteria:**
-- [ ] Notifikasi tersimpan ke tabel `notifications` dengan struktur `type`, `title`, `message`, `data JSONB`, `read_at`.
-- [ ] User A menerima `403` saat mencoba membaca atau menandai dibaca notifikasi milik User B (`AC-12.1`).
-- [ ] `markRead` dan `markAllRead` memperbarui `read_at` dan menurunkan `unread_count` secara akurat.
+- [x] Notifikasi tersimpan ke tabel `notifications` dengan struktur `type`, `title`, `message`, `data JSONB`, `read_at`.
+- [x] User A menerima `403` saat mencoba membaca atau menandai dibaca notifikasi milik User B (`AC-12.1`).
+- [x] `markRead` dan `markAllRead` memperbarui `read_at` dan menurunkan `unread_count` secara akurat.
 
 **Verification:** Uji pembuatan notifikasi, `markRead`, `markAllRead`, dan proteksi lintas user di `TASK-036`.
 
 ---
 
 #### TASK-033 — `RecruitmentService` (Transaksi + `lockForUpdate()`, Auto-Cancel `BR-16`, Auto-Full `BR-09`, Validasi Posisi `BR-13`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 6 — Rekrutmen Anggota (`Join Request` & `Invitation`) & Notifikasi
 - Dependencies: TASK-027, TASK-028, TASK-032
@@ -897,17 +897,17 @@
 - Sambungkan notifikasi pada `TeamMemberController` (`remove`, `leave`, `transferLeader`) dari Fase 5 agar event `SRS-FR-12` lengkap.
 
 **Acceptance Criteria:**
-- [ ] Penerimaan `JoinRequest` & `Invitation` menggunakan `DB::transaction()` + `lockForUpdate()` pada baris `teams`.
-- [ ] Saat diterima di Tim A, seluruh lamaran & undangan `PENDING` lain pada lomba yang sama otomatis `CANCELLED`, sedangkan yang di lomba berbeda tetap `PENDING` (`AC-07.3`).
-- [ ] Status tim otomatis menjadi `FULL` tepat saat `active_members == max_members` (`BR-09`).
-- [ ] Undangan yang lewat `expires_at` gagal diterima dan statusnya berubah menjadi `EXPIRED` (`AC-08.2`).
+- [x] Penerimaan `JoinRequest` & `Invitation` menggunakan `DB::transaction()` + `lockForUpdate()` pada baris `teams`.
+- [x] Saat diterima di Tim A, seluruh lamaran & undangan `PENDING` lain pada lomba yang sama otomatis `CANCELLED`, sedangkan yang di lomba berbeda tetap `PENDING` (`AC-07.3`).
+- [x] Status tim otomatis menjadi `FULL` tepat saat `active_members == max_members` (`BR-09`).
+- [x] Undangan yang lewat `expires_at` gagal diterima dan statusnya berubah menjadi `EXPIRED` (`AC-08.2`).
 
 **Verification:** Jalankan test unit/feature & concurrency pada `TASK-036`.
 
 ---
 
 #### TASK-034 — `JoinRequestPolicy`, `InvitationPolicy`, FormRequests, `JoinRequestController` & `InvitationController` (`SR-04`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 6 — Rekrutmen Anggota (`Join Request` & `Invitation`) & Notifikasi
 - Dependencies: TASK-033
@@ -922,16 +922,16 @@
 - Daftarkan 8 route mutasi rekrutmen di `routes/web.php`.
 
 **Acceptance Criteria:**
-- [ ] Seluruh 8 rute rekrutmen dilindungi middleware (`auth`, `active`, `verified`, `role:student`, plus `profile.completed` pada `join-requests.store` dan `invitations.accept`) dan Policy eksplisit.
-- [ ] Ketua Tim A ditolak `403` saat mencoba mengirim/membatalkan undangan atau menerima lamaran untuk Tim B (`AC-08.1`, `SR-04`).
-- [ ] `team_requirement_id` lintas tim ditolak saat validasi.
+- [x] Seluruh 8 rute rekrutmen dilindungi middleware (`auth`, `active`, `verified`, `role:student`, plus `profile.completed` pada `join-requests.store` dan `invitations.accept`) dan Policy eksplisit.
+- [x] Ketua Tim A ditolak `403` saat mencoba mengirim/membatalkan undangan atau menerima lamaran untuk Tim B (`AC-08.1`, `SR-04`).
+- [x] `team_requirement_id` lintas tim ditolak saat validasi.
 
 **Verification:** Uji seluruh endpoint rekrutmen lewat Feature & IDOR test di `TASK-036`.
 
 ---
 
 #### TASK-035 — `Student\RecruitmentPageController`, UI Halaman Rekrutmen, Integrasi Tab 4 Detail Tim & UI Notifikasi
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 6 — Rekrutmen Anggota (`Join Request` & `Invitation`) & Notifikasi
 - Dependencies: TASK-029, TASK-030, TASK-032, TASK-034
@@ -946,16 +946,16 @@
 - Buat `resources/views/notifications/index.blade.php` dan aktifkan dropdown Notifikasi nyata + badge unread pada Topbar & Sidebar `layouts/app.blade.php`.
 
 **Acceptance Criteria:**
-- [ ] Mahasiswa dapat mengirim/membatalkan lamaran dan menerima/menolak undangan langsung dari antarmuka.
-- [ ] Ketua Tim dapat meninjau lamaran masuk dan undangan terkirim pada Tab 4 Detail Tim.
-- [ ] Dropdown Topbar & halaman `/notifications` menampilkan notifikasi milik sendiri + tombol `Tandai Dibaca` & `Tandai Semua Dibaca`.
+- [x] Mahasiswa dapat mengirim/membatalkan lamaran dan menerima/menolak undangan langsung dari antarmuka.
+- [x] Ketua Tim dapat meninjau lamaran masuk dan undangan terkirim pada Tab 4 Detail Tim.
+- [x] Dropdown Topbar & halaman `/notifications` menampilkan notifikasi milik sendiri + tombol `Tandai Dibaca` & `Tandai Semua Dibaca`.
 
 **Verification:** Uji end-to-end alur rekrutmen dua arah di browser antara 2 akun mahasiswa demo.
 
 ---
 
 #### TASK-036 — Feature, Concurrency & Anti-IDOR Test Modul Rekrutmen dan Notifikasi
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 6 — Rekrutmen Anggota (`Join Request` & `Invitation`) & Notifikasi
 - Dependencies: TASK-034, TASK-035
@@ -972,7 +972,7 @@
 - Buat `tests/Feature/NotificationTest.php` (`AC-12.1`, list, markRead, markAllRead).
 
 **Acceptance Criteria:**
-- [ ] Seluruh `AC-07.1`–`AC-07.3`, `AC-08.1`–`AC-08.2`, `AC-12.1`, `BR-03`–`BR-09`, `BR-13`, `BR-16`, dan `SR-04` lulus 100%.
+- [x] Seluruh `AC-07.1`–`AC-07.3`, `AC-08.1`–`AC-08.2`, `AC-12.1`, `BR-03`–`BR-09`, `BR-13`, `BR-16`, dan `SR-04` lulus 100%.
 
 **Verification:** Jalankan `php artisan test tests/Feature/RecruitmentTest.php tests/Feature/NotificationTest.php`.
 
