@@ -22,7 +22,7 @@
     <div
         x-show="open"
         x-transition.opacity
-        class="fixed inset-0 bg-ink-primary/40 backdrop-blur-xs"
+        class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
         @click="open = false"
     ></div>
 

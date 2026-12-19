@@ -11,9 +11,12 @@ use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Lecturer\DashboardController as LecturerDashboardController;
 use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
+use App\Http\Controllers\Student\ExploreTeamController;
 use App\Http\Controllers\Student\ProfileAttributeController;
 use App\Http\Controllers\Student\ProfileController as StudentProfileController;
 use App\Http\Controllers\TeamController;
+use App\Http\Controllers\TeamMemberController;
+use App\Http\Controllers\TeamRequirementController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -93,7 +96,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
         /*
         |--------------------------------------------------------------------------
-        | Tim Saya & Manajemen Tim (Fase 5 — TASK-027, ROUTES_CONTRACT §2.7)
+        | Tim Saya & Manajemen Tim (Fase 5 — TASK-027 & TASK-028, ROUTES_CONTRACT §2.7)
         |--------------------------------------------------------------------------
         */
         Route::get('/my-teams', [TeamController::class, 'myTeams'])
@@ -120,8 +123,37 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             Route::delete('/teams/{team}', [TeamController::class, 'destroy'])
                 ->whereNumber('team')
                 ->name('teams.destroy');
+
+            Route::post('/teams/{team}/requirements', [TeamRequirementController::class, 'store'])
+                ->whereNumber('team')
+                ->name('teams.requirements.store');
+            Route::put('/teams/{team}/requirements/{requirement}', [TeamRequirementController::class, 'update'])
+                ->whereNumber(['team', 'requirement'])
+                ->name('teams.requirements.update');
+            Route::delete('/teams/{team}/requirements/{requirement}', [TeamRequirementController::class, 'destroy'])
+                ->whereNumber(['team', 'requirement'])
+                ->name('teams.requirements.destroy');
+
+            Route::delete('/teams/{team}/members/{user}', [TeamMemberController::class, 'remove'])
+                ->whereNumber(['team', 'user'])
+                ->name('teams.members.remove');
+            Route::post('/teams/{team}/leave', [TeamMemberController::class, 'leave'])
+                ->whereNumber('team')
+                ->name('teams.leave');
+            Route::post('/teams/{team}/transfer-leader', [TeamMemberController::class, 'transferLeader'])
+                ->whereNumber('team')
+                ->name('teams.transfer-leader');
         });
     });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Detail Tim Publik Non-Anggota Tanpa PII (Fase 5 — TASK-030, ROUTES_CONTRACT §2.6)
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/teams/{team}/public', [ExploreTeamController::class, 'show'])
+        ->whereNumber('team')
+        ->name('teams.public.show');
 
     Route::get('/lecturer/dashboard', [LecturerDashboardController::class, 'index'])
         ->middleware('role:lecturer')
