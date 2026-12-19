@@ -100,6 +100,14 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
         /*
         |--------------------------------------------------------------------------
+        | Eksplorasi Tim & Rekomendasi Mode A (Fase 7 — TASK-039, ROUTES_CONTRACT §2.6)
+        |--------------------------------------------------------------------------
+        */
+        Route::get('/teams/explore', [ExploreTeamController::class, 'index'])
+            ->name('teams.explore');
+
+        /*
+        |--------------------------------------------------------------------------
         | Tim Saya & Manajemen Tim (Fase 5 — TASK-027 & TASK-028, ROUTES_CONTRACT §2.7)
         |--------------------------------------------------------------------------
         */

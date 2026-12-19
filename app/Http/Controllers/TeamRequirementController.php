@@ -8,6 +8,7 @@ use App\Http\Requests\Team\StoreTeamRequirementRequest;
 use App\Http\Requests\Team\UpdateTeamRequirementRequest;
 use App\Models\Team;
 use App\Models\TeamRequirement;
+use App\Support\RecommendationCacheInvalidator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -66,6 +67,8 @@ class TeamRequirementController extends Controller
         if ($errorMessage !== null) {
             return back()->withInput()->with('error', $errorMessage);
         }
+
+        RecommendationCacheInvalidator::invalidateForTeam($team);
 
         return redirect()
             ->route('teams.show', ['team' => $team, 'tab' => 'settings'])
@@ -137,6 +140,8 @@ class TeamRequirementController extends Controller
             return back()->withInput()->with('error', $errorMessage);
         }
 
+        RecommendationCacheInvalidator::invalidateForTeam($team);
+
         return redirect()
             ->route('teams.show', ['team' => $team, 'tab' => 'settings'])
             ->with('success', 'Posisi kebutuhan tim berhasil diperbarui.');
@@ -185,6 +190,8 @@ class TeamRequirementController extends Controller
         if ($blockedMessage !== null) {
             return back()->with('warning', $blockedMessage);
         }
+
+        RecommendationCacheInvalidator::invalidateForTeam($team);
 
         return redirect()
             ->route('teams.show', ['team' => $team, 'tab' => 'settings'])

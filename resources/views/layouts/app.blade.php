@@ -490,7 +490,7 @@
                 @php
                     $routeExists = Route::has($item['route']);
                     $href = $routeExists ? route($item['route']) : '#';
-                    $isActive = $routeExists && request()->routeIs($item['active']);
+                    $isActive = $routeExists && request()->routeIs($item['active']) && ! ($item['route'] === 'teams.my' && request()->routeIs(['teams.explore', 'teams.public.show']));
                 @endphp
                 <a
                     href="{{ $href }}"

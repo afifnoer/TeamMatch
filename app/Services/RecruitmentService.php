@@ -15,6 +15,7 @@ use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\TeamRequirement;
 use App\Models\User;
+use App\Support\RecommendationCacheInvalidator;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -313,6 +314,8 @@ class RecruitmentService
         });
 
         Cache::forget('landing:public_data');
+        RecommendationCacheInvalidator::invalidateForTeam($result['team']);
+        RecommendationCacheInvalidator::invalidateForUser($result['applicant']->id);
 
         $this->notificationService->send(
             user: $result['applicant']->id,
@@ -666,6 +669,8 @@ class RecruitmentService
         });
 
         Cache::forget('landing:public_data');
+        RecommendationCacheInvalidator::invalidateForTeam($result['team']);
+        RecommendationCacheInvalidator::invalidateForUser($receiver->id);
 
         $this->notificationService->send(
             user: $result['team']->leader_id,

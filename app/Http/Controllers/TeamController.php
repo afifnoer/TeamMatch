@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Contracts\RecommendationEngineInterface;
 use App\Enums\CompetitionStatus;
 use App\Enums\DayOfWeek;
 use App\Enums\RequestStatus;
@@ -20,6 +21,7 @@ use App\Models\TeamAvailability;
 use App\Models\TeamMember;
 use App\Models\TeamRequirement;
 use App\Models\User;
+use App\Support\RecommendationCacheInvalidator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -31,6 +33,10 @@ use Illuminate\Support\Facades\Route;
 
 class TeamController extends Controller
 {
+    public function __construct(
+        private readonly RecommendationEngineInterface $recommendationEngine,
+    ) {}
+
     /**
      * Halaman Tim Saya: Tab Tim Aktif & Tab Riwayat Selesai (COMPLETED — DEC-02).
      */
@@ -221,6 +227,8 @@ class TeamController extends Controller
         }
 
         Cache::forget('landing:public_data');
+        RecommendationCacheInvalidator::invalidateForTeam($team);
+        RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         return redirect()
             ->route('teams.show', $team)
@@ -270,6 +278,9 @@ class TeamController extends Controller
 
         $incomingJoinRequests = collect();
         $sentInvitations = collect();
+        $candidateRecommendations = collect();
+        $selectedCandidateRequirementId = null;
+        $pendingInvitedUserIds = [];
 
         if ($isLeader) {
             $incomingJoinRequests = $team->joinRequests()
@@ -292,6 +303,28 @@ class TeamController extends Controller
                 ->orderByRaw("CASE WHEN status = 'PENDING' THEN 0 ELSE 1 END")
                 ->orderByDesc('created_at')
                 ->get();
+
+            $pendingInvitedUserIds = $sentInvitations
+                ->filter(static fn ($inv): bool => $inv->status === RequestStatus::PENDING && ($inv->expires_at === null || $inv->expires_at->isFuture()))
+                ->pluck('receiver_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+
+            if ($activeTab === 'candidates') {
+                $requestedReqId = $request->filled('team_requirement_id')
+                    ? (int) $request->query('team_requirement_id')
+                    : null;
+
+                if ($requestedReqId !== null && $team->requirements->contains('id', $requestedReqId)) {
+                    $selectedCandidateRequirementId = $requestedReqId;
+                }
+
+                $candidateRecommendations = $this->recommendationEngine->recommendStudentsForTeam(
+                    team: $team,
+                    teamRequirementId: $selectedCandidateRequirementId,
+                    limit: (int) config('teammatch.recommendation.default_limit', 20),
+                );
+            }
         }
 
         return view('teams.show', [
@@ -300,6 +333,9 @@ class TeamController extends Controller
             'activeTab' => $activeTab,
             'incomingJoinRequests' => $incomingJoinRequests,
             'sentInvitations' => $sentInvitations,
+            'candidateRecommendations' => $candidateRecommendations,
+            'selectedCandidateRequirementId' => $selectedCandidateRequirementId,
+            'pendingInvitedUserIds' => $pendingInvitedUserIds,
             'allInterests' => Interest::query()->orderBy('name')->get(['id', 'name']),
             'allSkills' => Skill::query()->orderBy('category')->orderBy('name')->get(['id', 'name', 'category']),
             'daysOfWeek' => DayOfWeek::cases(),
@@ -382,6 +418,7 @@ class TeamController extends Controller
         }
 
         Cache::forget('landing:public_data');
+        RecommendationCacheInvalidator::invalidateForTeam($team);
 
         return redirect()
             ->route('teams.show', ['team' => $team, 'tab' => 'settings'])
@@ -420,6 +457,7 @@ class TeamController extends Controller
             });
 
             Cache::forget('landing:public_data');
+            RecommendationCacheInvalidator::invalidateForTeam($team);
 
             return redirect()
                 ->route('teams.show', $team)
@@ -452,6 +490,7 @@ class TeamController extends Controller
             }
 
             Cache::forget('landing:public_data');
+            RecommendationCacheInvalidator::invalidateForTeam($team);
 
             return redirect()
                 ->route('teams.show', ['team' => $team, 'tab' => 'settings'])
@@ -466,6 +505,7 @@ class TeamController extends Controller
         });
 
         Cache::forget('landing:public_data');
+        RecommendationCacheInvalidator::invalidateForTeam($team);
 
         return redirect()
             ->route('teams.show', ['team' => $team, 'tab' => 'settings'])
@@ -502,6 +542,7 @@ class TeamController extends Controller
         }
 
         Cache::forget('landing:public_data');
+        RecommendationCacheInvalidator::invalidateForCompetition($team->competition_id);
 
         return redirect()
             ->route('teams.my')

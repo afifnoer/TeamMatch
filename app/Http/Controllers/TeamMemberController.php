@@ -11,6 +11,7 @@ use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
 use App\Services\NotificationService;
+use App\Support\RecommendationCacheInvalidator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -68,6 +69,8 @@ class TeamMemberController extends Controller
         }
 
         Cache::forget('landing:public_data');
+        RecommendationCacheInvalidator::invalidateForTeam($team);
+        RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         $this->notificationService->send(
             user: $user->id,
@@ -147,6 +150,8 @@ class TeamMemberController extends Controller
         }
 
         Cache::forget('landing:public_data');
+        RecommendationCacheInvalidator::invalidateForTeam($team);
+        RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         $this->notificationService->send(
             user: $team->leader_id,
@@ -225,6 +230,7 @@ class TeamMemberController extends Controller
         }
 
         $newLeaderName = $result['name'] ?? 'anggota terpilih';
+        RecommendationCacheInvalidator::invalidateForTeam($team);
 
         $this->notificationService->send(
             user: $newLeaderId,

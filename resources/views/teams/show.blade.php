@@ -1071,19 +1071,305 @@
         @endif
 
         <!-- ============================================================= -->
-        <!-- TAB 3: CARI KANDIDAT (Placeholder Terstruktur untuk Fase 7)   -->
+        <!-- TAB 3: CARI KANDIDAT (Fase 7 — Live Mode B + Undang ke Tim)  -->
         <!-- ============================================================= -->
         @if ($isLeader && $activeTab === 'candidates')
-            <section class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
-                <x-empty-state
-                    title="Rekomendasi Kandidat Otomatis (Mode B)"
-                    description="Pada Fase 7, tab ini akan menampilkan mahasiswa terbaik sesuai posisi kebutuhan tim (Frontend/Backend/dll.) lengkap dengan skor kecocokan 5 parameter dan tombol Undang ke Tim."
-                >
-                    <x-button :href="route('teams.show', ['team' => $team, 'tab' => 'settings'])" variant="outline" size="sm">
-                        Siapkan Posisi & Skill Tim
-                    </x-button>
-                </x-empty-state>
-            </section>
+            @php
+                $canInviteNow = $competitionOpen && $team->status === TeamStatus::OPEN && $remainingSlots > 0;
+                $openRequirementsForInvite = $team->requirements->filter(
+                    static fn ($req): bool => ((int) ($req->active_members_count ?? 0)) < $req->quota
+                )->values();
+                $canInviteGeneral = $team->requirements->isEmpty()
+                    || ($openRequirementsForInvite->isEmpty() && $remainingSlots > 0 && $totalRequirementQuota < $maxNonLeaderSlots);
+                $skillLevelLabels = [
+                    'BEGINNER' => 'Pemula',
+                    'INTERMEDIATE' => 'Menengah',
+                    'ADVANCED' => 'Mahir',
+                ];
+                $defaultInviteDays = (int) config('teammatch.default_invitation_expiry_days', 3);
+                $maxInviteDays = (int) config('teammatch.max_invitation_expiry_days', 14);
+            @endphp
+
+            <div class="space-y-6">
+                @if (! $canInviteNow)
+                    <div class="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-xs text-amber-800">
+                        <p class="font-bold">Pengiriman Undangan Sedang Tidak Aktif</p>
+                        <p class="mt-1">
+                            @if (! $competitionOpen)
+                                Kompetisi sudah ditutup (<strong>CLOSED</strong>) sehingga rekomendasi & undangan kandidat tidak tersedia.
+                            @elseif ($remainingSlots === 0)
+                                Kuota tim sudah penuh (<strong>{{ $activeCount }}/{{ $maxMembers }}</strong>).
+                            @else
+                                Buka status tim ke <strong>OPEN</strong> di tab Pengaturan agar dapat mengundang kandidat.
+                            @endif
+                        </p>
+                    </div>
+                @endif
+
+                <!-- Filter Bar per Posisi FE/BE -->
+                <section class="rounded-2xl border border-border-subtle bg-white p-5 shadow-xs">
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h2 class="text-base font-bold text-ink-primary">Rekomendasi Kandidat (Mode B)</h2>
+                            <p class="mt-0.5 text-xs text-ink-secondary">
+                                Saring kandidat berdasarkan posisi kebutuhan tim. Hanya menampilkan mahasiswa aktif (profil &ge; 70%, tersedia, belum aktif di lomba ini) tanpa data kontak pribadi.
+                            </p>
+                        </div>
+                        <x-badge variant="success" class="shrink-0 tabular-nums">
+                            {{ $candidateRecommendations->count() }} Kandidat
+                        </x-badge>
+                    </div>
+
+                    @if ($team->requirements->isNotEmpty())
+                        <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-4">
+                            <span class="text-xs font-semibold text-ink-secondary">Filter Posisi:</span>
+                            <a
+                                href="{{ route('teams.show', ['team' => $team, 'tab' => 'candidates']) }}"
+                                class="rounded-xl border px-3 py-1.5 text-xs font-semibold transition {{ $selectedCandidateRequirementId === null ? 'border-brand-primary bg-brand-mint text-brand-dark' : 'border-border-subtle bg-surface-canvas text-ink-secondary hover:text-ink-primary' }}"
+                            >
+                                Semua Posisi Terbuka
+                            </a>
+                            @foreach ($team->requirements as $reqFilter)
+                                @php $reqRem = max(0, $reqFilter->quota - (int) ($reqFilter->active_members_count ?? 0)); @endphp
+                                <a
+                                    href="{{ route('teams.show', ['team' => $team, 'tab' => 'candidates', 'team_requirement_id' => $reqFilter->id]) }}"
+                                    class="rounded-xl border px-3 py-1.5 text-xs font-semibold transition {{ $selectedCandidateRequirementId === $reqFilter->id ? 'border-brand-primary bg-brand-mint text-brand-dark' : 'border-border-subtle bg-surface-canvas text-ink-secondary hover:text-ink-primary' }}"
+                                >
+                                    {{ $reqFilter->role_name }} ({{ $reqRem }}/{{ $reqFilter->quota }})
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
+                </section>
+
+                @if ($candidateRecommendations->isEmpty())
+                    <div class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
+                        <x-empty-state
+                            title="Belum ada kandidat yang memenuhi kriteria"
+                            description="Kandidat akan muncul otomatis saat ada mahasiswa dengan profil minimal 70%, status tersedia, dan belum tergabung di tim lain pada kompetisi ini."
+                        />
+                    </div>
+                @else
+                    <div class="grid gap-4 lg:grid-cols-2">
+                        @foreach ($candidateRecommendations as $candItem)
+                            @php
+                                $cand = $candItem['student'];
+                                $candProfile = $cand->studentProfile;
+                                $candScoreInt = (int) round((float) $candItem['score']);
+                                $candBreakdown = $candItem['breakdown'];
+                                $candReasons = $candItem['reasons'];
+                                $candScoreVariant = match (true) {
+                                    $candScoreInt >= 75 => 'success',
+                                    $candScoreInt >= 50 => 'warning',
+                                    default => 'neutral',
+                                };
+                                $candAvatar = ($candProfile?->photo && Route::has('avatars.show'))
+                                    ? route('avatars.show', $cand)
+                                    : null;
+                                $candInitials = collect(explode(' ', trim((string) $cand->name)))
+                                    ->filter()
+                                    ->take(2)
+                                    ->map(fn (string $part): string => strtoupper(mb_substr($part, 0, 1)))
+                                    ->implode('');
+                                $alreadyInvited = in_array($cand->id, $pendingInvitedUserIds, true);
+                                $availStatusVal = $candProfile?->availability_status instanceof \BackedEnum
+                                    ? $candProfile->availability_status->value
+                                    : (string) ($candProfile?->availability_status ?? 'AVAILABLE');
+                            @endphp
+
+                            <article class="flex min-w-0 flex-col justify-between rounded-2xl border border-border-subtle bg-white p-5 shadow-xs transition hover:border-brand-primary/40 hover:shadow-sm">
+                                <div class="min-w-0">
+                                    <!-- Candidate Top Row -->
+                                    <div class="flex items-start justify-between gap-3">
+                                        <div class="flex min-w-0 items-center gap-3">
+                                            <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-brand-light bg-brand-mint text-xs font-bold text-brand-dark">
+                                                @if ($candAvatar)
+                                                    <img src="{{ $candAvatar }}" alt="Foto {{ $cand->name }}" class="h-full w-full object-cover">
+                                                @else
+                                                    <span>{{ $candInitials }}</span>
+                                                @endif
+                                            </div>
+                                            <div class="min-w-0">
+                                                <h3 class="truncate text-sm font-bold text-ink-primary">{{ $cand->name }}</h3>
+                                                <p class="mt-0.5 truncate text-xs text-ink-secondary">
+                                                    {{ $candProfile?->prodi ?? 'Mahasiswa' }}
+                                                    @if ($candProfile?->semester)
+                                                        &middot; Sem. {{ $candProfile->semester }}
+                                                    @endif
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex shrink-0 flex-col items-end gap-1">
+                                            <x-badge :variant="$candScoreVariant" class="tabular-nums font-extrabold">
+                                                {{ $candScoreInt }}% Match
+                                            </x-badge>
+                                            <span class="text-[10px] font-semibold {{ $availStatusVal === 'AVAILABLE' ? 'text-brand-dark' : 'text-amber-700' }}">
+                                                {{ $availStatusVal === 'AVAILABLE' ? 'Tersedia' : 'Terbatas' }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <!-- 5-Parameter Mini Breakdown -->
+                                    <div class="mt-3.5 grid grid-cols-5 gap-1.5 rounded-xl border border-border-subtle bg-surface-canvas p-2 text-center">
+                                        <div>
+                                            <p class="text-[10px] text-ink-secondary">Skill</p>
+                                            <p class="text-xs font-bold tabular-nums text-ink-primary">{{ (int) round($candBreakdown['skill']) }}%</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-[10px] text-ink-secondary">Minat</p>
+                                            <p class="text-xs font-bold tabular-nums text-ink-primary">{{ (int) round($candBreakdown['interest']) }}%</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-[10px] text-ink-secondary">Jadwal</p>
+                                            <p class="text-xs font-bold tabular-nums text-ink-primary">{{ (int) round($candBreakdown['availability']) }}%</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-[10px] text-ink-secondary">Penglmn</p>
+                                            <p class="text-xs font-bold tabular-nums text-ink-primary">{{ (int) round($candBreakdown['experience']) }}%</p>
+                                        </div>
+                                        <div>
+                                            <p class="text-[10px] text-ink-secondary">Prodi</p>
+                                            <p class="text-xs font-bold tabular-nums text-ink-primary">{{ (int) round($candBreakdown['prodi']) }}%</p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Skills + Level Context (DEC-17) -->
+                                    @if ($cand->skills->isNotEmpty())
+                                        <div class="mt-3 flex flex-wrap gap-1.5">
+                                            @foreach ($cand->skills->take(5) as $cSkill)
+                                                @php
+                                                    $lvlVal = $cSkill->pivot?->level instanceof \BackedEnum
+                                                        ? $cSkill->pivot->level->value
+                                                        : (string) ($cSkill->pivot?->level ?? '');
+                                                    $lvlLabel = $skillLevelLabels[$lvlVal] ?? '';
+                                                @endphp
+                                                <span class="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-surface-canvas px-2 py-0.5 text-[11px] font-medium text-ink-primary">
+                                                    <span>{{ $cSkill->name }}</span>
+                                                    @if ($lvlLabel !== '')
+                                                        <span class="text-[10px] text-ink-secondary">&middot; {{ $lvlLabel }}</span>
+                                                    @endif
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                    @endif
+
+                                    <!-- Reasons -->
+                                    <ul class="mt-3.5 space-y-1 border-t border-border-subtle pt-3 text-xs text-ink-secondary">
+                                        @foreach (array_slice($candReasons, 0, 3) as $cReason)
+                                            <li class="flex items-start gap-1.5">
+                                                <span class="font-bold text-brand-primary" aria-hidden="true">&#10003;</span>
+                                                <span>{{ $cReason }}</span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+
+                                <!-- Invite Action -->
+                                <div class="mt-4 border-t border-border-subtle pt-3.5">
+                                    @if ($alreadyInvited)
+                                        <div class="flex items-center justify-center rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+                                            Undangan Terkirim (Menunggu Respons)
+                                        </div>
+                                    @elseif ($canInviteNow && ($openRequirementsForInvite->isNotEmpty() || $canInviteGeneral))
+                                        <x-button
+                                            type="button"
+                                            variant="primary"
+                                            size="sm"
+                                            class="w-full"
+                                            @click="$dispatch('open-modal', 'invite-candidate-{{ $cand->id }}')"
+                                        >
+                                            Undang ke Tim
+                                        </x-button>
+
+                                        <!-- Modal Undang Kandidat -->
+                                        <div
+                                            x-data="{ open: false }"
+                                            x-on:open-modal.window="if ($event.detail === 'invite-candidate-{{ $cand->id }}') open = true"
+                                            x-on:close-modal.window="if ($event.detail === 'invite-candidate-{{ $cand->id }}') open = false"
+                                            x-on:keydown.escape.window="open = false"
+                                            x-show="open"
+                                            x-cloak
+                                            class="fixed inset-0 z-50 flex items-center justify-center p-4"
+                                            role="dialog"
+                                            aria-modal="true"
+                                        >
+                                            <div x-show="open" x-transition.opacity class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs" @click="open = false"></div>
+
+                                            <div x-show="open" x-transition.scale.95 class="relative z-10 w-full max-w-md rounded-2xl border border-border-subtle bg-white p-6 shadow-xl">
+                                                <h3 class="text-base font-bold text-ink-primary">
+                                                    Undang {{ $cand->name }} ke {{ $team->name }}
+                                                </h3>
+                                                <p class="mt-1 text-xs text-ink-secondary">
+                                                    Pilih posisi target dan masa berlaku undangan.
+                                                </p>
+
+                                                <form method="POST" action="{{ route('invitations.store', $team) }}" class="mt-4 space-y-3.5">
+                                                    @csrf
+                                                    <input type="hidden" name="receiver_id" value="{{ $cand->id }}">
+
+                                                    <div>
+                                                        <label class="block text-xs font-semibold text-ink-primary">Posisi Target</label>
+                                                        <select
+                                                            name="team_requirement_id"
+                                                            class="mt-1 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
+                                                            @if (! $canInviteGeneral) required @endif
+                                                        >
+                                                            @foreach ($openRequirementsForInvite as $invReq)
+                                                                <option
+                                                                    value="{{ $invReq->id }}"
+                                                                    @selected($selectedCandidateRequirementId === $invReq->id)
+                                                                >
+                                                                    {{ $invReq->role_name }} (Sisa {{ max(0, $invReq->quota - (int) ($invReq->active_members_count ?? 0)) }} slot)
+                                                                </option>
+                                                            @endforeach
+                                                            @if ($canInviteGeneral)
+                                                                <option value="">Anggota Umum</option>
+                                                            @endif
+                                                        </select>
+                                                    </div>
+
+                                                    <div>
+                                                        <label class="block text-xs font-semibold text-ink-primary">Masa Berlaku (Hari)</label>
+                                                        <input
+                                                            type="number"
+                                                            name="expires_in_days"
+                                                            min="1"
+                                                            max="{{ $maxInviteDays }}"
+                                                            value="{{ $defaultInviteDays }}"
+                                                            class="mt-1 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2 text-sm tabular-nums text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
+                                                        >
+                                                    </div>
+
+                                                    <div>
+                                                        <label class="block text-xs font-semibold text-ink-primary">Pesan Undangan (Opsional)</label>
+                                                        <textarea
+                                                            name="message"
+                                                            rows="3"
+                                                            maxlength="500"
+                                                            placeholder="Sampaikan alasan mengapa kandidat ini cocok dengan tim..."
+                                                            class="mt-1 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
+                                                        ></textarea>
+                                                    </div>
+
+                                                    <div class="flex justify-end gap-2 pt-2">
+                                                        <x-button type="button" variant="secondary" size="sm" @click="open = false">Batal</x-button>
+                                                        <x-button type="submit" variant="primary" size="sm">Kirim Undangan</x-button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    @else
+                                        <x-button type="button" variant="secondary" size="sm" class="w-full" disabled>
+                                            Pengiriman Undangan Nonaktif
+                                        </x-button>
+                                    @endif
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
         @endif
 
         <!-- ============================================================= -->
