@@ -268,10 +268,38 @@ class TeamController extends Controller
         $requestedTab = (string) $request->query('tab', 'overview');
         $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'overview';
 
+        $incomingJoinRequests = collect();
+        $sentInvitations = collect();
+
+        if ($isLeader) {
+            $incomingJoinRequests = $team->joinRequests()
+                ->with([
+                    'user:id,name',
+                    'user.studentProfile:id,user_id,prodi,semester,photo',
+                    'user.skills:id,name',
+                    'requirement:id,role_name,quota',
+                ])
+                ->orderByRaw("CASE WHEN status = 'PENDING' THEN 0 ELSE 1 END")
+                ->orderByDesc('created_at')
+                ->get();
+
+            $sentInvitations = $team->invitations()
+                ->with([
+                    'receiver:id,name',
+                    'receiver.studentProfile:id,user_id,prodi,semester,photo',
+                    'requirement:id,role_name,quota',
+                ])
+                ->orderByRaw("CASE WHEN status = 'PENDING' THEN 0 ELSE 1 END")
+                ->orderByDesc('created_at')
+                ->get();
+        }
+
         return view('teams.show', [
             'team' => $team,
             'isLeader' => $isLeader,
             'activeTab' => $activeTab,
+            'incomingJoinRequests' => $incomingJoinRequests,
+            'sentInvitations' => $sentInvitations,
             'allInterests' => Interest::query()->orderBy('name')->get(['id', 'name']),
             'allSkills' => Skill::query()->orderBy('category')->orderBy('name')->get(['id', 'name', 'category']),
             'daysOfWeek' => DayOfWeek::cases(),

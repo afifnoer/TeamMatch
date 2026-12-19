@@ -8,12 +8,16 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\CompetitionController;
 use App\Http\Controllers\DashboardRedirectController;
+use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\JoinRequestController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Lecturer\DashboardController as LecturerDashboardController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
 use App\Http\Controllers\Student\ExploreTeamController;
 use App\Http\Controllers\Student\ProfileAttributeController;
 use App\Http\Controllers\Student\ProfileController as StudentProfileController;
+use App\Http\Controllers\Student\RecruitmentPageController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TeamMemberController;
 use App\Http\Controllers\TeamRequirementController;
@@ -144,7 +148,59 @@ Route::middleware(['auth', 'active'])->group(function (): void {
                 ->whereNumber('team')
                 ->name('teams.transfer-leader');
         });
+
+        /*
+        |--------------------------------------------------------------------------
+        | Rekrutmen Anggota: Join Request & Invitation (Fase 6 — ROUTES_CONTRACT §2.8)
+        |--------------------------------------------------------------------------
+        */
+        Route::get('/recruitment', [RecruitmentPageController::class, 'index'])
+            ->name('recruitment.index');
+
+        Route::middleware(['verified', 'profile.completed'])->group(function (): void {
+            Route::post('/teams/{team}/join-requests', [JoinRequestController::class, 'store'])
+                ->whereNumber('team')
+                ->name('join-requests.store');
+            Route::post('/invitations/{invitation}/accept', [InvitationController::class, 'accept'])
+                ->whereNumber('invitation')
+                ->name('invitations.accept');
+        });
+
+        Route::middleware('verified')->group(function (): void {
+            Route::post('/join-requests/{joinRequest}/accept', [JoinRequestController::class, 'accept'])
+                ->whereNumber('joinRequest')
+                ->name('join-requests.accept');
+            Route::post('/join-requests/{joinRequest}/reject', [JoinRequestController::class, 'reject'])
+                ->whereNumber('joinRequest')
+                ->name('join-requests.reject');
+            Route::post('/join-requests/{joinRequest}/cancel', [JoinRequestController::class, 'cancel'])
+                ->whereNumber('joinRequest')
+                ->name('join-requests.cancel');
+
+            Route::post('/teams/{team}/invitations', [InvitationController::class, 'store'])
+                ->whereNumber('team')
+                ->name('invitations.store');
+            Route::post('/invitations/{invitation}/reject', [InvitationController::class, 'reject'])
+                ->whereNumber('invitation')
+                ->name('invitations.reject');
+            Route::post('/invitations/{invitation}/cancel', [InvitationController::class, 'cancel'])
+                ->whereNumber('invitation')
+                ->name('invitations.cancel');
+        });
     });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Notifikasi Sistem (Fase 6 — ROUTES_CONTRACT §2.10)
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
+        ->whereNumber('notification')
+        ->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])
+        ->name('notifications.read-all');
 
     /*
     |--------------------------------------------------------------------------

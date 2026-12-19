@@ -6,6 +6,7 @@
 @section('content')
     @php
         use App\Enums\CompetitionStatus;
+        use App\Enums\RequestStatus;
         use App\Enums\TeamStatus;
         use App\Support\DateTimeHelper;
         use Illuminate\Support\Facades\Route;
@@ -37,12 +38,20 @@
             TeamStatus::COMPLETED => ['label' => 'Selesai (COMPLETED)', 'variant' => 'neutral'],
         };
 
+        $pendingIncomingJoinRequestsCount = isset($incomingJoinRequests)
+            ? $incomingJoinRequests->where('status', RequestStatus::PENDING)->count()
+            : 0;
+        $pendingSentInvitationsCount = isset($sentInvitations)
+            ? $sentInvitations->where('status', RequestStatus::PENDING)->count()
+            : 0;
+        $pendingRecruitmentTotal = $pendingIncomingJoinRequestsCount + $pendingSentInvitationsCount;
+
         $tabs = $isLeader
             ? [
                 ['key' => 'overview', 'label' => 'Ringkasan & Anggota', 'count' => $activeCount],
                 ['key' => 'settings', 'label' => 'Posisi & Pengaturan', 'count' => $team->requirements->count()],
                 ['key' => 'candidates', 'label' => 'Cari Kandidat', 'count' => null],
-                ['key' => 'recruitment', 'label' => 'Lamaran & Undangan', 'count' => null],
+                ['key' => 'recruitment', 'label' => 'Lamaran & Undangan', 'count' => $pendingRecruitmentTotal > 0 ? $pendingRecruitmentTotal : null],
                 ['key' => 'advisor', 'label' => 'Dosen Pembimbing', 'count' => null],
             ]
             : [
@@ -1078,19 +1087,278 @@
         @endif
 
         <!-- ============================================================= -->
-        <!-- TAB 4: LAMARAN & UNDANGAN (Placeholder Terstruktur Fase 6)    -->
+        <!-- TAB 4: LAMARAN & UNDANGAN (Fase 6 — Live Ketua Tim)           -->
         <!-- ============================================================= -->
         @if ($isLeader && $activeTab === 'recruitment')
-            <section class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
-                <x-empty-state
-                    title="Pusat Persetujuan Lamaran & Undangan"
-                    description="Pada Fase 6, Ketua Tim dapat meninjau lamaran masuk (Terima/Tolak dengan proteksi kuota lockForUpdate) dan memantau status undangan terkirim langsung dari tab ini."
-                >
-                    <x-button :href="route('teams.show', ['team' => $team, 'tab' => 'overview'])" variant="outline" size="sm">
-                        Kembali ke Ringkasan Anggota
-                    </x-button>
-                </x-empty-state>
-            </section>
+            @php
+                $reqStatusBadge = static fn (RequestStatus $status): array => match ($status) {
+                    RequestStatus::PENDING => ['label' => 'Menunggu', 'variant' => 'warning'],
+                    RequestStatus::ACCEPTED => ['label' => 'Diterima', 'variant' => 'success'],
+                    RequestStatus::REJECTED => ['label' => 'Ditolak', 'variant' => 'error'],
+                    RequestStatus::EXPIRED => ['label' => 'Kedaluwarsa', 'variant' => 'neutral'],
+                    RequestStatus::CANCELLED => ['label' => 'Dibatalkan', 'variant' => 'neutral'],
+                };
+                $canAcceptMore = $competitionOpen && $team->status === TeamStatus::OPEN && $remainingSlots > 0;
+            @endphp
+
+            <div class="space-y-6">
+                @if (! $canAcceptMore)
+                    <div class="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-xs text-amber-800">
+                        <p class="font-bold">Penerimaan Anggota Sedang Tidak Aktif</p>
+                        <p class="mt-1">
+                            @if (! $competitionOpen)
+                                Kompetisi sudah berstatus <strong>CLOSED</strong> sehingga lamaran tidak lagi dapat diterima.
+                            @elseif ($remainingSlots === 0)
+                                Kuota tim sudah penuh (<strong>{{ $activeCount }}/{{ $maxMembers }}</strong>). Naikkan batas maksimal anggota di tab Pengaturan jika ingin menerima anggota baru.
+                            @else
+                                Status tim saat ini <strong>{{ $team->status->value }}</strong>. Buka status tim ke <strong>OPEN</strong> di tab Pengaturan agar dapat menerima lamaran.
+                            @endif
+                        </p>
+                    </div>
+                @endif
+
+                <!-- A. Lamaran Masuk (Incoming Join Requests) -->
+                <section class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-4">
+                        <div>
+                            <h2 class="text-base font-bold text-ink-primary">Lamaran Masuk (Join Requests)</h2>
+                            <p class="mt-0.5 text-xs text-ink-secondary">
+                                Tinjau mahasiswa yang melamar bergabung ke tim ini. Penerimaan secara otomatis menambahkan anggota ke ruang chat tim.
+                            </p>
+                        </div>
+                        <x-badge :variant="$pendingIncomingJoinRequestsCount > 0 ? 'warning' : 'neutral'" class="tabular-nums">
+                            {{ $pendingIncomingJoinRequestsCount }} Menunggu
+                        </x-badge>
+                    </div>
+
+                    @if ($incomingJoinRequests->isEmpty())
+                        <div class="mt-4">
+                            <x-empty-state
+                                title="Belum ada lamaran masuk"
+                                description="Pastikan status tim terbuka (OPEN) dan posisi kebutuhan sudah jelas agar mahasiswa dapat melamar ke tim ini."
+                            />
+                        </div>
+                    @else
+                        <div class="mt-4 space-y-3">
+                            @foreach ($incomingJoinRequests as $jr)
+                                @php
+                                    $applicant = $jr->user;
+                                    $applicantProfile = $applicant?->studentProfile;
+                                    $applicantAvatar = ($applicantProfile?->photo && Route::has('avatars.show'))
+                                        ? route('avatars.show', $applicant)
+                                        : null;
+                                    $applicantInitials = collect(explode(' ', trim((string) ($applicant?->name ?? 'M'))))
+                                        ->filter()
+                                        ->take(2)
+                                        ->map(fn (string $part): string => strtoupper(mb_substr($part, 0, 1)))
+                                        ->implode('');
+                                    $jrBadge = $reqStatusBadge($jr->status);
+                                    $isJrPending = $jr->status === RequestStatus::PENDING;
+                                @endphp
+
+                                <div class="rounded-xl border border-border-subtle bg-surface-canvas/70 p-4">
+                                    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                                        <div class="flex min-w-0 items-start gap-3.5">
+                                            <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-brand-light bg-brand-mint text-xs font-bold text-brand-dark">
+                                                @if ($applicantAvatar)
+                                                    <img src="{{ $applicantAvatar }}" alt="Foto {{ $applicant->name }}" class="h-full w-full object-cover">
+                                                @else
+                                                    <span>{{ $applicantInitials }}</span>
+                                                @endif
+                                            </div>
+
+                                            <div class="min-w-0 flex-1">
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <h3 class="text-sm font-bold text-ink-primary">{{ $applicant?->name }}</h3>
+                                                    <x-badge :variant="$jrBadge['variant']">{{ $jrBadge['label'] }}</x-badge>
+                                                    <span class="rounded-lg bg-brand-mint/75 px-2 py-0.5 text-[11px] font-semibold text-brand-dark">
+                                                        {{ $jr->requirement?->role_name ?? $jr->role_name }}
+                                                    </span>
+                                                </div>
+
+                                                <p class="mt-0.5 text-xs text-ink-secondary">
+                                                    @if ($applicantProfile?->prodi)
+                                                        {{ $applicantProfile->prodi }}
+                                                        @if ($applicantProfile->semester)
+                                                            &middot; Semester {{ $applicantProfile->semester }}
+                                                        @endif
+                                                        &middot;
+                                                    @endif
+                                                    <span class="tabular-nums">{{ DateTimeHelper::formatDateTimeWib($jr->created_at) }}</span>
+                                                </p>
+
+                                                @if ($applicant && $applicant->skills->isNotEmpty())
+                                                    <div class="mt-2 flex flex-wrap gap-1">
+                                                        @foreach ($applicant->skills->take(5) as $skill)
+                                                            <span class="rounded-md border border-border-subtle bg-white px-2 py-0.5 text-[11px] text-ink-secondary">
+                                                                {{ $skill->name }}
+                                                            </span>
+                                                        @endforeach
+                                                    </div>
+                                                @endif
+
+                                                @if ($jr->message)
+                                                    <p class="mt-2.5 rounded-lg border border-border-subtle bg-white px-3 py-2 text-xs leading-relaxed text-ink-primary">
+                                                        "{{ $jr->message }}"
+                                                    </p>
+                                                @endif
+
+                                                @if ($jr->cancel_reason)
+                                                    <p class="mt-1.5 text-[11px] text-ink-secondary">
+                                                        Catatan: {{ $jr->cancel_reason }}
+                                                    </p>
+                                                @endif
+                                            </div>
+                                        </div>
+
+                                        @if ($isJrPending)
+                                            <div class="flex shrink-0 items-center gap-2">
+                                                <x-button
+                                                    type="button"
+                                                    variant="primary"
+                                                    size="sm"
+                                                    :disabled="! $canAcceptMore"
+                                                    @click="$dispatch('open-modal', 'accept-jr-{{ $jr->id }}')"
+                                                >
+                                                    Terima
+                                                </x-button>
+
+                                                <x-button
+                                                    type="button"
+                                                    variant="danger"
+                                                    size="sm"
+                                                    @click="$dispatch('open-modal', 'reject-jr-{{ $jr->id }}')"
+                                                >
+                                                    Tolak
+                                                </x-button>
+                                            </div>
+
+                                            <x-confirm-modal
+                                                :name="'accept-jr-'.$jr->id"
+                                                title="Terima Lamaran Ini?"
+                                                :message="($applicant?->name ?? 'Mahasiswa ini').' akan diterima sebagai '.($jr->requirement?->role_name ?? $jr->role_name).' dan otomatis masuk ke ruang chat tim.'"
+                                                variant="primary"
+                                            >
+                                                <form method="POST" action="{{ route('join-requests.accept', $jr) }}">
+                                                    @csrf
+                                                    <x-button type="submit" variant="primary" size="sm">Ya, Terima Anggota</x-button>
+                                                </form>
+                                            </x-confirm-modal>
+
+                                            <x-confirm-modal
+                                                :name="'reject-jr-'.$jr->id"
+                                                title="Tolak Lamaran Ini?"
+                                                :message="'Lamaran dari '.($applicant?->name ?? 'mahasiswa ini').' akan ditolak dan pemohon akan menerima notifikasi.'"
+                                                variant="danger"
+                                            >
+                                                <form method="POST" action="{{ route('join-requests.reject', $jr) }}">
+                                                    @csrf
+                                                    <x-button type="submit" variant="danger" size="sm">Ya, Tolak</x-button>
+                                                </form>
+                                            </x-confirm-modal>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </section>
+
+                <!-- B. Undangan Terkirim (Sent Invitations) -->
+                <section class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-4">
+                        <div>
+                            <h2 class="text-base font-bold text-ink-primary">Undangan Terkirim (Sent Invitations)</h2>
+                            <p class="mt-0.5 text-xs text-ink-secondary">
+                                Pantau status undangan yang kamu kirimkan kepada kandidat mahasiswa.
+                            </p>
+                        </div>
+                        <x-badge :variant="$pendingSentInvitationsCount > 0 ? 'info' : 'neutral'" class="tabular-nums">
+                            {{ $pendingSentInvitationsCount }} Menunggu Respons
+                        </x-badge>
+                    </div>
+
+                    @if ($sentInvitations->isEmpty())
+                        <div class="mt-4">
+                            <x-empty-state
+                                title="Belum ada undangan terkirim"
+                                description="Pada Fase 7, kamu dapat mengundang kandidat terbaik langsung dari tab Cari Kandidat sesuai posisi kebutuhan tim."
+                            />
+                        </div>
+                    @else
+                        <div class="mt-4 space-y-3">
+                            @foreach ($sentInvitations as $inv)
+                                @php
+                                    $receiver = $inv->receiver;
+                                    $receiverProfile = $receiver?->studentProfile;
+                                    $isInvPending = $inv->status === RequestStatus::PENDING;
+                                    $isInvExpiredNow = $inv->expires_at !== null && $inv->expires_at->isPast();
+                                    $invEffectiveStatus = ($isInvPending && $isInvExpiredNow) ? RequestStatus::EXPIRED : $inv->status;
+                                    $invBadge = $reqStatusBadge($invEffectiveStatus);
+                                @endphp
+
+                                <div class="rounded-xl border border-border-subtle bg-surface-canvas/70 p-4">
+                                    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                        <div class="min-w-0 flex-1">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <h3 class="text-sm font-bold text-ink-primary">{{ $receiver?->name }}</h3>
+                                                <x-badge :variant="$invBadge['variant']">{{ $invBadge['label'] }}</x-badge>
+                                                <span class="rounded-lg bg-brand-mint/75 px-2 py-0.5 text-[11px] font-semibold text-brand-dark">
+                                                    {{ $inv->requirement?->role_name ?? $inv->role_name }}
+                                                </span>
+                                            </div>
+
+                                            <p class="mt-0.5 text-xs text-ink-secondary">
+                                                @if ($receiverProfile?->prodi)
+                                                    {{ $receiverProfile->prodi }}
+                                                    @if ($receiverProfile->semester)
+                                                        &middot; Semester {{ $receiverProfile->semester }}
+                                                    @endif
+                                                    &middot;
+                                                @endif
+                                                @if ($inv->expires_at)
+                                                    <span class="tabular-nums">Batas: {{ DateTimeHelper::formatDateTimeWib($inv->expires_at) }}</span>
+                                                @endif
+                                            </p>
+
+                                            @if ($inv->message)
+                                                <p class="mt-2 rounded-lg border border-border-subtle bg-white px-3 py-2 text-xs text-ink-primary">
+                                                    "{{ $inv->message }}"
+                                                </p>
+                                            @endif
+                                        </div>
+
+                                        @if ($isInvPending && ! $isInvExpiredNow)
+                                            <div class="shrink-0">
+                                                <x-button
+                                                    type="button"
+                                                    variant="danger"
+                                                    size="sm"
+                                                    @click="$dispatch('open-modal', 'cancel-inv-{{ $inv->id }}')"
+                                                >
+                                                    Batalkan Undangan
+                                                </x-button>
+
+                                                <x-confirm-modal
+                                                    :name="'cancel-inv-'.$inv->id"
+                                                    title="Batalkan Undangan Ini?"
+                                                    :message="'Undangan kepada '.($receiver?->name ?? 'kandidat ini').' akan dibatalkan.'"
+                                                    variant="danger"
+                                                >
+                                                    <form method="POST" action="{{ route('invitations.cancel', $inv) }}">
+                                                        @csrf
+                                                        <x-button type="submit" variant="danger" size="sm">Ya, Batalkan</x-button>
+                                                    </form>
+                                                </x-confirm-modal>
+                                            </div>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </section>
+            </div>
         @endif
 
         <!-- ============================================================= -->

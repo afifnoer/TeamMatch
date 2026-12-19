@@ -10,6 +10,7 @@ use App\Models\ConversationMember;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -18,6 +19,10 @@ use Illuminate\Support\Facades\Gate;
 
 class TeamMemberController extends Controller
 {
+    public function __construct(
+        private readonly NotificationService $notificationService,
+    ) {}
+
     /**
      * Ketua mengeluarkan anggota aktif dari tim (BR-11, SR-05, BR-10).
      * Status anggota -> REMOVED, dikeluarkan dari chat tim, dan status FULL tetap FULL.
@@ -63,6 +68,18 @@ class TeamMemberController extends Controller
         }
 
         Cache::forget('landing:public_data');
+
+        $this->notificationService->send(
+            user: $user->id,
+            type: 'member_removed',
+            title: "Kamu Dikeluarkan dari {$team->name}",
+            message: "Ketua Tim {$team->name} telah mengeluarkan kamu dari keanggotaan dan ruang chat tim.",
+            data: [
+                'url' => route('teams.my', [], false),
+                'entity_type' => 'team',
+                'entity_id' => $team->id,
+            ],
+        );
 
         return redirect()
             ->route('teams.show', ['team' => $team, 'tab' => 'overview'])
@@ -131,6 +148,18 @@ class TeamMemberController extends Controller
 
         Cache::forget('landing:public_data');
 
+        $this->notificationService->send(
+            user: $team->leader_id,
+            type: 'member_left',
+            title: "Anggota Keluar dari {$team->name}",
+            message: "{$user->name} telah keluar sendiri dari {$team->name}.",
+            data: [
+                'url' => route('teams.show', ['team' => $team, 'tab' => 'overview'], false),
+                'entity_type' => 'team',
+                'entity_id' => $team->id,
+            ],
+        );
+
         return redirect()
             ->route('teams.my')
             ->with('success', "Kamu telah keluar dari tim {$team->name}.");
@@ -196,6 +225,18 @@ class TeamMemberController extends Controller
         }
 
         $newLeaderName = $result['name'] ?? 'anggota terpilih';
+
+        $this->notificationService->send(
+            user: $newLeaderId,
+            type: 'leader_transferred',
+            title: "Kamu Kini Menjadi Ketua Tim {$team->name}",
+            message: "Jabatan Ketua Tim {$team->name} telah dialihkan kepadamu. Kamu kini memiliki akses penuh untuk mengelola tim.",
+            data: [
+                'url' => route('teams.show', ['team' => $team, 'tab' => 'overview'], false),
+                'entity_type' => 'team',
+                'entity_id' => $team->id,
+            ],
+        );
 
         return redirect()
             ->route('teams.show', ['team' => $team, 'tab' => 'overview'])
