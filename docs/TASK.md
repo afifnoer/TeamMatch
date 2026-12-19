@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **45 `DONE`**, **15 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 8** selesai & terverifikasi) |
+| **Status Progres** | **50 `DONE`**, **10 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 9** selesai & terverifikasi) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -1215,7 +1215,7 @@
 ## Fase 9 — Ruang Chat Tim Real-Time (Laravel Reverb) & Scheduler Otomatis
 
 #### TASK-046 — Instalasi & Konfigurasi Laravel Reverb, Laravel Echo, Pusher JS & `routes/channels.php`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 9 — Ruang Chat Tim Real-Time (Laravel Reverb) & Scheduler Otomatis
 - Dependencies: TASK-012, TASK-027
@@ -1232,15 +1232,15 @@
 - Perbarui `.env.example` dengan variabel `REVERB_*` dan `VITE_REVERB_*`.
 
 **Acceptance Criteria:**
-- [ ] `php artisan reverb:start` dapat berjalan tanpa error konfigurasi dan `npm run build` mem-bundle `laravel-echo` + `pusher-js`.
-- [ ] Otorisasi channel menolak pengguna non-anggota tim dan pengguna nonaktif (`is_active = false`).
+- [x] `php artisan reverb:start` dapat berjalan tanpa error konfigurasi dan `npm run build` mem-bundle `laravel-echo` + `pusher-js`.
+- [x] Otorisasi channel menolak pengguna non-anggota tim dan pengguna nonaktif (`is_active = false`).
 
 **Verification:** Jalankan `npm run build`, uji startup `php artisan reverb:start`, dan verifikasi callback `routes/channels.php` di `TASK-050`.
 
 ---
 
 #### TASK-047 — `ConversationPolicy`, Events (`MessageSent`, `NotificationCreated`) & `ChatController`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 9 — Ruang Chat Tim Real-Time (Laravel Reverb) & Scheduler Otomatis
 - Dependencies: TASK-032, TASK-046
@@ -1263,17 +1263,17 @@
 - Daftarkan 4 route chat di `routes/web.php` (`ROUTES_CONTRACT` §2.10).
 
 **Acceptance Criteria:**
-- [ ] Non-anggota tim (termasuk Admin) menerima `403` pada seluruh rute chat (`AC-11.1`).
-- [ ] Pengiriman pesan saat lomba `CLOSED` tetap berhasil (`201`) dan men-dispatch event `MessageSent` (`AC-11.2`).
-- [ ] Pengiriman pesan saat tim `COMPLETED` ditolak `403`.
-- [ ] `NotificationService` menyiarkan `NotificationCreated` ke channel privat user penerima.
+- [x] Non-anggota tim (termasuk Admin) menerima `403` pada seluruh rute chat (`AC-11.1`).
+- [x] Pengiriman pesan saat lomba `CLOSED` tetap berhasil (`201`) dan men-dispatch event `MessageSent` (`AC-11.2`).
+- [x] Pengiriman pesan saat tim `COMPLETED` ditolak `403`.
+- [x] `NotificationService` menyiarkan `NotificationCreated` ke channel privat user penerima.
 
 **Verification:** Uji lewat Feature Test di `TASK-050`.
 
 ---
 
 #### TASK-048 — UI Ruang Chat Tim Real-Time (`chat/index.blade.php`, Badge `Dosen`, Mode `COMPLETED`) & Real-Time Topbar Notifikasi
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 9 — Ruang Chat Tim Real-Time (Laravel Reverb) & Scheduler Otomatis
 - Dependencies: TASK-016, TASK-047
@@ -1289,17 +1289,17 @@
 - Update `resources/views/layouts/app.blade.php`: pasang listener Echo `private-user.{userId}` untuk memperbarui angka badge notifikasi Topbar & menambahkan item notifikasi baru ke dropdown secara real-time.
 
 **Acceptance Criteria:**
-- [ ] Pesan yang dikirim satu peserta muncul secara real-time di browser peserta lain tanpa refresh halaman.
-- [ ] Payload `<script>alert(1)</script>` di pesan chat tampil sebagai teks biasa (aman XSS).
-- [ ] Badge `Dosen` tampil pada pesan pembimbing dan kotak input terkunci menjadi banner *read-only* saat tim `COMPLETED`.
-- [ ] Badge notifikasi Topbar bertambah secara real-time saat event `NotificationCreated` diterima.
+- [x] Pesan yang dikirim satu peserta muncul secara real-time di browser peserta lain tanpa refresh halaman.
+- [x] Payload `<script>alert(1)</script>` di pesan chat tampil sebagai teks biasa (aman XSS).
+- [x] Badge `Dosen` tampil pada pesan pembimbing dan kotak input terkunci menjadi banner *read-only* saat tim `COMPLETED`.
+- [x] Badge notifikasi Topbar bertambah secara real-time saat event `NotificationCreated` diterima.
 
 **Verification:** Jalankan `php artisan reverb:start` dan uji chat 2 browser berbeda (Mahasiswa & Dosen) serta uji input XSS.
 
 ---
 
 #### TASK-049 — Scheduled Commands (`AutoCloseCompetitionsCommand`, `AutoExpireRequestsCommand`) & `routes/console.php`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 9 — Ruang Chat Tim Real-Time (Laravel Reverb) & Scheduler Otomatis
 - Dependencies: TASK-033, TASK-042
@@ -1319,16 +1319,16 @@
   - `Schedule::command('requests:auto-expire')->everyFifteenMinutes()->withoutOverlapping();`
 
 **Acceptance Criteria:**
-- [ ] `php artisan competitions:auto-close` mengubah kompetisi melewati `registration_end` ke `CLOSED` dan menutup seluruh pending requests terkait + mengirim notifikasi.
-- [ ] `php artisan requests:auto-expire` menandai undangan & pengajuan dosen melewati `expires_at` menjadi `EXPIRED` + mengirim notifikasi.
-- [ ] `php artisan schedule:list` menampilkan kedua jadwal dengan interval 5 menit dan 15 menit.
+- [x] `php artisan competitions:auto-close` mengubah kompetisi melewati `registration_end` ke `CLOSED` dan menutup seluruh pending requests terkait + mengirim notifikasi.
+- [x] `php artisan requests:auto-expire` menandai undangan & pengajuan dosen melewati `expires_at` menjadi `EXPIRED` + mengirim notifikasi.
+- [x] `php artisan schedule:list` menampilkan kedua jadwal dengan interval 5 menit dan 15 menit.
 
 **Verification:** Jalankan `php artisan schedule:list` dan uji kedua perintah lewat Feature Test di `TASK-050`.
 
 ---
 
 #### TASK-050 — Feature Test Chat Real-Time, Akses Non-Anggota (`403`), Lomba `CLOSED`/Tim `COMPLETED`, & Artisan Scheduler
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 9 — Ruang Chat Tim Real-Time (Laravel Reverb) & Scheduler Otomatis
 - Dependencies: TASK-047, TASK-048, TASK-049
@@ -1347,7 +1347,7 @@
   - Uji `requests:auto-expire`: invitation & advisor request lewat `expires_at` → `EXPIRED` + notifikasi ke pengirim.
 
 **Acceptance Criteria:**
-- [ ] Seluruh `AC-11.1`, `AC-11.2`, `BR-26`, dan `SRS` §5.1 lulus 100%.
+- [x] Seluruh `AC-11.1`, `AC-11.2`, `BR-26`, dan `SRS` §5.1 lulus 100%.
 
 **Verification:** Jalankan `php artisan test tests/Feature/ChatTest.php tests/Feature/ScheduledCommandsTest.php`.
 
