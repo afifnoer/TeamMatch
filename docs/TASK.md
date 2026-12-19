@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **36 `DONE`**, **24 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 6** selesai & terverifikasi) |
+| **Status Progres** | **41 `DONE`**, **19 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 7** selesai & terverifikasi) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -981,7 +981,7 @@
 ## Fase 7 — Mesin Rekomendasi Dua Arah (*Rule-Based* 5 Parameter)
 
 #### TASK-037 — Penyelarasan `RecommendationEngineInterface` & Implementasi `RuleBasedRecommendationService`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 7 — Mesin Rekomendasi Dua Arah (*Rule-Based* 5 Parameter)
 - Dependencies: TASK-009, TASK-027
@@ -1004,16 +1004,16 @@
   - Generate `breakdown` (5 angka) dan `reasons[]` deterministik yang tidak kosong (`AC-10.3`).
 
 **Acceptance Criteria:**
-- [ ] Seluruh bobot dan skor netral dibaca dari `config('teammatch.recommendation.*')` tanpa hardcode (`NFR-05`).
-- [ ] Setiap item hasil selalu memiliki `score` (`0–100`, 2 desimal), `breakdown` (5 parameter), dan `reasons[]` tidak kosong (`AC-10.3`).
-- [ ] Kompetisi `CLOSED` tidak menghasilkan rekomendasi baru; tim `FULL`/`CLOSED` tidak muncul di Mode A (`AC-10.2`); mahasiswa `NOT_AVAILABLE` atau sudah aktif di tim lain pada lomba sama tidak muncul di Mode B (`AC-10.1`).
+- [x] Seluruh bobot dan skor netral dibaca dari `config('teammatch.recommendation.*')` tanpa hardcode (`NFR-05`).
+- [x] Setiap item hasil selalu memiliki `score` (`0–100`, 2 desimal), `breakdown` (5 parameter), dan `reasons[]` tidak kosong (`AC-10.3`).
+- [x] Kompetisi `CLOSED` tidak menghasilkan rekomendasi baru; tim `FULL`/`CLOSED` tidak muncul di Mode A (`AC-10.2`); mahasiswa `NOT_AVAILABLE` atau sudah aktif di tim lain pada lomba sama tidak muncul di Mode B (`AC-10.1`).
 
 **Verification:** Jalankan Unit Test perhitungan 5 parameter di `TASK-041`.
 
 ---
 
 #### TASK-038 — Optimasi Anti-N+1, Caching Versioned/Redis (TTL 5 mnt) + Invalidation, & `PersistRecommendationHistoryJob`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 7 — Mesin Rekomendasi Dua Arah (*Rule-Based* 5 Parameter)
 - Dependencies: TASK-037
@@ -1027,16 +1027,16 @@
 - Buat `app/Jobs/PersistRecommendationHistoryJob.php` untuk bulk-insert hasil ke tabel `recommendations` secara async (`mode = 'rule_based'`, `algorithm_version` dari config).
 
 **Acceptance Criteria:**
-- [ ] Total SQL query per panggilan rekomendasi (saat cache miss) konstan `<= 6–8 query` meski jumlah tim/kandidat bertambah (bebas N+1).
-- [ ] Cache hit mengembalikan hasil tanpa query ulang dan otomatis ter-invalidasi saat profil mahasiswa atau kebutuhan tim diubah.
-- [ ] `PersistRecommendationHistoryJob` ter-dispatch dan menyimpan record lengkap (`score`, `breakdown`, `explanation`, `algorithm_version`) ke tabel `recommendations`.
+- [x] Total SQL query per panggilan rekomendasi (saat cache miss) konstan `<= 6–8 query` meski jumlah tim/kandidat bertambah (bebas N+1).
+- [x] Cache hit mengembalikan hasil tanpa query ulang dan otomatis ter-invalidasi saat profil mahasiswa atau kebutuhan tim diubah.
+- [x] `PersistRecommendationHistoryJob` ter-dispatch dan menyimpan record lengkap (`score`, `breakdown`, `explanation`, `algorithm_version`) ke tabel `recommendations`.
 
 **Verification:** Uji jumlah query (`DB::enableQueryLog()`), cache invalidation, dan `Queue::fake()` di `TASK-041`.
 
 ---
 
 #### TASK-039 — UI & Controller `Cari Tim` (Mode A + Semua Tim Filter/Pagination) & Integrasi Tab 3 `Cari Kandidat` (Mode B)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 7 — Mesin Rekomendasi Dua Arah (*Rule-Based* 5 Parameter)
 - Dependencies: TASK-030, TASK-035, TASK-037, TASK-038
@@ -1052,17 +1052,17 @@
 - Daftarkan route `teams.explore` di `routes/web.php` (`ROUTES_CONTRACT` §2.6).
 
 **Acceptance Criteria:**
-- [ ] Mahasiswa dapat melihat rekomendasi tim (Mode A) per lomba `OPEN` lengkap dengan persentase kecocokan dan alasan `✓`.
-- [ ] Tab `Semua Tim` mendukung seluruh parameter filter `SRS-FR-06` dan tidak menampilkan tim `CLOSED` secara default (`AC-06.1`).
-- [ ] Ketua Tim pada Tab 3 (`Cari Kandidat`) dapat menyaring kandidat per posisi FE/BE dan langsung mengirim undangan (`Invitation`).
-- [ ] Tidak ada `nim` atau `email` kandidat yang tampil pada daftar Mode B (`SR-03`).
+- [x] Mahasiswa dapat melihat rekomendasi tim (Mode A) per lomba `OPEN` lengkap dengan persentase kecocokan dan alasan `✓`.
+- [x] Tab `Semua Tim` mendukung seluruh parameter filter `SRS-FR-06` dan tidak menampilkan tim `CLOSED` secara default (`AC-06.1`).
+- [x] Ketua Tim pada Tab 3 (`Cari Kandidat`) dapat menyaring kandidat per posisi FE/BE dan langsung mengirim undangan (`Invitation`).
+- [x] Tidak ada `nim` atau `email` kandidat yang tampil pada daftar Mode B (`SR-03`).
 
 **Verification:** Uji Mode A di `/teams/explore` dan Mode B + kirim undangan dari Tab 3 `/teams/{team}?tab=candidates`.
 
 ---
 
 #### TASK-040 — Integrasi Widget Rekomendasi Teratas & Kompetisi Segera Tutup pada Dashboard Mahasiswa
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P2
 - Phase: Fase 7 — Mesin Rekomendasi Dua Arah (*Rule-Based* 5 Parameter)
 - Dependencies: TASK-016, TASK-039
@@ -1075,15 +1075,15 @@
   - Grid kanan: maks. 3 Kompetisi `OPEN` dengan `registration_end` terdekat + ringkasan jumlah tim aktif, undangan masuk, dan lamaran pending.
 
 **Acceptance Criteria:**
-- [ ] Dashboard Mahasiswa menampilkan data nyata (bukan placeholder) dan memiliki empty state bersih bila belum ada lomba/rekomendasi.
-- [ ] Banner peringatan amber tetap muncul jika `profile_completion < 70%`.
+- [x] Dashboard Mahasiswa menampilkan data nyata (bukan placeholder) dan memiliki empty state bersih bila belum ada lomba/rekomendasi.
+- [x] Banner peringatan amber tetap muncul jika `profile_completion < 70%`.
 
 **Verification:** Login sebagai mahasiswa profil `< 70%` dan `>= 70%` lalu verifikasi isi `/student/dashboard`.
 
 ---
 
 #### TASK-041 — Unit, Feature & Anti-N+1 Performance Test Mesin Rekomendasi Mode A & Mode B
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 7 — Mesin Rekomendasi Dua Arah (*Rule-Based* 5 Parameter)
 - Dependencies: TASK-037, TASK-038, TASK-039
@@ -1100,8 +1100,8 @@
   - Uji Anti-N+1 (`DB::enableQueryLog()` konstan) dan cache invalidation saat profil/tim diupdate.
 
 **Acceptance Criteria:**
-- [ ] Seluruh kasus matematis 5 parameter & edge case lulus dengan presisi 2 desimal.
-- [ ] Jumlah query rekomendasi terbukti konstan (bebas N+1) dan cache invalidation bekerja otomatis.
+- [x] Seluruh kasus matematis 5 parameter & edge case lulus dengan presisi 2 desimal.
+- [x] Jumlah query rekomendasi terbukti konstan (bebas N+1) dan cache invalidation bekerja otomatis.
 
 **Verification:** Jalankan `php artisan test tests/Unit/Services/RuleBasedRecommendationServiceTest.php tests/Feature/RecommendationTest.php`.
 
