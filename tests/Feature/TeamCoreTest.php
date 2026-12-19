@@ -276,9 +276,11 @@ class TeamCoreTest extends TestCase
             ->assertSee('Tim Arsip Juara')
             ->assertDontSee('Tim Aktif Nusantara');
 
-        // Ketua boleh melihat /teams/{team}, non-anggota ditolak 403 (sebelum TASK-030)
+        // DEC-19: Ketua boleh melihat /teams/{team}, non-anggota diarahkan ke /teams/{team}/public
         $this->actingAs($leader)->get(route('teams.show', $activeTeam))->assertOk();
-        $this->actingAs($outsider)->get(route('teams.show', $activeTeam))->assertForbidden();
+        $this->actingAs($outsider)
+            ->get(route('teams.show', $activeTeam))
+            ->assertRedirect(route('teams.public.show', $activeTeam));
     }
 
     public function test_update_team_enforces_policy_dec15_auto_full_and_dec16_leader_access(): void
