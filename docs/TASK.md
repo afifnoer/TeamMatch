@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **41 `DONE`**, **19 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 7** selesai & terverifikasi) |
+| **Status Progres** | **45 `DONE`**, **15 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 8** selesai & terverifikasi) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -1110,7 +1110,7 @@
 ## Fase 8 — Direktori & Pengajuan Dosen Pembimbing + Portal Dosen
 
 #### TASK-042 — Implementasi `AdvisorService` (`BR-17`–`BR-21`: Guard `min_members`, Lock Accept, Auto-Join Chat, Detach/Resign)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 8 — Direktori & Pengajuan Dosen Pembimbing + Portal Dosen
 - Dependencies: TASK-027, TASK-032
@@ -1128,17 +1128,17 @@
   - `resignByLecturer(Team $team, User $lecturer, ?string $reason)`: saat `OPEN` alasan opsional; saat `CLOSED` **wajib** `reason` (mundur darurat `BR-21`); tolak jika tim sudah `COMPLETED`; kosongkan `advisor_id`, keluarkan dari `conversation_members`, notifikasi ketua & anggota.
 
 **Acceptance Criteria:**
-- [ ] Pengajuan ditolak jika `active_members < min_members` (`AC-09.1`), sudah ada pembimbing aktif, atau masih ada 1 pengajuan `PENDING` (`AC-09.2`).
-- [ ] Saat diterima, dosen resmi tercatat di `teams.advisor_id` dan otomatis masuk `conversation_members` (`BR-20`).
-- [ ] Satu dosen dapat menjadi pembimbing aktif di banyak tim sekaligus (`AC-09.3`, `BR-19`).
-- [ ] Mundur dosen saat lomba `CLOSED` mewajibkan `reason` (`BR-21`).
+- [x] Pengajuan ditolak jika `active_members < min_members` (`AC-09.1`), sudah ada pembimbing aktif, atau masih ada 1 pengajuan `PENDING` (`AC-09.2`).
+- [x] Saat diterima, dosen resmi tercatat di `teams.advisor_id` dan otomatis masuk `conversation_members` (`BR-20`).
+- [x] Satu dosen dapat menjadi pembimbing aktif di banyak tim sekaligus (`AC-09.3`, `BR-19`).
+- [x] Mundur dosen saat lomba `CLOSED` mewajibkan `reason` (`BR-21`).
 
 **Verification:** Uji seluruh metode `AdvisorService` melalui Feature Test di `TASK-045`.
 
 ---
 
 #### TASK-043 — `AdvisorRequestPolicy`, FormRequests, `AdvisorRequestController` & Integrasi Tab 5 `Dosen Pembimbing`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 8 — Direktori & Pengajuan Dosen Pembimbing + Portal Dosen
 - Dependencies: TASK-029, TASK-042
@@ -1155,15 +1155,15 @@
 - Daftarkan 6 route `AdvisorRequestController` di `routes/web.php` (`ROUTES_CONTRACT` §2.9).
 
 **Acceptance Criteria:**
-- [ ] Ketua Tim dapat mencari dosen, mengirim pengajuan, membatalkan pengajuan `PENDING`, dan melepas pembimbing saat lomba `OPEN`.
-- [ ] Non-ketua atau dosen lain menerima `403` saat mencoba memanggil aksi lintas kepemilikan.
+- [x] Ketua Tim dapat mencari dosen, mengirim pengajuan, membatalkan pengajuan `PENDING`, dan melepas pembimbing saat lomba `OPEN`.
+- [x] Non-ketua atau dosen lain menerima `403` saat mencoba memanggil aksi lintas kepemilikan.
 
 **Verification:** Uji Tab 5 di `/teams/{team}?tab=advisor` dan jalankan Feature Test di `TASK-045`.
 
 ---
 
 #### TASK-044 — Portal Dosen Pembimbing (`Lecturer\*` Controllers & Blade Views 6 Menu)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 8 — Direktori & Pengajuan Dosen Pembimbing + Portal Dosen
 - Dependencies: TASK-016, TASK-042, TASK-043
@@ -1181,16 +1181,16 @@
 - Daftarkan 6 route portal dosen di `routes/web.php` (`ROUTES_CONTRACT` §2.9).
 
 **Acceptance Criteria:**
-- [ ] Dosen dapat mengubah status `Bersedia Membimbing` ↔ `Penuh` dari Dashboard maupun Profil Dosen.
-- [ ] Dosen dapat menerima atau menolak pengajuan bimbingan (dengan alasan opsional) dan membimbing banyak tim sekaligus.
-- [ ] Halaman detail tim bimbingan bersifat *read-only* (dosen tidak dapat mengedit posisi, anggota, atau rekrutmen — `BR-20`).
+- [x] Dosen dapat mengubah status `Bersedia Membimbing` ↔ `Penuh` dari Dashboard maupun Profil Dosen.
+- [x] Dosen dapat menerima atau menolak pengajuan bimbingan (dengan alasan opsional) dan membimbing banyak tim sekaligus.
+- [x] Halaman detail tim bimbingan bersifat *read-only* (dosen tidak dapat mengedit posisi, anggota, atau rekrutmen — `BR-20`).
 
 **Verification:** Login sebagai akun Dosen demo, uji terima/tolak pengajuan, lihat detail tim, ubah status, dan mundur bimbingan.
 
 ---
 
 #### TASK-045 — Feature Test Pengajuan Dosen, Multi-Tim (`BR-19`), Auto-Join Chat (`BR-20`) & Pelepasan/Mundur (`BR-21`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 8 — Direktori & Pengajuan Dosen Pembimbing + Portal Dosen
 - Dependencies: TASK-043, TASK-044
@@ -1206,7 +1206,7 @@
   - Uji `BR-21`: lepas oleh ketua (sukses saat `OPEN`, ditolak saat `CLOSED`), mundur oleh dosen (wajib `reason` saat `CLOSED`), dan beban `active_teams_count` berkurang saat tim ditandai `COMPLETED`.
 
 **Acceptance Criteria:**
-- [ ] Seluruh `AC-09.1`–`AC-09.3` dan `BR-17`–`BR-21` terverifikasi lulus 100%.
+- [x] Seluruh `AC-09.1`–`AC-09.3` dan `BR-17`–`BR-21` terverifikasi lulus 100%.
 
 **Verification:** Jalankan `php artisan test tests/Feature/AdvisorTest.php`.
 
