@@ -13,6 +13,7 @@ use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -258,7 +259,7 @@ class ChatController extends Controller
             ->values();
     }
 
-    private function markConversationReadForUser(Conversation $conversation, User $user): \Illuminate\Support\Carbon
+    private function markConversationReadForUser(Conversation $conversation, User $user): Carbon
     {
         $now = now();
 

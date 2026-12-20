@@ -1,19 +1,32 @@
 @props([
     'variant' => 'neutral', // success | warning | error | info | neutral
+    'dot' => false,
 ])
 
 @php
     $variants = [
-        'success' => 'bg-brand-mint text-brand-dark border border-brand-light/70',
-        'warning' => 'bg-amber-100 text-amber-800 border border-amber-200',
-        'error' => 'bg-red-100 text-red-700 border border-red-200',
-        'info' => 'bg-blue-100 text-blue-700 border border-blue-200',
-        'neutral' => 'bg-slate-100 text-slate-600 border border-slate-200',
+        'success' => 'bg-emerald-50 text-brand-dark ring-1 ring-inset ring-brand-primary/20',
+        'warning' => 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-600/20',
+        'error' => 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/20',
+        'info' => 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-600/20',
+        'neutral' => 'bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-300/60',
     ];
 
-    $classes = 'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold leading-5 ' . ($variants[$variant] ?? $variants['neutral']);
+    $dotColors = [
+        'success' => 'bg-brand-primary',
+        'warning' => 'bg-amber-500',
+        'error' => 'bg-red-500',
+        'info' => 'bg-blue-500',
+        'neutral' => 'bg-slate-400',
+    ];
+
+    $showDot = filter_var($dot, FILTER_VALIDATE_BOOLEAN);
+    $classes = 'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-semibold leading-5 whitespace-nowrap ' . ($variants[$variant] ?? $variants['neutral']);
 @endphp
 
 <span {{ $attributes->merge(['class' => $classes]) }}>
+    @if ($showDot)
+        <span class="h-1.5 w-1.5 shrink-0 rounded-full {{ $dotColors[$variant] ?? $dotColors['neutral'] }}" aria-hidden="true"></span>
+    @endif
     {{ $slot }}
 </span>

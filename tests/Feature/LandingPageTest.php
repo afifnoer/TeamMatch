@@ -113,12 +113,12 @@ class LandingPageTest extends TestCase
         // Menjalankan seeder ulang tidak boleh error atau menggandakan data demo
         $this->seed();
 
-        $this->assertSame(9, $firstCounts['users']); // 1 Admin + 3 Dosen + 5 Mahasiswa
-        $this->assertGreaterThanOrEqual(15, $firstCounts['skills']);
-        $this->assertGreaterThanOrEqual(10, $firstCounts['interests']);
-        $this->assertSame(6, $firstCounts['competitions']); // 5 OPEN + 1 CLOSED
-        $this->assertSame(4, $firstCounts['teams']);
-        $this->assertSame(4, $firstCounts['conversations']);
+        $this->assertGreaterThanOrEqual(20, $firstCounts['users']); // Admin + Dosen + Mahasiswa
+        $this->assertGreaterThanOrEqual(25, $firstCounts['skills']);
+        $this->assertGreaterThanOrEqual(12, $firstCounts['interests']);
+        $this->assertGreaterThanOrEqual(10, $firstCounts['competitions']); // OPEN + CLOSED
+        $this->assertGreaterThanOrEqual(8, $firstCounts['teams']);
+        $this->assertSame($firstCounts['teams'], $firstCounts['conversations']);
 
         $this->assertSame($firstCounts['users'], User::query()->count());
         $this->assertSame($firstCounts['competitions'], Competition::query()->count());
@@ -165,5 +165,30 @@ class LandingPageTest extends TestCase
         $this->assertDatabaseCount('invitations', 1);
         $this->assertDatabaseCount('advisor_requests', 1);
         $this->assertDatabaseCount('messages', 1);
+    }
+
+    public function test_landing_page_works_across_cached_requests_with_serialized_database_store(): void
+    {
+        $admin = User::factory()->admin()->create();
+        Competition::factory()->open()->verified()->create([
+            'created_by' => $admin->id,
+            'name' => 'Lomba Cache Serialisasi 2026',
+        ]);
+
+        config([
+            'cache.default' => 'database',
+            'cache.serializable_classes' => false,
+        ]);
+        Cache::store('database')->forget('landing:public_data');
+
+        // Request 1: mengisi database cache
+        $this->get(route('landing'))
+            ->assertOk()
+            ->assertSee('Lomba Cache Serialisasi 2026');
+
+        // Request 2: membaca hasil unserialize dari database cache (allowed_classes = false)
+        $this->get(route('landing'))
+            ->assertOk()
+            ->assertSee('Lomba Cache Serialisasi 2026');
     }
 }

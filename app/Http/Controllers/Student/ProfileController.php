@@ -122,6 +122,7 @@ class ProfileController extends Controller
 
         return redirect()
             ->route('student.profile.edit')
+            ->with('active_tab', 'profile')
             ->with('success', "Profil berhasil diperbarui! Kelengkapan profil Anda sekarang {$percentage}%.");
     }
 
@@ -154,6 +155,7 @@ class ProfileController extends Controller
 
         return redirect()
             ->route('student.profile.edit')
+            ->with('active_tab', 'profile')
             ->with('success', "Foto profil berhasil diperbarui! Kelengkapan profil Anda sekarang {$percentage}%.");
     }
 
@@ -177,6 +179,7 @@ class ProfileController extends Controller
 
         return redirect()
             ->route('student.profile.edit')
+            ->with('active_tab', 'profile')
             ->with('success', "Foto profil berhasil dihapus. Kelengkapan profil Anda sekarang {$percentage}%.");
     }
 

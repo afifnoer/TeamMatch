@@ -20,13 +20,13 @@ class LandingController extends Controller
      */
     public function index(): View
     {
-        $publicData = Cache::remember('landing:public_data', 60, function (): array {
+        $loadPublicData = function (): array {
             $competitions = $this->fetchOpenCompetitions();
 
             return [
                 'competitions' => $competitions,
                 'stats' => [
-                    'open_competitions_count' => $competitions->count(),
+                    'open_competitions_count' => count($competitions),
                     'teams_count' => Team::query()->count(),
                     'students_count' => User::query()
                         ->where('role', UserRole::STUDENT->value)
@@ -38,10 +38,23 @@ class LandingController extends Controller
                         ->count(),
                 ],
             ];
-        });
+        };
+
+        /**
+         * Simpan hanya array skalar murni di cache agar 100% kompatibel dengan Laravel 13
+         * `serializable_classes => false` pada driver database/redis/file.
+         *
+         * @var array{competitions: mixed, stats: array<string, int>} $publicData
+         */
+        $publicData = Cache::remember('landing:public_data', 60, $loadPublicData);
+
+        if (! is_array($publicData['competitions'] ?? null)) {
+            Cache::forget('landing:public_data');
+            $publicData = Cache::remember('landing:public_data', 60, $loadPublicData);
+        }
 
         /** @var Collection<int, array<string, mixed>> $competitions */
-        $competitions = $publicData['competitions'];
+        $competitions = collect($publicData['competitions']);
 
         $competitionTypes = $competitions
             ->pluck('competition_type')
@@ -77,10 +90,11 @@ class LandingController extends Controller
 
     /**
      * Mengambil daftar kompetisi berstatus OPEN dari PostgreSQL tanpa field PII.
+     * Mengembalikan array skalar murni agar aman untuk serialisasi cache Laravel 13.
      *
-     * @return Collection<int, array<string, mixed>>
+     * @return list<array<string, mixed>>
      */
-    private function fetchOpenCompetitions(): Collection
+    private function fetchOpenCompetitions(): array
     {
         return Competition::query()
             ->select([
@@ -99,14 +113,18 @@ class LandingController extends Controller
             ->orderBy('registration_end')
             ->get()
             ->map(static fn (Competition $competition): array => [
-                'id' => $competition->id,
-                'name' => $competition->name,
-                'organizer' => $competition->organizer,
-                'competition_type' => $competition->competition_type,
-                'registration_end' => $competition->registration_end,
+                'id' => (int) $competition->id,
+                'name' => (string) $competition->name,
+                'organizer' => (string) $competition->organizer,
+                'competition_type' => (string) $competition->competition_type,
+                'registration_end' => $competition->registration_end?->toIso8601String(),
                 'is_verified' => (bool) $competition->is_verified,
-                'status' => $competition->status,
+                'status' => $competition->status instanceof CompetitionStatus
+                    ? $competition->status->value
+                    : (string) $competition->status,
                 'open_teams_count' => (int) $competition->open_teams_count,
-            ]);
+            ])
+            ->values()
+            ->all();
     }
 }

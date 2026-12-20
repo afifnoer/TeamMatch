@@ -16,34 +16,60 @@ class SyncSkillsRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $skills = $this->input('skills');
-
-        if (! is_array($skills)) {
-            $this->merge(['skills' => []]);
-
-            return;
-        }
-
         $normalized = [];
-        foreach ($skills as $item) {
-            if (! is_array($item)) {
-                continue;
-            }
 
-            if (empty($item['skill_id']) && ! isset($item['selected'])) {
-                continue;
-            }
+        if (is_array($skills)) {
+            foreach ($skills as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
 
-            if (array_key_exists('selected', $item) && ! filter_var($item['selected'], FILTER_VALIDATE_BOOLEAN)) {
-                continue;
-            }
+                if (empty($item['skill_id']) && ! isset($item['selected'])) {
+                    continue;
+                }
 
-            $normalized[] = [
-                'skill_id' => $item['skill_id'] ?? null,
-                'level' => $item['level'] ?? null,
-            ];
+                if (array_key_exists('selected', $item) && ! filter_var($item['selected'], FILTER_VALIDATE_BOOLEAN)) {
+                    continue;
+                }
+
+                $rawLevel = $item['level'] ?? null;
+
+                $normalized[] = [
+                    'skill_id' => $item['skill_id'] ?? null,
+                    'level' => ($rawLevel === null || $rawLevel === '') ? null : $rawLevel,
+                ];
+            }
         }
 
-        $this->merge(['skills' => $normalized]);
+        $customSkills = $this->input('custom_skills');
+        $normalizedCustom = [];
+        $seenCustom = [];
+
+        if (is_array($customSkills)) {
+            foreach ($customSkills as $name) {
+                if (! is_string($name)) {
+                    continue;
+                }
+
+                $clean = (string) preg_replace('/\s+/', ' ', trim($name));
+                if ($clean === '') {
+                    continue;
+                }
+
+                $lower = mb_strtolower($clean);
+                if (isset($seenCustom[$lower])) {
+                    continue;
+                }
+
+                $seenCustom[$lower] = true;
+                $normalizedCustom[] = $clean;
+            }
+        }
+
+        $this->merge([
+            'skills' => $normalized,
+            'custom_skills' => $normalizedCustom,
+        ]);
     }
 
     /**
@@ -54,7 +80,9 @@ class SyncSkillsRequest extends FormRequest
         return [
             'skills' => ['nullable', 'array'],
             'skills.*.skill_id' => ['required', 'integer', 'distinct', 'exists:skills,id'],
-            'skills.*.level' => ['required', Rule::enum(SkillLevel::class)],
+            'skills.*.level' => ['nullable', Rule::enum(SkillLevel::class)],
+            'custom_skills' => ['nullable', 'array', 'max:20'],
+            'custom_skills.*' => ['required', 'string', 'min:2', 'max:80'],
         ];
     }
 
@@ -67,7 +95,10 @@ class SyncSkillsRequest extends FormRequest
             'skills.*.skill_id.required' => 'Keahlian wajib dipilih.',
             'skills.*.skill_id.distinct' => 'Keahlian yang sama tidak boleh dipilih lebih dari sekali.',
             'skills.*.skill_id.exists' => 'Keahlian yang dipilih tidak valid.',
-            'skills.*.level.required' => 'Tingkat kemahiran wajib dipilih.',
+            'skills.*.level' => 'Tingkat kemahiran tidak valid.',
+            'custom_skills.max' => 'Maksimal 20 keahlian tambahan dalam satu kali penyimpanan.',
+            'custom_skills.*.min' => 'Nama keahlian tambahan minimal 2 karakter.',
+            'custom_skills.*.max' => 'Nama keahlian tambahan maksimal 80 karakter.',
         ];
     }
 }
