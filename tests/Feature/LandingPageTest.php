@@ -166,4 +166,29 @@ class LandingPageTest extends TestCase
         $this->assertDatabaseCount('advisor_requests', 1);
         $this->assertDatabaseCount('messages', 1);
     }
+
+    public function test_landing_page_works_across_cached_requests_with_serialized_database_store(): void
+    {
+        $admin = User::factory()->admin()->create();
+        Competition::factory()->open()->verified()->create([
+            'created_by' => $admin->id,
+            'name' => 'Lomba Cache Serialisasi 2026',
+        ]);
+
+        config([
+            'cache.default' => 'database',
+            'cache.serializable_classes' => false,
+        ]);
+        Cache::store('database')->forget('landing:public_data');
+
+        // Request 1: mengisi database cache
+        $this->get(route('landing'))
+            ->assertOk()
+            ->assertSee('Lomba Cache Serialisasi 2026');
+
+        // Request 2: membaca hasil unserialize dari database cache (allowed_classes = false)
+        $this->get(route('landing'))
+            ->assertOk()
+            ->assertSee('Lomba Cache Serialisasi 2026');
+    }
 }
