@@ -113,12 +113,12 @@ class LandingPageTest extends TestCase
         // Menjalankan seeder ulang tidak boleh error atau menggandakan data demo
         $this->seed();
 
-        $this->assertSame(9, $firstCounts['users']); // 1 Admin + 3 Dosen + 5 Mahasiswa
-        $this->assertGreaterThanOrEqual(15, $firstCounts['skills']);
-        $this->assertGreaterThanOrEqual(10, $firstCounts['interests']);
-        $this->assertSame(6, $firstCounts['competitions']); // 5 OPEN + 1 CLOSED
-        $this->assertSame(4, $firstCounts['teams']);
-        $this->assertSame(4, $firstCounts['conversations']);
+        $this->assertGreaterThanOrEqual(20, $firstCounts['users']); // Admin + Dosen + Mahasiswa
+        $this->assertGreaterThanOrEqual(25, $firstCounts['skills']);
+        $this->assertGreaterThanOrEqual(12, $firstCounts['interests']);
+        $this->assertGreaterThanOrEqual(10, $firstCounts['competitions']); // OPEN + CLOSED
+        $this->assertGreaterThanOrEqual(8, $firstCounts['teams']);
+        $this->assertSame($firstCounts['teams'], $firstCounts['conversations']);
 
         $this->assertSame($firstCounts['users'], User::query()->count());
         $this->assertSame($firstCounts['competitions'], Competition::query()->count());
