@@ -20,15 +20,6 @@
         </p>
     </div>
 
-    @if (session()->has('url.intended'))
-        <div class="mb-4 flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50/80 px-3.5 py-3 text-xs leading-relaxed text-blue-800">
-            <svg class="mt-0.5 h-4 w-4 shrink-0 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" />
-            </svg>
-            <span>Setelah mendaftar dan memverifikasi email, Anda akan otomatis diarahkan ke halaman yang sebelumnya Anda buka.</span>
-        </div>
-    @endif
-
     <form
         method="POST"
         action="{{ route('register.store') }}"
