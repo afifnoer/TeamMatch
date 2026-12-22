@@ -14,32 +14,45 @@
         use App\Enums\CompetitionStatus;
         use App\Support\DateTimeHelper;
 
+        $todayLabel = DateTimeHelper::toDisplay(now())->locale('id')->translatedFormat('l, d M Y');
         $isAvailable = $advisingStatus === AdvisingStatus::AVAILABLE;
         $nextStatus = $isAvailable ? AdvisingStatus::FULL->value : AdvisingStatus::AVAILABLE->value;
         $hasProfile = $user->lecturerProfile !== null;
     @endphp
 
     <div class="space-y-6">
-        <!-- Clean Dashboard Header + Compact Status Toggle -->
-        <header class="flex flex-col gap-4 border-b border-border-subtle pb-5 lg:flex-row lg:items-end lg:justify-between">
+        <!-- Editorial Command Header + Tactile Availability Switcher -->
+        <header class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                    <h1 class="text-xl font-bold tracking-tight text-ink-primary sm:text-2xl">
-                        Selamat Datang, {{ $user->name }}
-                    </h1>
-                </div>
-                <p class="mt-1 text-sm text-ink-secondary">
+                <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-secondary">
+                    <span>{{ $todayLabel }}</span>
                     @if ($user->lecturerProfile?->prodi)
-                        {{ $user->lecturerProfile->prodi }} &middot;
+                        <span class="text-slate-300" aria-hidden="true">&middot;</span>
+                        <span>{{ $user->lecturerProfile->prodi }}</span>
                     @endif
-                    Pantau pengajuan pembimbingan masuk, tim bimbingan aktif, dan status ketersediaan Anda.
+                </div>
+                <h1 class="mt-1.5 text-2xl font-bold tracking-[-0.02em] text-ink-primary sm:text-[26px]">
+                    Selamat Datang, {{ $user->name }}
+                </h1>
+                <p class="mt-1 text-sm text-ink-secondary">
+                    Kelola pengajuan pembimbingan masuk, pantau tim aktif, dan atur ketersediaan Anda.
                 </p>
             </div>
 
-            <div class="flex shrink-0 flex-wrap items-center gap-2.5 rounded-xl border border-border-subtle bg-white px-3.5 py-2.5">
-                <x-badge :variant="$isAvailable ? 'success' : 'neutral'" dot="true">
-                    {{ $isAvailable ? 'Bersedia Membimbing' : 'Penuh' }}
-                </x-badge>
+            <!-- Tactile Availability Control Card -->
+            <div class="inline-flex shrink-0 flex-wrap items-center gap-3 rounded-xl border border-slate-200/90 bg-white p-2 pl-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                <div class="flex items-center gap-2.5">
+                    <span
+                        class="h-2 w-2 shrink-0 rounded-full {{ $isAvailable ? 'bg-brand-primary ring-4 ring-brand-mint' : 'bg-slate-400 ring-4 ring-slate-100' }}"
+                        aria-hidden="true"
+                    ></span>
+                    <div class="leading-tight">
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-ink-secondary">Status Bimbingan</p>
+                        <p class="text-xs font-bold {{ $isAvailable ? 'text-brand-dark' : 'text-slate-600' }}">
+                            {{ $isAvailable ? 'Bersedia Membimbing' : 'Penuh' }}
+                        </p>
+                    </div>
+                </div>
 
                 @if ($hasProfile)
                     <form method="POST" action="{{ route('lecturer.profile.update') }}">
@@ -63,57 +76,69 @@
             </div>
         </header>
 
-        <!-- Summary Metrics -->
-        <section class="grid gap-4 sm:grid-cols-3" aria-label="Ringkasan Pembimbingan Dosen">
-            <a
-                href="{{ route('lecturer.requests.index') }}"
-                class="group rounded-xl border border-border-subtle bg-white p-5 transition-colors hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
-            >
-                <div class="flex items-center justify-between">
-                    <p class="text-xs font-medium text-ink-secondary">Pengajuan Masuk</p>
-                    <span class="text-xs font-semibold text-brand-dark opacity-0 transition-opacity group-hover:opacity-100">Lihat &rarr;</span>
-                </div>
-                <p class="mt-2.5 text-2xl font-bold tracking-tight tabular-nums text-amber-600 sm:text-[28px]">{{ $pendingRequestsCount }}</p>
-                <p class="mt-2 text-xs text-ink-secondary">Menunggu konfirmasi pembimbingan Anda</p>
-            </a>
+        <!-- Unified 3-Segment Metric Strip -->
+        <section class="dashboard-panel overflow-hidden" aria-label="Ringkasan Pembimbingan Dosen">
+            <div class="grid divide-y divide-slate-200/80 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                <a
+                    href="{{ route('lecturer.requests.index') }}"
+                    class="group block p-5 transition-colors hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary"
+                >
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-medium text-ink-secondary">Pengajuan Masuk</p>
+                        @if ($pendingRequestsCount > 0)
+                            <x-badge variant="warning" dot="true">Perlu Tinjau</x-badge>
+                        @else
+                            <span class="text-[11px] font-semibold text-brand-dark opacity-0 transition-opacity group-hover:opacity-100">Lihat &rarr;</span>
+                        @endif
+                    </div>
+                    <p class="mt-3 text-[28px] font-bold leading-none tracking-tight tabular-nums {{ $pendingRequestsCount > 0 ? 'text-amber-600' : 'text-ink-primary' }}">
+                        {{ $pendingRequestsCount }}
+                    </p>
+                    <p class="mt-2.5 text-xs text-ink-secondary">Menunggu konfirmasi pembimbingan Anda</p>
+                </a>
 
-            <a
-                href="{{ route('lecturer.teams.index') }}"
-                class="group rounded-xl border border-border-subtle bg-white p-5 transition-colors hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
-            >
-                <div class="flex items-center justify-between">
-                    <p class="text-xs font-medium text-ink-secondary">Tim Aktif Dibimbing</p>
-                    <span class="text-xs font-semibold text-brand-dark opacity-0 transition-opacity group-hover:opacity-100">Kelola &rarr;</span>
-                </div>
-                <p class="mt-2.5 text-2xl font-bold tracking-tight tabular-nums text-brand-primary sm:text-[28px]">{{ $activeAdvisedTeamsCount }}</p>
-                <p class="mt-2 text-xs tabular-nums text-ink-secondary">
-                    Tim berjalan &middot; {{ $completedAdvisedTeamsCount }} riwayat selesai
-                </p>
-            </a>
+                <a
+                    href="{{ route('lecturer.teams.index') }}"
+                    class="group block p-5 transition-colors hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary"
+                >
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-medium text-ink-secondary">Tim Aktif Dibimbing</p>
+                        <span class="text-[11px] font-semibold text-brand-dark opacity-0 transition-opacity group-hover:opacity-100">Kelola &rarr;</span>
+                    </div>
+                    <p class="mt-3 text-[28px] font-bold leading-none tracking-tight tabular-nums text-brand-primary">
+                        {{ $activeAdvisedTeamsCount }}
+                    </p>
+                    <p class="mt-2.5 text-xs tabular-nums text-ink-secondary">
+                        Tim berjalan &middot; <strong class="font-semibold text-ink-primary">{{ $completedAdvisedTeamsCount }}</strong> riwayat selesai
+                    </p>
+                </a>
 
-            <a
-                href="{{ route('competitions.index') }}"
-                class="group rounded-xl border border-border-subtle bg-white p-5 transition-colors hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
-            >
-                <div class="flex items-center justify-between">
-                    <p class="text-xs font-medium text-ink-secondary">Kompetisi Aktif</p>
-                    <span class="text-xs font-semibold text-brand-dark opacity-0 transition-opacity group-hover:opacity-100">Katalog &rarr;</span>
-                </div>
-                <p class="mt-2.5 text-2xl font-bold tracking-tight tabular-nums text-ink-primary sm:text-[28px]">{{ $openCompetitionsCount }}</p>
-                <p class="mt-2 text-xs text-ink-secondary">Kompetisi yang sedang membuka pendaftaran</p>
-            </a>
+                <a
+                    href="{{ route('competitions.index') }}"
+                    class="group block p-5 transition-colors hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary"
+                >
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-medium text-ink-secondary">Kompetisi Aktif</p>
+                        <span class="text-[11px] font-semibold text-brand-dark opacity-0 transition-opacity group-hover:opacity-100">Katalog &rarr;</span>
+                    </div>
+                    <p class="mt-3 text-[28px] font-bold leading-none tracking-tight tabular-nums text-ink-primary">
+                        {{ $openCompetitionsCount }}
+                    </p>
+                    <p class="mt-2.5 text-xs text-ink-secondary">Kompetisi yang sedang membuka pendaftaran</p>
+                </a>
+            </div>
         </section>
 
-        <!-- 2-Column Summary: Pengajuan Terbaru & Tim Bimbingan Aktif -->
-        <section class="grid gap-6 lg:grid-cols-2">
-            <!-- Pengajuan Masuk Terbaru -->
-            <div class="overflow-hidden rounded-xl border border-border-subtle bg-white">
-                <div class="flex items-center justify-between gap-2 border-b border-border-subtle px-5 py-4">
+        <!-- Asymmetric 12-Column Workspace -->
+        <div class="grid items-start gap-6 lg:grid-cols-12">
+            <!-- Left 7 Columns: Pengajuan Masuk Terbaru -->
+            <section class="dashboard-panel min-w-0 overflow-hidden lg:col-span-7">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-200/80 px-5 py-4">
                     <div>
-                        <h2 class="text-sm font-bold text-ink-primary sm:text-base">Pengajuan Bimbingan Terbaru</h2>
+                        <h2 class="text-[15px] font-bold tracking-[-0.01em] text-ink-primary">Pengajuan Bimbingan Terbaru</h2>
                         <p class="mt-0.5 text-xs text-ink-secondary">Permohonan pembimbingan yang menunggu respons Anda.</p>
                     </div>
-                    <a href="{{ route('lecturer.requests.index') }}" class="shrink-0 text-xs font-semibold text-brand-dark hover:underline">
+                    <a href="{{ route('lecturer.requests.index') }}" class="shrink-0 whitespace-nowrap text-xs font-semibold text-brand-dark hover:underline">
                         Lihat Semua &rarr;
                     </a>
                 </div>
@@ -126,21 +151,27 @@
                         />
                     </div>
                 @else
-                    <div class="divide-y divide-border-subtle/80">
+                    <div class="divide-y divide-slate-200/75">
                         @foreach ($recentPendingRequests as $req)
-                            <div class="px-5 py-4 transition-colors hover:bg-slate-50/75">
+                            <div class="p-5 transition-colors hover:bg-slate-50/80">
                                 <div class="flex items-start justify-between gap-3">
                                     <div class="min-w-0 flex-1">
-                                        <p class="truncate text-sm font-semibold text-ink-primary">{{ $req->team?->name }}</p>
+                                        <p class="truncate text-sm font-bold text-ink-primary">{{ $req->team?->name }}</p>
                                         <p class="mt-0.5 truncate text-xs text-ink-secondary">
-                                            {{ $req->team?->competition?->name }} &middot; Ketua: {{ $req->sender?->name }}
+                                            {{ $req->team?->competition?->name }} &middot; Ketua: <strong class="font-semibold text-slate-700">{{ $req->sender?->name }}</strong>
                                         </p>
                                     </div>
                                     <x-badge variant="warning" dot="true" class="shrink-0">Menunggu</x-badge>
                                 </div>
-                                <p class="mt-2 line-clamp-2 text-xs leading-relaxed text-ink-primary">&ldquo;{{ $req->message }}&rdquo;</p>
-                                <div class="mt-3 flex items-center justify-between text-[11px] text-ink-secondary">
-                                    <span class="tabular-nums">Batas: {{ DateTimeHelper::formatDateTimeWib($req->expires_at) }}</span>
+                                @if ($req->message)
+                                    <blockquote class="mt-3 rounded-r-lg border-l-2 border-brand-primary/40 bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700">
+                                        &ldquo;{{ $req->message }}&rdquo;
+                                    </blockquote>
+                                @endif
+                                <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                    <span class="tabular-nums text-ink-secondary">
+                                        Batas respons: <strong class="font-semibold text-amber-700">{{ DateTimeHelper::formatDateTimeWib($req->expires_at) }}</strong>
+                                    </span>
                                     <a href="{{ route('lecturer.requests.index') }}" class="font-semibold text-brand-dark hover:underline">
                                         Tinjau Pengajuan &rarr;
                                     </a>
@@ -149,16 +180,16 @@
                         @endforeach
                     </div>
                 @endif
-            </div>
+            </section>
 
-            <!-- Tim Bimbingan Aktif -->
-            <div class="overflow-hidden rounded-xl border border-border-subtle bg-white">
-                <div class="flex items-center justify-between gap-2 border-b border-border-subtle px-5 py-4">
+            <!-- Right 5 Columns: Tim Bimbingan Aktif -->
+            <section class="dashboard-panel min-w-0 overflow-hidden lg:col-span-5">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-200/80 px-5 py-4">
                     <div>
-                        <h2 class="text-sm font-bold text-ink-primary sm:text-base">Tim Bimbingan Aktif</h2>
+                        <h2 class="text-[15px] font-bold tracking-[-0.01em] text-ink-primary">Tim Bimbingan Aktif</h2>
                         <p class="mt-0.5 text-xs text-ink-secondary">Tim kompetisi yang sedang Anda bimbing saat ini.</p>
                     </div>
-                    <a href="{{ route('lecturer.teams.index') }}" class="shrink-0 text-xs font-semibold text-brand-dark hover:underline">
+                    <a href="{{ route('lecturer.teams.index') }}" class="shrink-0 whitespace-nowrap text-xs font-semibold text-brand-dark hover:underline">
                         Lihat Semua &rarr;
                     </a>
                 </div>
@@ -171,15 +202,19 @@
                         />
                     </div>
                 @else
-                    <div class="divide-y divide-border-subtle/80">
+                    <div class="divide-y divide-slate-200/75">
                         @foreach ($activeAdvisedTeams as $team)
-                            <a
-                                href="{{ route('lecturer.teams.show', $team) }}"
-                                class="block px-5 py-4 transition-colors hover:bg-slate-50/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary"
-                            >
-                                <div class="flex items-start justify-between gap-3">
+                            @php
+                                $filledMembers = (int) ($team->active_members_count ?? 0);
+                                $maxMembers = max(1, (int) $team->max_members);
+                                $fillPct = min(100, (int) round(($filledMembers / $maxMembers) * 100));
+                            @endphp
+                            <div class="px-5 py-4 transition-colors hover:bg-slate-50/80">
+                                <div class="flex items-start justify-between gap-2">
                                     <div class="min-w-0 flex-1">
-                                        <p class="truncate text-sm font-semibold text-ink-primary">{{ $team->name }}</p>
+                                        <a href="{{ route('lecturer.teams.show', $team) }}" class="truncate text-sm font-bold text-ink-primary transition-colors hover:text-brand-dark hover:underline">
+                                            {{ $team->name }}
+                                        </a>
                                         <p class="mt-0.5 truncate text-xs text-ink-secondary">
                                             {{ $team->competition?->name }} &middot; Ketua: {{ $team->leader?->name }}
                                         </p>
@@ -188,15 +223,36 @@
                                         Lomba {{ $team->competition?->status?->value }}
                                     </x-badge>
                                 </div>
-                                <div class="mt-3 flex items-center justify-between text-xs text-ink-secondary">
-                                    <span class="tabular-nums">{{ $team->active_members_count }} / {{ $team->max_members }} Anggota Aktif</span>
-                                    <span class="font-semibold text-brand-dark">Detail Tim &rarr;</span>
+
+                                <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <div class="h-1.5 w-20 overflow-hidden rounded-full bg-slate-200/80" aria-hidden="true">
+                                            <div class="h-full rounded-full bg-brand-primary" style="width: {{ $fillPct }}%"></div>
+                                        </div>
+                                        <span class="text-[11px] font-medium tabular-nums text-ink-secondary">
+                                            {{ $filledMembers }}/{{ $maxMembers }} Anggota
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        @if ($team->conversation && Route::has('chat.show'))
+                                            <a
+                                                href="{{ route('chat.show', $team->conversation) }}"
+                                                class="inline-flex h-7 items-center gap-1 rounded-md border border-border-subtle bg-white px-2 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-ink-primary"
+                                            >
+                                                <x-nav-icon name="chat" class="h-3 w-3 text-brand-primary" />
+                                                Chat
+                                            </a>
+                                        @endif
+                                        <a href="{{ route('lecturer.teams.show', $team) }}" class="text-xs font-semibold text-brand-dark hover:underline">
+                                            Detail Tim &rarr;
+                                        </a>
+                                    </div>
                                 </div>
-                            </a>
+                            </div>
                         @endforeach
                     </div>
                 @endif
-            </div>
-        </section>
+            </section>
+        </div>
     </div>
 @endsection

@@ -28,10 +28,32 @@ class DashboardController extends Controller
         $profileCompletion = (int) ($user->studentProfile?->profile_completion ?? 0);
         $minCompletion = (int) config('teammatch.profile_completion_min', 70);
 
-        $activeTeamsCount = $user->teamMemberships()
+        $activeTeamsBaseQuery = $user->teamMemberships()
             ->where('status', TeamMemberStatus::ACTIVE->value)
-            ->whereHas('team', fn ($query) => $query->where('status', '!=', TeamStatus::COMPLETED->value))
+            ->whereHas('team', fn ($query) => $query->where('status', '!=', TeamStatus::COMPLETED->value));
+
+        $activeTeamsCount = (clone $activeTeamsBaseQuery)->count();
+
+        $leaderActiveTeamsCount = (clone $activeTeamsBaseQuery)
+            ->whereHas('team', fn ($query) => $query->where('leader_id', $user->id))
             ->count();
+
+        $activeTeams = (clone $activeTeamsBaseQuery)
+            ->with([
+                'team' => fn ($query) => $query
+                    ->select(['id', 'competition_id', 'leader_id', 'name', 'status', 'max_members', 'updated_at'])
+                    ->with([
+                        'competition:id,name,registration_end',
+                        'conversation:id,team_id',
+                    ])
+                    ->withCount('activeMembers'),
+            ])
+            ->orderByDesc('joined_at')
+            ->limit(3)
+            ->get()
+            ->pluck('team')
+            ->filter()
+            ->values();
 
         $pendingInvitationsCount = $user->receivedInvitations()
             ->where('status', RequestStatus::PENDING->value)
@@ -95,6 +117,8 @@ class DashboardController extends Controller
             'profileCompletion' => $profileCompletion,
             'minCompletion' => $minCompletion,
             'activeTeamsCount' => $activeTeamsCount,
+            'leaderActiveTeamsCount' => $leaderActiveTeamsCount,
+            'activeTeams' => $activeTeams,
             'pendingInvitationsCount' => $pendingInvitationsCount,
             'pendingJoinRequestsCount' => $pendingJoinRequestsCount,
             'upcomingCompetitions' => $upcomingCompetitions,

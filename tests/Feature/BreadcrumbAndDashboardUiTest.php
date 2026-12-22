@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\TeamStatus;
 use App\Models\Competition;
+use App\Models\Conversation;
 use App\Models\LecturerProfile;
 use App\Models\StudentProfile;
 use App\Models\Team;
@@ -152,5 +153,68 @@ class BreadcrumbAndDashboardUiTest extends TestCase
             ->assertOk()
             ->assertSee('sidebar-surface', false)
             ->assertSee('Manajemen Kompetisi');
+    }
+
+    public function test_redesigned_dashboards_render_unified_metrics_and_active_teams_panel(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $lecturer = User::factory()->lecturer()->create();
+        LecturerProfile::factory()->for($lecturer)->create();
+
+        $student = User::factory()->student()->create();
+        StudentProfile::factory()->for($student)->create(['profile_completion' => 90]);
+
+        $teammate = User::factory()->student()->create(['email' => 'rahasia-teammate@kampus.ac.id']);
+        StudentProfile::factory()->for($teammate)->create(['nim' => '9988776655']);
+
+        $competition = Competition::factory()->open()->verified()->create([
+            'created_by' => $admin->id,
+            'name' => 'GEMASTIK SaaS Test 2026',
+        ]);
+
+        $team = Team::factory()->create([
+            'competition_id' => $competition->id,
+            'leader_id' => $student->id,
+            'advisor_id' => $lecturer->id,
+            'name' => 'Tim Garuda SaaS',
+            'status' => TeamStatus::OPEN,
+            'max_members' => 4,
+        ]);
+
+        TeamMember::factory()->leader()->for($team)->for($student)->create(['competition_id' => $competition->id]);
+        TeamMember::factory()->for($team)->for($teammate)->create(['competition_id' => $competition->id]);
+        $conversation = Conversation::factory()->for($team)->create();
+
+        // Student Dashboard: Unified Metric Strip + Tim Aktif Saya + Zero PII leak
+        $this->actingAs($student)
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee('dashboard-panel', false)
+            ->assertSee('Tim Aktif Saya')
+            ->assertSee('Tim Garuda SaaS')
+            ->assertSee('Ketua Tim')
+            ->assertSee(route('teams.show', $team), false)
+            ->assertSee(route('chat.show', $conversation), false)
+            ->assertDontSee('rahasia-teammate@kampus.ac.id')
+            ->assertDontSee('9988776655');
+
+        // Lecturer Dashboard: Tactile Availability Control + Advised Team + Chat link
+        $this->actingAs($lecturer)
+            ->get(route('lecturer.dashboard'))
+            ->assertOk()
+            ->assertSee('dashboard-panel', false)
+            ->assertSee('Status Bimbingan')
+            ->assertSee('Bersedia Membimbing')
+            ->assertSee('Tim Garuda SaaS')
+            ->assertSee(route('chat.show', $conversation), false);
+
+        // Admin Dashboard: Executive Metric Strip + Stacked Distribution Column + Audit Timeline
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('dashboard-panel', false)
+            ->assertSee('Distribusi')
+            ->assertSee('GEMASTIK SaaS Test 2026')
+            ->assertSee('Aktivitas Audit Terbaru');
     }
 }

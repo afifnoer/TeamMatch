@@ -46,6 +46,7 @@ class DashboardController extends Controller
             ->with([
                 'competition:id,name,status,registration_end',
                 'leader:id,name',
+                'conversation:id,team_id',
             ])
             ->withCount('activeMembers')
             ->orderByDesc('updated_at')

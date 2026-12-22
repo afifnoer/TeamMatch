@@ -31,7 +31,6 @@ class RoleDashboardAccessTest extends TestCase
         $this->actingAs($student)
             ->get(route('student.dashboard'))
             ->assertOk()
-            ->assertSee('Portal Mahasiswa')
             ->assertSee('Dashboard')
             ->assertSee('Kompetisi')
             ->assertSee('Cari Tim')
