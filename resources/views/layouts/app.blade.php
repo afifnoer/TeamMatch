@@ -292,38 +292,10 @@
                 </a>
             </div>
 
-            <!-- Portal / Panel Context Strip -->
-            <div
-                :class="sidebarCollapsed ? 'flex justify-center px-2.5' : 'px-3'"
-                class="relative z-10 shrink-0 px-3 pt-3 pb-1"
-            >
-                <div
-                    @mouseenter="showTooltip($event, @js($roleLabel))"
-                    @mouseleave="hideTooltip()"
-                    :class="sidebarCollapsed ? 'h-8 w-8 justify-center px-0' : 'justify-between gap-2 px-2.5 py-1.5'"
-                    class="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-1.5"
-                >
-                    <div class="flex min-w-0 items-center gap-2">
-                        <span class="h-2 w-2 shrink-0 rounded-full bg-emerald-400 ring-2 ring-emerald-400/25" aria-hidden="true"></span>
-                        <span data-sidebar-expanded-only x-show="!sidebarCollapsed" class="truncate text-xs font-semibold tracking-wide text-brand-mint">
-                            {{ $roleLabel }}
-                        </span>
-                    </div>
-                    <kbd
-                        data-sidebar-expanded-only
-                        x-show="!sidebarCollapsed"
-                        class="hidden rounded border border-white/15 bg-white/[0.06] px-1.5 py-0.5 font-sans text-[10px] font-medium text-brand-light/80 lg:inline-block"
-                        title="Pintasan keyboard ciutkan sidebar"
-                    >
-                        Ctrl+B
-                    </kbd>
-                </div>
-            </div>
-
             <!-- Grouped Menu List -->
             <nav
                 @scroll="hideTooltip()"
-                class="scrollbar-sidebar relative z-10 flex-1 space-y-5 overflow-y-auto px-3 py-3.5"
+                class="scrollbar-sidebar relative z-10 flex-1 space-y-5 overflow-y-auto px-3 py-4"
                 aria-label="Menu Utama"
             >
                 @foreach ($sidebarGroups as $group)
@@ -608,14 +580,7 @@
                     </button>
                 </div>
 
-                <div class="relative z-10 shrink-0 px-3 pt-3 pb-1">
-                    <div class="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-1.5">
-                        <span class="h-2 w-2 shrink-0 rounded-full bg-emerald-400 ring-2 ring-emerald-400/25" aria-hidden="true"></span>
-                        <span class="text-xs font-semibold tracking-wide text-brand-mint">{{ $roleLabel }}</span>
-                    </div>
-                </div>
-
-                <nav class="scrollbar-sidebar relative z-10 flex-1 space-y-5 overflow-y-auto px-3 py-3.5" aria-label="Menu Mobile">
+                <nav class="scrollbar-sidebar relative z-10 flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Menu Mobile">
                     @foreach ($sidebarGroups as $group)
                         <div>
                             <p class="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-brand-light/60">

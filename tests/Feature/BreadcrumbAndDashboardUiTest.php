@@ -127,7 +127,7 @@ class BreadcrumbAndDashboardUiTest extends TestCase
             ->assertSee('toggleSidebar()', false)
             ->assertSee('aria-label="Navigasi Sidebar"', false)
             ->assertSee('role="tooltip"', false)
-            ->assertSee('Portal Mahasiswa')
+            ->assertDontSee('Portal Mahasiswa')
             ->assertSee('Kelengkapan Profil')
             ->assertSee('85%')
             ->assertSee('Profil siap untuk membuat &amp; bergabung tim.', false);
@@ -144,7 +144,6 @@ class BreadcrumbAndDashboardUiTest extends TestCase
             ->get(route('lecturer.dashboard'))
             ->assertOk()
             ->assertSee('sidebar-surface', false)
-            ->assertSee('Portal Dosen')
             ->assertSee('Pengajuan Bimbingan');
 
         // Admin
@@ -152,7 +151,6 @@ class BreadcrumbAndDashboardUiTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('sidebar-surface', false)
-            ->assertSee('Panel Admin')
             ->assertSee('Manajemen Kompetisi');
     }
 }
