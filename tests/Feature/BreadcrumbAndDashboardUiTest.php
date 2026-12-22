@@ -185,10 +185,12 @@ class BreadcrumbAndDashboardUiTest extends TestCase
         TeamMember::factory()->for($team)->for($teammate)->create(['competition_id' => $competition->id]);
         $conversation = Conversation::factory()->for($team)->create();
 
-        // Student Dashboard: Unified Metric Strip + Tim Aktif Saya + Zero PII leak
+        // Student Dashboard: Forest Spotlight + Bento KPIs + Tim Aktif Saya + Zero PII leak
         $this->actingAs($student)
             ->get(route('student.dashboard'))
             ->assertOk()
+            ->assertSee('kpi-forest-card', false)
+            ->assertSee('kpi-bento-card', false)
             ->assertSee('dashboard-panel', false)
             ->assertSee('Tim Aktif Saya')
             ->assertSee('Tim Garuda SaaS')
@@ -198,20 +200,24 @@ class BreadcrumbAndDashboardUiTest extends TestCase
             ->assertDontSee('rahasia-teammate@kampus.ac.id')
             ->assertDontSee('9988776655');
 
-        // Lecturer Dashboard: Tactile Availability Control + Advised Team + Chat link
+        // Lecturer Dashboard: Forest Spotlight + Tactile Availability Control + Advised Team + Chat link
         $this->actingAs($lecturer)
             ->get(route('lecturer.dashboard'))
             ->assertOk()
+            ->assertSee('kpi-forest-card', false)
+            ->assertSee('kpi-bento-card', false)
             ->assertSee('dashboard-panel', false)
             ->assertSee('Status Bimbingan')
             ->assertSee('Bersedia Membimbing')
             ->assertSee('Tim Garuda SaaS')
             ->assertSee(route('chat.show', $conversation), false);
 
-        // Admin Dashboard: Executive Metric Strip + Stacked Distribution Column + Audit Timeline
+        // Admin Dashboard: Forest Spotlight + Bento KPIs + Stacked Distribution Column + Audit Timeline
         $this->actingAs($admin)
             ->get(route('admin.dashboard'))
             ->assertOk()
+            ->assertSee('kpi-forest-card', false)
+            ->assertSee('kpi-bento-card', false)
             ->assertSee('dashboard-panel', false)
             ->assertSee('Distribusi')
             ->assertSee('GEMASTIK SaaS Test 2026')

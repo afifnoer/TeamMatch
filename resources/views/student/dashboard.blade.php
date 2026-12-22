@@ -103,103 +103,132 @@
             </div>
         @endif
 
-        <!-- Unified 3-Segment Executive Metric Strip -->
-        <section class="dashboard-panel overflow-hidden" aria-label="Ringkasan Akun Mahasiswa">
-            <div class="grid divide-y divide-slate-200/80 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                <!-- Segment 1: Profile Completion -->
-                <a
-                    href="{{ route('student.profile.edit') }}"
-                    class="group block p-5 transition-colors hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary"
-                >
-                    <div class="flex items-center justify-between gap-2">
-                        <p class="text-xs font-medium text-ink-secondary">Kelengkapan Profil</p>
-                        <x-badge :variant="$isProfileReady ? 'success' : 'warning'" dot="true">
-                            {{ $isProfileReady ? 'Siap Tanding' : 'Perlu Dilengkapi' }}
-                        </x-badge>
-                    </div>
-                    <div class="mt-3 flex items-baseline justify-between gap-3">
-                        <p class="text-[28px] font-bold leading-none tracking-tight tabular-nums {{ $isProfileReady ? 'text-ink-primary' : 'text-amber-700' }}">
+        <!-- Forest Spotlight Anchor + Dual Crisp Bento KPI Cards (Option B) -->
+        <section class="grid gap-4 sm:grid-cols-3" aria-label="Ringkasan Akun Mahasiswa">
+            <!-- Featured Forest Card 1: Profile Completion -->
+            <a
+                href="{{ route('student.profile.edit') }}"
+                class="kpi-forest-card group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+            >
+                <div class="sidebar-dots pointer-events-none absolute inset-0 opacity-75" aria-hidden="true"></div>
+
+                <div class="relative z-10 flex items-center justify-between gap-2">
+                    <p class="text-xs font-semibold text-brand-mint">Kelengkapan Profil</p>
+                    <span class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                        <span class="h-1.5 w-1.5 rounded-full {{ $isProfileReady ? 'bg-emerald-400' : 'bg-amber-400' }}" aria-hidden="true"></span>
+                        {{ $isProfileReady ? 'Siap Tanding' : 'Perlu Dilengkapi' }}
+                    </span>
+                </div>
+
+                <div class="relative z-10 mt-4 flex items-end justify-between gap-3">
+                    <div>
+                        <p class="text-[34px] font-extrabold leading-none tracking-tight tabular-nums text-white">
                             {{ $profileCompletion }}%
                         </p>
-                        <span class="text-[11px] font-semibold text-brand-dark opacity-0 transition-opacity group-hover:opacity-100">
-                            Edit Profil &rarr;
-                        </span>
+                        <p class="mt-2 text-[11px] text-brand-light/85">
+                            {{ $isProfileReady ? 'Profil siap rekomendasi & gabung tim' : 'Lengkapi hingga '.$minCompletion.'% untuk rekomendasi' }}
+                        </p>
                     </div>
-                    <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                        <div
-                            class="h-full rounded-full transition-all duration-300 {{ $isProfileReady ? 'bg-brand-primary' : 'bg-amber-500' }}"
-                            style="width: {{ $clampedCompletion }}%"
-                        ></div>
-                    </div>
-                </a>
+                    <span
+                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-brand-light transition-colors group-hover:bg-brand-primary group-hover:text-white"
+                        aria-hidden="true"
+                    >
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 14 14 6m0 0H7.5M14 6v6.5" />
+                        </svg>
+                    </span>
+                </div>
 
-                <!-- Segment 2: Active Teams -->
-                <a
-                    href="{{ route('teams.my') }}"
-                    class="group block p-5 transition-colors hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary"
-                >
-                    <div class="flex items-center justify-between gap-2">
-                        <p class="text-xs font-medium text-ink-secondary">Tim Aktif</p>
-                        <span class="text-[11px] font-semibold text-brand-dark opacity-0 transition-opacity group-hover:opacity-100">
-                            Tim Saya &rarr;
-                        </span>
-                    </div>
-                    <div class="mt-3 flex items-baseline gap-2">
-                        <p class="text-[28px] font-bold leading-none tracking-tight tabular-nums text-ink-primary">
+                <div class="relative z-10 mt-3.5 h-1.5 w-full overflow-hidden rounded-full bg-black/25">
+                    <div
+                        class="h-full rounded-full transition-all duration-300 {{ $isProfileReady ? 'bg-emerald-400' : 'bg-amber-400' }}"
+                        style="width: {{ $clampedCompletion }}%"
+                    ></div>
+                </div>
+            </a>
+
+            <!-- Bento Card 2: Active Teams -->
+            <a
+                href="{{ route('teams.my') }}"
+                class="kpi-bento-card group flex flex-col justify-between rounded-2xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+            >
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-xs font-semibold text-ink-secondary">Tim Aktif</p>
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-ink-secondary ring-1 ring-inset ring-slate-200/80 transition-colors group-hover:bg-brand-mint group-hover:text-brand-dark group-hover:ring-brand-primary/20">
+                        <x-nav-icon name="users" class="h-[17px] w-[17px]" />
+                    </span>
+                </div>
+
+                <div class="mt-3">
+                    <div class="flex items-baseline gap-2">
+                        <p class="text-[32px] font-extrabold leading-none tracking-tight tabular-nums text-ink-primary">
                             {{ $activeTeamsCount }}
                         </p>
                         <span class="text-xs font-medium text-ink-secondary">kompetisi berjalan</span>
                     </div>
-                    <div class="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] font-medium tabular-nums">
-                        @if ($activeTeamsCount > 0)
-                            @if ($leaderActiveTeamsCount > 0)
-                                <span class="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-brand-dark">
-                                    {{ $leaderActiveTeamsCount }} Ketua Tim
-                                </span>
+                    <div class="mt-3.5 flex items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold tabular-nums">
+                            @if ($activeTeamsCount > 0)
+                                @if ($leaderActiveTeamsCount > 0)
+                                    <span class="rounded-md bg-emerald-50 px-2 py-0.5 text-brand-dark">
+                                        {{ $leaderActiveTeamsCount }} Ketua
+                                    </span>
+                                @endif
+                                @if ($memberActiveTeamsCount > 0)
+                                    <span class="rounded-md bg-slate-100 px-2 py-0.5 text-slate-700">
+                                        {{ $memberActiveTeamsCount }} Anggota
+                                    </span>
+                                @endif
+                            @else
+                                <span class="font-medium text-ink-secondary">Belum ada tim aktif</span>
                             @endif
-                            @if ($memberActiveTeamsCount > 0)
-                                <span class="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
-                                    {{ $memberActiveTeamsCount }} Anggota
-                                </span>
-                            @endif
-                        @else
-                            <span class="text-xs text-ink-secondary">Belum bergabung di tim aktif</span>
-                        @endif
-                    </div>
-                </a>
-
-                <!-- Segment 3: Pending Recruitment -->
-                <a
-                    href="{{ route('recruitment.index') }}"
-                    class="group block p-5 transition-colors hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary"
-                >
-                    <div class="flex items-center justify-between gap-2">
-                        <p class="text-xs font-medium text-ink-secondary">Rekrutmen Menunggu</p>
-                        <span class="text-[11px] font-semibold text-brand-dark opacity-0 transition-opacity group-hover:opacity-100">
-                            Tinjau &rarr;
+                        </div>
+                        <span class="shrink-0 text-xs font-semibold text-brand-dark opacity-0 transition-opacity group-hover:opacity-100">
+                            Lihat &rarr;
                         </span>
                     </div>
-                    <div class="mt-3 flex items-baseline gap-2">
-                        <p class="text-[28px] font-bold leading-none tracking-tight tabular-nums text-ink-primary">
+                </div>
+            </a>
+
+            <!-- Bento Card 3: Pending Recruitment -->
+            <a
+                href="{{ route('recruitment.index') }}"
+                class="kpi-bento-card group flex flex-col justify-between rounded-2xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+            >
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-xs font-semibold text-ink-secondary">Rekrutmen Menunggu</p>
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset transition-colors {{ $pendingInvitationsCount > 0 ? 'bg-amber-50 text-amber-600 ring-amber-200/70 group-hover:bg-amber-100' : 'bg-slate-50 text-ink-secondary ring-slate-200/80 group-hover:bg-brand-mint group-hover:text-brand-dark group-hover:ring-brand-primary/20' }}">
+                        <x-nav-icon name="inbox" class="h-[17px] w-[17px]" />
+                    </span>
+                </div>
+
+                <div class="mt-3">
+                    <div class="flex items-baseline gap-2">
+                        <p class="text-[32px] font-extrabold leading-none tracking-tight tabular-nums text-ink-primary">
                             {{ $totalPendingRecruitment }}
                         </p>
                         <span class="text-xs font-medium text-ink-secondary">
                             {{ $totalPendingRecruitment > 0 ? 'perlu tindak lanjut' : 'tidak ada antrean' }}
                         </span>
                     </div>
-                    <div class="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] font-medium tabular-nums">
-                        <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold {{ $pendingInvitationsCount > 0 ? 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-600/15' : 'bg-slate-100 text-slate-600' }}">
-                            @if ($pendingInvitationsCount > 0)
-                                <span class="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
-                            @endif
-                            {{ $pendingInvitationsCount }} Undangan
-                        </span>
-                        <span class="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">
-                            {{ $pendingJoinRequestsCount }} Lamaran
+                    <div class="mt-3.5 flex items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold tabular-nums">
+                            <span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 {{ $pendingInvitationsCount > 0 ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-600' }}">
+                                @if ($pendingInvitationsCount > 0)
+                                    <span class="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
+                                @endif
+                                {{ $pendingInvitationsCount }} Undangan
+                            </span>
+                            <span class="rounded-md bg-slate-100 px-2 py-0.5 text-slate-600">
+                                {{ $pendingJoinRequestsCount }} Lamaran
+                            </span>
+                        </div>
+                        <span class="shrink-0 text-xs font-semibold text-brand-dark opacity-0 transition-opacity group-hover:opacity-100">
+                            Tinjau &rarr;
                         </span>
                     </div>
-                </a>
-            </div>
+                </div>
+            </a>
         </section>
 
         <!-- Asymmetric 12-Column Workspace -->

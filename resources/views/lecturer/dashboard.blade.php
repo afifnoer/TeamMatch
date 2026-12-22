@@ -76,57 +76,103 @@
             </div>
         </header>
 
-        <!-- Unified 3-Segment Metric Strip -->
-        <section class="dashboard-panel overflow-hidden" aria-label="Ringkasan Pembimbingan Dosen">
-            <div class="grid divide-y divide-slate-200/80 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                <a
-                    href="{{ route('lecturer.requests.index') }}"
-                    class="group block p-5 transition-colors hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary"
-                >
-                    <div class="flex items-center justify-between gap-2">
-                        <p class="text-xs font-medium text-ink-secondary">Pengajuan Masuk</p>
+        <!-- Forest Spotlight Anchor + Dual Crisp Bento KPI Cards (Option B) -->
+        <section class="grid gap-4 sm:grid-cols-3" aria-label="Ringkasan Pembimbingan Dosen">
+            <!-- Featured Forest Card 1: Active Advised Teams -->
+            <a
+                href="{{ route('lecturer.teams.index') }}"
+                class="kpi-forest-card group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+            >
+                <div class="sidebar-dots pointer-events-none absolute inset-0 opacity-75" aria-hidden="true"></div>
+
+                <div class="relative z-10 flex items-center justify-between gap-2">
+                    <p class="text-xs font-semibold text-brand-mint">Tim Aktif Dibimbing</p>
+                    <span class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white tabular-nums">
+                        {{ $completedAdvisedTeamsCount }} Selesai
+                    </span>
+                </div>
+
+                <div class="relative z-10 mt-4 flex items-end justify-between gap-3">
+                    <div>
+                        <p class="text-[34px] font-extrabold leading-none tracking-tight tabular-nums text-white">
+                            {{ $activeAdvisedTeamsCount }}
+                        </p>
+                        <p class="mt-2 text-[11px] text-brand-light/85">
+                            Tim kompetisi sedang dalam bimbingan Anda
+                        </p>
+                    </div>
+                    <span
+                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-brand-light transition-colors group-hover:bg-brand-primary group-hover:text-white"
+                        aria-hidden="true"
+                    >
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 14 14 6m0 0H7.5M14 6v6.5" />
+                        </svg>
+                    </span>
+                </div>
+            </a>
+
+            <!-- Bento Card 2: Pending Advisor Requests -->
+            <a
+                href="{{ route('lecturer.requests.index') }}"
+                class="kpi-bento-card group flex flex-col justify-between rounded-2xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+            >
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-xs font-semibold text-ink-secondary">Pengajuan Masuk</p>
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset transition-colors {{ $pendingRequestsCount > 0 ? 'bg-amber-50 text-amber-600 ring-amber-200/70 group-hover:bg-amber-100' : 'bg-slate-50 text-ink-secondary ring-slate-200/80 group-hover:bg-brand-mint group-hover:text-brand-dark group-hover:ring-brand-primary/20' }}">
+                        <x-nav-icon name="inbox" class="h-[17px] w-[17px]" />
+                    </span>
+                </div>
+
+                <div class="mt-3">
+                    <div class="flex items-baseline gap-2">
+                        <p class="text-[32px] font-extrabold leading-none tracking-tight tabular-nums {{ $pendingRequestsCount > 0 ? 'text-amber-600' : 'text-ink-primary' }}">
+                            {{ $pendingRequestsCount }}
+                        </p>
+                        <span class="text-xs font-medium text-ink-secondary">
+                            {{ $pendingRequestsCount > 0 ? 'menunggu respons' : 'tidak ada antrean' }}
+                        </span>
+                    </div>
+                    <div class="mt-3.5 flex items-center justify-between gap-2">
                         @if ($pendingRequestsCount > 0)
                             <x-badge variant="warning" dot="true">Perlu Tinjau</x-badge>
                         @else
-                            <span class="text-[11px] font-semibold text-brand-dark opacity-0 transition-opacity group-hover:opacity-100">Lihat &rarr;</span>
+                            <span class="text-[11px] font-medium text-ink-secondary">Semua pengajuan sudah ditanggapi</span>
                         @endif
+                        <span class="shrink-0 text-xs font-semibold text-brand-dark opacity-0 transition-opacity group-hover:opacity-100">
+                            Lihat &rarr;
+                        </span>
                     </div>
-                    <p class="mt-3 text-[28px] font-bold leading-none tracking-tight tabular-nums {{ $pendingRequestsCount > 0 ? 'text-amber-600' : 'text-ink-primary' }}">
-                        {{ $pendingRequestsCount }}
-                    </p>
-                    <p class="mt-2.5 text-xs text-ink-secondary">Menunggu konfirmasi pembimbingan Anda</p>
-                </a>
+                </div>
+            </a>
 
-                <a
-                    href="{{ route('lecturer.teams.index') }}"
-                    class="group block p-5 transition-colors hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary"
-                >
-                    <div class="flex items-center justify-between gap-2">
-                        <p class="text-xs font-medium text-ink-secondary">Tim Aktif Dibimbing</p>
-                        <span class="text-[11px] font-semibold text-brand-dark opacity-0 transition-opacity group-hover:opacity-100">Kelola &rarr;</span>
-                    </div>
-                    <p class="mt-3 text-[28px] font-bold leading-none tracking-tight tabular-nums text-brand-primary">
-                        {{ $activeAdvisedTeamsCount }}
-                    </p>
-                    <p class="mt-2.5 text-xs tabular-nums text-ink-secondary">
-                        Tim berjalan &middot; <strong class="font-semibold text-ink-primary">{{ $completedAdvisedTeamsCount }}</strong> riwayat selesai
-                    </p>
-                </a>
+            <!-- Bento Card 3: Open Competitions -->
+            <a
+                href="{{ route('competitions.index') }}"
+                class="kpi-bento-card group flex flex-col justify-between rounded-2xl p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+            >
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-xs font-semibold text-ink-secondary">Kompetisi Aktif</p>
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-ink-secondary ring-1 ring-inset ring-slate-200/80 transition-colors group-hover:bg-brand-mint group-hover:text-brand-dark group-hover:ring-brand-primary/20">
+                        <x-nav-icon name="trophy" class="h-[17px] w-[17px]" />
+                    </span>
+                </div>
 
-                <a
-                    href="{{ route('competitions.index') }}"
-                    class="group block p-5 transition-colors hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary"
-                >
-                    <div class="flex items-center justify-between gap-2">
-                        <p class="text-xs font-medium text-ink-secondary">Kompetisi Aktif</p>
-                        <span class="text-[11px] font-semibold text-brand-dark opacity-0 transition-opacity group-hover:opacity-100">Katalog &rarr;</span>
+                <div class="mt-3">
+                    <div class="flex items-baseline gap-2">
+                        <p class="text-[32px] font-extrabold leading-none tracking-tight tabular-nums text-ink-primary">
+                            {{ $openCompetitionsCount }}
+                        </p>
+                        <span class="text-xs font-medium text-ink-secondary">lomba terbuka</span>
                     </div>
-                    <p class="mt-3 text-[28px] font-bold leading-none tracking-tight tabular-nums text-ink-primary">
-                        {{ $openCompetitionsCount }}
-                    </p>
-                    <p class="mt-2.5 text-xs text-ink-secondary">Kompetisi yang sedang membuka pendaftaran</p>
-                </a>
-            </div>
+                    <div class="mt-3.5 flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-medium text-ink-secondary">Pendaftaran sedang berlangsung</span>
+                        <span class="shrink-0 text-xs font-semibold text-brand-dark opacity-0 transition-opacity group-hover:opacity-100">
+                            Katalog &rarr;
+                        </span>
+                    </div>
+                </div>
+            </a>
         </section>
 
         <!-- Asymmetric 12-Column Workspace -->
