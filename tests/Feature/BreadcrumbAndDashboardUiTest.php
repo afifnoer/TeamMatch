@@ -104,4 +104,55 @@ class BreadcrumbAndDashboardUiTest extends TestCase
             ->assertSee('href="'.route('lecturer.dashboard').'"', false)
             ->assertSee('Pengajuan Bimbingan');
     }
+
+    public function test_green_interactive_sidebar_renders_for_all_roles(): void
+    {
+        $studentReady = User::factory()->student()->create();
+        StudentProfile::factory()->for($studentReady)->create(['profile_completion' => 85]);
+
+        $studentIncomplete = User::factory()->student()->create();
+        StudentProfile::factory()->for($studentIncomplete)->create(['profile_completion' => 45]);
+
+        $lecturer = User::factory()->lecturer()->create();
+        LecturerProfile::factory()->for($lecturer)->create();
+
+        $admin = User::factory()->admin()->create();
+
+        // Student with profile >= 70%
+        $this->actingAs($studentReady)
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee('data-desktop-sidebar', false)
+            ->assertSee('sidebar-surface', false)
+            ->assertSee('toggleSidebar()', false)
+            ->assertSee('aria-label="Navigasi Sidebar"', false)
+            ->assertSee('role="tooltip"', false)
+            ->assertSee('Portal Mahasiswa')
+            ->assertSee('Kelengkapan Profil')
+            ->assertSee('85%')
+            ->assertSee('Profil siap untuk membuat &amp; bergabung tim.', false);
+
+        // Student with profile < 70% (amber progress state)
+        $this->actingAs($studentIncomplete)
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee('45%')
+            ->assertSee('Lengkapi hingga 70% agar bisa bergabung tim.');
+
+        // Lecturer
+        $this->actingAs($lecturer)
+            ->get(route('lecturer.dashboard'))
+            ->assertOk()
+            ->assertSee('sidebar-surface', false)
+            ->assertSee('Portal Dosen')
+            ->assertSee('Pengajuan Bimbingan');
+
+        // Admin
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('sidebar-surface', false)
+            ->assertSee('Panel Admin')
+            ->assertSee('Manajemen Kompetisi');
+    }
 }
