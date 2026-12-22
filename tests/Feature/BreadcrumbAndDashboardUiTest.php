@@ -185,11 +185,11 @@ class BreadcrumbAndDashboardUiTest extends TestCase
         TeamMember::factory()->for($team)->for($teammate)->create(['competition_id' => $competition->id]);
         $conversation = Conversation::factory()->for($team)->create();
 
-        // Student Dashboard: Forest Spotlight + Bento KPIs + Tim Aktif Saya + Zero PII leak
+        // Student Dashboard: Consistent White Bento KPIs + Tim Aktif Saya + Zero PII leak
         $this->actingAs($student)
             ->get(route('student.dashboard'))
             ->assertOk()
-            ->assertSee('kpi-forest-card', false)
+            ->assertDontSee('kpi-forest-card', false)
             ->assertSee('kpi-bento-card', false)
             ->assertSee('dashboard-panel', false)
             ->assertSee('Tim Aktif Saya')
