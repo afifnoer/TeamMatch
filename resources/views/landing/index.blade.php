@@ -389,12 +389,8 @@
                 @if ($remainingCompetitionsCount > 0)
                     <div class="mt-10 flex justify-center">
                         <a href="{{ route('competitions.index') }}"
-                            class="group inline-flex items-center gap-2.5 rounded-full border border-border-subtle bg-white px-5 py-2.5 text-sm font-semibold text-ink-primary shadow-2xs transition duration-150 hover:border-brand-primary/50 hover:bg-brand-mint/40 hover:text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2">
+                            class="group inline-flex items-center gap-2 rounded-full border border-border-subtle bg-white px-5 py-2.5 text-sm font-semibold text-ink-primary shadow-2xs transition duration-150 hover:border-brand-primary/50 hover:bg-brand-mint/40 hover:text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2">
                             <span>Lihat Semua Lomba</span>
-                            <span
-                                class="rounded-full bg-brand-mint px-2 py-0.5 text-xs font-bold text-brand-dark tabular-nums">
-                                {{ $totalOpenCompetitions }}
-                            </span>
                             <svg class="h-4 w-4 text-ink-secondary transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-brand-primary"
                                 viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                                 <path fill-rule="evenodd"
