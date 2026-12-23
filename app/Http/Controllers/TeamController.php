@@ -180,9 +180,12 @@ class TeamController extends Controller
                     'joined_at' => now(),
                 ]);
 
-                $interestIds = array_map('intval', $validated['interest_ids'] ?? []);
-                if ($interestIds !== []) {
-                    $team->interests()->sync($interestIds);
+                $resolvedInterestIds = $this->resolveInterestIds(
+                    $validated['interest_ids'] ?? [],
+                    $validated['custom_interests'] ?? []
+                );
+                if ($resolvedInterestIds !== []) {
+                    $team->interests()->sync($resolvedInterestIds);
                 }
 
                 foreach ($validated['availabilities'] ?? [] as $slot) {
@@ -428,8 +431,12 @@ class TeamController extends Controller
                 'status' => $nextStatus,
             ]);
 
-            if ($request->has('interest_ids') || $request->boolean('sync_interests')) {
-                $lockedTeam->interests()->sync(array_map('intval', $validated['interest_ids'] ?? []));
+            if ($request->has('interest_ids') || $request->has('custom_interests') || $request->boolean('sync_interests')) {
+                $resolvedInterestIds = $this->resolveInterestIds(
+                    $validated['interest_ids'] ?? [],
+                    $validated['custom_interests'] ?? []
+                );
+                $lockedTeam->interests()->sync($resolvedInterestIds);
             }
 
             if ($request->has('availabilities') || $request->boolean('sync_availabilities')) {
@@ -607,5 +614,33 @@ class TeamController extends Controller
             ->update([
                 'status' => RequestStatus::CANCELLED->value,
             ]);
+    }
+
+    /**
+     * Gabungkan interest_ids master dengan custom_interests (upsert case-insensitive ke tabel interests).
+     *
+     * @param  array<int|string>  $interestIds
+     * @param  array<string>  $customInterests
+     * @return list<int>
+     */
+    private function resolveInterestIds(array $interestIds, array $customInterests): array
+    {
+        $mergedIds = array_map('intval', $interestIds);
+
+        foreach ($customInterests as $customName) {
+            $interest = Interest::query()
+                ->whereRaw('LOWER(name) = ?', [mb_strtolower($customName)])
+                ->first();
+
+            if ($interest === null) {
+                $interest = Interest::query()->create([
+                    'name' => $customName,
+                ]);
+            }
+
+            $mergedIds[] = (int) $interest->id;
+        }
+
+        return array_values(array_unique($mergedIds));
     }
 }

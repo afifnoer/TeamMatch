@@ -11,112 +11,105 @@
 
         $displayTeams = $tab === 'completed' ? $completedTeams : $activeTeams;
         $leadingActiveCount = $activeTeams->filter(static fn ($t): bool => $t->leader_id === $currentUserId)->count();
+        $memberActiveCount = max(0, $activeTeams->count() - $leadingActiveCount);
     @endphp
 
-    <div class="space-y-6">
-        <!-- Page Header & Compact Metrics -->
-        <section class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
-            <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-                <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <x-badge variant="success">Manajemen Tim</x-badge>
-                        <span class="text-xs font-medium text-ink-secondary tabular-nums">
-                            {{ $activeTeams->count() }} Tim Aktif &middot; {{ $completedTeams->count() }} Riwayat Selesai
-                        </span>
-                    </div>
-                    <h1 class="mt-2 text-xl font-bold tracking-tight text-ink-primary lg:text-2xl">
-                        Tim Saya
-                    </h1>
-                    <p class="mt-1 text-sm text-ink-secondary">
-                        Kelola tim yang kamu pimpin, pantau anggota & posisi kebutuhan, serta lihat riwayat kompetisi yang telah selesai.
-                    </p>
-                </div>
-
-                <div class="flex shrink-0 flex-wrap items-center gap-2.5">
-                    <x-button :href="route('competitions.index')" variant="secondary" size="md">
-                        Jelajahi Lomba
-                    </x-button>
-                    <x-button :href="route('teams.create')" variant="primary" size="md">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                        </svg>
-                        <span>Buat Tim Baru</span>
-                    </x-button>
-                </div>
+    <div
+        x-data="{
+            roleFilter: 'all',
+            matchesRole(isLeader) {
+                if (this.roleFilter === 'all') return true;
+                return this.roleFilter === 'leader' ? isLeader : !isLeader;
+            },
+            visibleCount() {
+                if (this.roleFilter === 'all') return {{ $displayTeams->count() }};
+                return this.roleFilter === 'leader' ? {{ $leadingActiveCount }} : {{ $memberActiveCount }};
+            }
+        }"
+        class="space-y-6"
+    >
+        <!-- Editorial Clean Header -->
+        <header class="flex flex-col gap-4 border-b border-border-subtle pb-5 sm:flex-row sm:items-end sm:justify-between">
+            <div class="min-w-0">
+                <h1 class="text-xl font-bold tracking-tight text-ink-primary sm:text-2xl">
+                    Tim Saya
+                </h1>
+                <p class="mt-1 text-sm text-ink-secondary">
+                    Kelola ruang kerja tim kompetisi aktif, pantau kapasitas anggota, dan tinjau riwayat tim selesai.
+                </p>
             </div>
 
-            <!-- Compact Summary Strip -->
-            <div class="mt-5 grid gap-3 border-t border-border-subtle pt-5 sm:grid-cols-3">
-                <div class="flex items-center gap-3 rounded-xl border border-border-subtle bg-surface-canvas px-4 py-3">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-mint text-brand-primary">
-                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
-                        </svg>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-ink-secondary">Tim Aktif</p>
-                        <p class="text-lg font-bold tabular-nums text-ink-primary">{{ $activeTeams->count() }}</p>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-3 rounded-xl border border-border-subtle bg-surface-canvas px-4 py-3">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z" />
-                        </svg>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-ink-secondary">Sebagai Ketua Tim</p>
-                        <p class="text-lg font-bold tabular-nums text-ink-primary">{{ $leadingActiveCount }}</p>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-3 rounded-xl border border-border-subtle bg-surface-canvas px-4 py-3">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                        </svg>
-                    </div>
-                    <div>
-                        <p class="text-xs font-medium text-ink-secondary">Riwayat Selesai</p>
-                        <p class="text-lg font-bold tabular-nums text-ink-primary">{{ $completedTeams->count() }}</p>
-                    </div>
-                </div>
+            <div class="flex shrink-0 flex-wrap items-center gap-2">
+                <x-button :href="route('competitions.index')" variant="secondary" size="md" class="rounded-xl">
+                    Jelajahi Lomba
+                </x-button>
+                <x-button :href="route('teams.create')" variant="primary" size="md" class="rounded-xl">
+                    + Buat Tim Baru
+                </x-button>
             </div>
-        </section>
+        </header>
 
-        <!-- Segmented Tab Navigation -->
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <nav class="inline-flex rounded-xl border border-border-subtle bg-white p-1 shadow-xs" aria-label="Tab Tim Saya">
+        <!-- Unified Clean Toolbar: Underline Tabs + Compact Role Filter -->
+        <div class="flex flex-col gap-3 border-b border-border-subtle pb-3 sm:flex-row sm:items-center sm:justify-between sm:pb-0">
+            <nav class="-mb-px flex items-center gap-6" aria-label="Tab Tim Saya">
                 <a
                     href="{{ route('teams.my', ['tab' => 'active']) }}"
-                    class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary {{ $tab === 'active' ? 'bg-brand-primary text-white shadow-xs' : 'text-ink-secondary hover:bg-surface-canvas hover:text-ink-primary' }}"
+                    class="inline-flex items-center gap-2 border-b-2 pb-3 text-sm transition-colors {{ $tab === 'active' ? 'border-brand-primary font-bold text-ink-primary' : 'border-transparent font-medium text-ink-secondary hover:text-ink-primary' }}"
                 >
                     <span>Tim Aktif</span>
-                    <span class="rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums {{ $tab === 'active' ? 'bg-white/20 text-white' : 'bg-surface-canvas text-ink-secondary' }}">
+                    <span class="rounded-full px-2 py-0.5 text-xs font-bold tabular-nums {{ $tab === 'active' ? 'bg-brand-mint text-brand-dark' : 'bg-slate-200/70 text-ink-secondary' }}">
                         {{ $activeTeams->count() }}
                     </span>
                 </a>
 
                 <a
                     href="{{ route('teams.my', ['tab' => 'completed']) }}"
-                    class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary {{ $tab === 'completed' ? 'bg-brand-primary text-white shadow-xs' : 'text-ink-secondary hover:bg-surface-canvas hover:text-ink-primary' }}"
+                    class="inline-flex items-center gap-2 border-b-2 pb-3 text-sm transition-colors {{ $tab === 'completed' ? 'border-brand-primary font-bold text-ink-primary' : 'border-transparent font-medium text-ink-secondary hover:text-ink-primary' }}"
                 >
                     <span>Riwayat Selesai</span>
-                    <span class="rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums {{ $tab === 'completed' ? 'bg-white/20 text-white' : 'bg-surface-canvas text-ink-secondary' }}">
+                    <span class="rounded-full px-2 py-0.5 text-xs font-bold tabular-nums {{ $tab === 'completed' ? 'bg-brand-mint text-brand-dark' : 'bg-slate-200/70 text-ink-secondary' }}">
                         {{ $completedTeams->count() }}
                     </span>
                 </a>
             </nav>
+
+            @if ($tab === 'active' && $activeTeams->isNotEmpty())
+                <div class="inline-flex items-center gap-1 self-start rounded-lg border border-border-subtle bg-white p-0.5 text-xs sm:mb-2 sm:self-auto" role="group" aria-label="Filter peran tim">
+                    <button
+                        type="button"
+                        @click="roleFilter = 'all'"
+                        :class="roleFilter === 'all' ? 'bg-ink-primary text-white' : 'text-ink-secondary hover:text-ink-primary'"
+                        class="cursor-pointer rounded-md px-2.5 py-1 font-semibold tabular-nums transition-colors"
+                    >
+                        Semua ({{ $activeTeams->count() }})
+                    </button>
+                    <button
+                        type="button"
+                        @click="roleFilter = 'leader'"
+                        :class="roleFilter === 'leader' ? 'bg-ink-primary text-white' : 'text-ink-secondary hover:text-ink-primary'"
+                        class="cursor-pointer rounded-md px-2.5 py-1 font-semibold tabular-nums transition-colors"
+                    >
+                        Ketua ({{ $leadingActiveCount }})
+                    </button>
+                    <button
+                        type="button"
+                        @click="roleFilter = 'member'"
+                        :class="roleFilter === 'member' ? 'bg-ink-primary text-white' : 'text-ink-secondary hover:text-ink-primary'"
+                        class="cursor-pointer rounded-md px-2.5 py-1 font-semibold tabular-nums transition-colors"
+                    >
+                        Anggota ({{ $memberActiveCount }})
+                    </button>
+                </div>
+            @endif
         </div>
 
         <!-- Teams Grid or Empty State -->
         @if ($displayTeams->isEmpty())
-            <div class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
+            <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8">
                 <x-empty-state
                     :title="$tab === 'completed' ? 'Belum ada riwayat tim selesai' : 'Kamu belum tergabung di tim aktif mana pun'"
                     :description="$tab === 'completed'
-                        ? 'Tim yang telah menyelesaikan kompetisi (ditandai COMPLETED setelah lomba ditutup) akan tampil sebagai arsip riwayat di sini.'
+                        ? 'Tim yang telah menyelesaikan kompetisi setelah lomba ditutup akan tampil sebagai arsip riwayat di sini.'
                         : 'Mulai perjalanan kompetisimu dengan membentuk tim baru atau jelajahi katalog lomba aktif untuk menemukan tim yang cocok.'"
                 >
                     <x-slot:icon>
@@ -129,148 +122,165 @@
                         <x-button :href="route('teams.create')" variant="primary" size="md">
                             + Buat Tim Baru
                         </x-button>
-                        <x-button :href="route('competitions.index')" variant="outline" size="md">
+                        <x-button :href="route('competitions.index')" variant="secondary" size="md">
                             Cari Lomba Aktif
                         </x-button>
                     @else
-                        <x-button :href="route('teams.my', ['tab' => 'active'])" variant="outline" size="md">
+                        <x-button :href="route('teams.my', ['tab' => 'active'])" variant="secondary" size="md">
                             Lihat Tim Aktif
                         </x-button>
                     @endif
                 </x-empty-state>
             </div>
         @else
-            <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <!-- Filtered Empty State (Client Role Filter) -->
+            @if ($tab === 'active')
+                <div
+                    x-show="visibleCount() === 0"
+                    x-cloak
+                    class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center"
+                >
+                    <p class="text-sm font-bold text-ink-primary">Tidak ada tim pada filter peran ini</p>
+                    <p class="mt-1 text-xs text-ink-secondary">Ubah filter peran di atas untuk melihat seluruh tim aktifmu.</p>
+                    <div class="mt-4">
+                        <x-button type="button" variant="secondary" size="sm" @click="roleFilter = 'all'">
+                            Tampilkan Semua Tim
+                        </x-button>
+                    </div>
+                </div>
+            @endif
+
+            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" x-show="visibleCount() > 0">
                 @foreach ($displayTeams as $team)
                     @php
                         $isLeader = $team->leader_id === $currentUserId;
                         $activeCount = (int) ($team->active_members_count ?? 1);
-                        $maxMembers = (int) $team->max_members;
-                        $capacityPercent = $maxMembers > 0 ? min(100, (int) round(($activeCount / $maxMembers) * 100)) : 0;
+                        $maxMembers = max(1, (int) $team->max_members);
+                        $capacityPercent = min(100, (int) round(($activeCount / $maxMembers) * 100));
 
-                        $statusVariant = match ($team->status) {
-                            TeamStatus::OPEN => 'success',
-                            TeamStatus::FULL => 'warning',
-                            default => 'neutral',
+                        $statusMeta = match ($team->status) {
+                            TeamStatus::OPEN => ['label' => 'Terbuka', 'variant' => 'success'],
+                            TeamStatus::FULL => ['label' => 'Penuh', 'variant' => 'warning'],
+                            TeamStatus::CLOSED => ['label' => 'Tertutup', 'variant' => 'neutral'],
+                            TeamStatus::COMPLETED => ['label' => 'Selesai', 'variant' => 'neutral'],
                         };
 
                         $competitionOpen = $team->competition?->status === CompetitionStatus::OPEN;
                         $isUrgent = $competitionOpen && $team->competition?->registration_end
                             ? DateTimeHelper::isDeadlineUrgent($team->competition->registration_end)
                             : false;
-
-                        $skillsPreview = $team->requirements
-                            ->flatMap(static fn ($req) => $req->skills)
-                            ->unique('id')
-                            ->take(4);
                     @endphp
 
-                    <article class="flex min-w-0 flex-col justify-between rounded-2xl border border-border-subtle bg-white p-5 shadow-xs transition duration-150 hover:border-brand-primary/40 hover:shadow-sm">
+                    <article
+                        @if ($tab === 'active') x-show="matchesRole({{ $isLeader ? 'true' : 'false' }})" @endif
+                        class="flex min-w-0 flex-col justify-between rounded-2xl border border-border-subtle bg-white p-5 shadow-xs transition duration-150 hover:border-brand-primary/45 hover:shadow-sm"
+                    >
                         <div class="min-w-0">
-                            <!-- Top Badges -->
+                            <!-- Top Metadata Row -->
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="flex flex-wrap items-center gap-1.5">
-                                    @if ($isLeader)
-                                        <x-badge variant="info">Ketua Tim</x-badge>
-                                    @else
-                                        <x-badge variant="neutral">Anggota</x-badge>
-                                    @endif
-
-                                    <x-badge :variant="$statusVariant">{{ $team->status->value }}</x-badge>
+                                    <span class="rounded-md px-2 py-0.5 text-[11px] font-semibold {{ $isLeader ? 'bg-emerald-50 text-brand-dark' : 'bg-slate-100 text-slate-600' }}">
+                                        {{ $isLeader ? 'Ketua Tim' : 'Anggota' }}
+                                    </span>
+                                    <x-badge :variant="$statusMeta['variant']" dot="true">
+                                        {{ $statusMeta['label'] }}
+                                    </x-badge>
                                 </div>
 
                                 @if ($team->advisor)
-                                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-dark" title="Dosen Pembimbing: {{ $team->advisor->name }}">
-                                        <span class="h-1.5 w-1.5 rounded-full bg-brand-primary"></span>
+                                    <span
+                                        class="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-dark"
+                                        title="Dosen Pembimbing: {{ $team->advisor->name }}"
+                                    >
+                                        <span class="h-1.5 w-1.5 rounded-full bg-brand-primary" aria-hidden="true"></span>
                                         Ber-Dosen
                                     </span>
                                 @endif
                             </div>
 
                             <!-- Team & Competition Title -->
-                            <h2 class="mt-3 text-base font-bold text-ink-primary">
-                                <a href="{{ route('teams.show', $team) }}" class="transition hover:text-brand-primary">
+                            <h2 class="mt-3 truncate text-base font-bold text-ink-primary">
+                                <a href="{{ route('teams.show', $team) }}" class="transition-colors hover:text-brand-dark hover:underline">
                                     {{ $team->name }}
                                 </a>
                             </h2>
-                            <p class="mt-0.5 truncate text-xs font-medium text-ink-secondary">
-                                {{ $team->competition?->name }}
-                                @if ($team->competition?->organizer)
-                                    &middot; {{ $team->competition->organizer }}
-                                @endif
+                            <p class="mt-0.5 truncate text-xs text-ink-secondary">
+                                {{ $team->competition?->name }}@if ($team->competition?->organizer) &middot; {{ $team->competition->organizer }}@endif
                             </p>
 
-                            <!-- Capacity Progress -->
-                            <div class="mt-4 rounded-xl border border-border-subtle bg-surface-canvas p-3">
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-medium text-ink-secondary">Kapasitas Anggota</span>
-                                    <span class="font-bold tabular-nums text-ink-primary">{{ $activeCount }}/{{ $maxMembers }} Orang</span>
+                            <!-- Inline Borderless Capacity Bar -->
+                            <div class="mt-4 space-y-1.5">
+                                <div class="flex items-center justify-between gap-2 text-xs">
+                                    <span class="font-semibold tabular-nums text-ink-primary">
+                                        {{ $activeCount }}/{{ $maxMembers }} Anggota
+                                    </span>
+                                    @if ($team->status === TeamStatus::COMPLETED || ! $competitionOpen)
+                                        <span class="text-[11px] text-ink-secondary">Kompetisi selesai</span>
+                                    @elseif ($team->competition?->registration_end)
+                                        <span class="text-[11px] tabular-nums {{ $isUrgent ? 'font-semibold text-amber-700' : 'text-ink-secondary' }}">
+                                            Batas {{ DateTimeHelper::formatDateWib($team->competition->registration_end) }}
+                                        </span>
+                                    @endif
                                 </div>
-                                <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                                <div class="h-1.5 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
                                     <div
-                                        class="h-full rounded-full {{ $activeCount >= $maxMembers ? 'bg-amber-500' : 'bg-brand-primary' }}"
+                                        class="h-full rounded-full transition-all {{ $activeCount >= $maxMembers ? 'bg-amber-500' : 'bg-brand-primary' }}"
                                         style="width: {{ $capacityPercent }}%"
                                     ></div>
                                 </div>
-                                @if ($team->competition?->registration_end)
-                                    <p class="mt-2 text-[11px] tabular-nums {{ $isUrgent ? 'font-semibold text-amber-700' : 'text-ink-secondary' }}">
-                                        Batas lomba: {{ DateTimeHelper::formatDateWib($team->competition->registration_end) }}
-                                        ({{ $team->competition->status->value }})
-                                    </p>
-                                @endif
                             </div>
 
-                            <!-- Positions & Skills -->
+                            <!-- Restrained Positions Row -->
                             @if ($team->requirements->isNotEmpty())
                                 <div class="mt-3.5 flex flex-wrap gap-1.5">
                                     @foreach ($team->requirements->take(3) as $requirement)
-                                        <span class="rounded-lg bg-brand-mint/75 px-2.5 py-1 text-[11px] font-semibold text-brand-dark">
+                                        <span class="rounded-md bg-surface-canvas px-2 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-inset ring-slate-200/80">
                                             {{ $requirement->role_name }} ({{ $requirement->quota }})
                                         </span>
                                     @endforeach
                                     @if ($team->requirements->count() > 3)
-                                        <span class="rounded-lg bg-surface-canvas px-2 py-1 text-[11px] font-medium text-ink-secondary">
-                                            +{{ $team->requirements->count() - 3 }} posisi
+                                        <span class="rounded-md bg-surface-canvas px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
+                                            +{{ $team->requirements->count() - 3 }} lainnya
                                         </span>
                                     @endif
                                 </div>
                             @endif
-
-                            @if ($skillsPreview->isNotEmpty())
-                                <div class="mt-2 flex flex-wrap gap-1">
-                                    @foreach ($skillsPreview as $skill)
-                                        <span class="rounded-md border border-border-subtle bg-surface-canvas px-2 py-0.5 text-[11px] text-ink-secondary">
-                                            {{ $skill->name }}
-                                        </span>
-                                    @endforeach
-                                </div>
-                            @endif
                         </div>
 
-                        <!-- Card Actions -->
-                        <div class="mt-5 flex items-center gap-2 border-t border-border-subtle pt-4">
+                        <!-- Clean Action Footer -->
+                        <div class="mt-5 flex items-center gap-2 border-t border-border-subtle pt-3.5">
                             <x-button
                                 :href="route('teams.show', $team)"
-                                :variant="$isLeader ? 'primary' : 'outline'"
+                                :variant="$isLeader ? 'primary' : 'secondary'"
                                 size="sm"
-                                class="flex-1 justify-between"
+                                class="flex-1 justify-center rounded-xl"
                             >
-                                <span>{{ $isLeader ? 'Kelola Tim' : 'Lihat Detail Tim' }}</span>
-                                <span aria-hidden="true">&rarr;</span>
+                                {{ $isLeader ? 'Kelola Tim' : 'Buka Tim' }}
                             </x-button>
 
+                            @if ($team->conversation && Route::has('chat.show'))
+                                <a
+                                    href="{{ route('chat.show', $team->conversation) }}"
+                                    class="inline-flex h-8 items-center gap-1.5 rounded-xl border border-border-subtle bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                                    title="Buka Chat Tim"
+                                >
+                                    <x-nav-icon name="chat" class="h-3.5 w-3.5 text-brand-primary" />
+                                    <span>Chat</span>
+                                </a>
+                            @endif
+
                             @if ($isLeader && $team->status !== TeamStatus::COMPLETED)
-                                <x-button
-                                    :href="route('teams.show', ['team' => $team, 'tab' => 'settings'])"
-                                    variant="secondary"
-                                    size="sm"
+                                <a
+                                    href="{{ route('teams.show', ['team' => $team, 'tab' => 'settings']) }}"
+                                    class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-white text-ink-secondary transition-colors hover:bg-slate-50 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                                     title="Pengaturan & Posisi Tim"
+                                    aria-label="Pengaturan & Posisi Tim"
                                 >
                                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
                                     </svg>
-                                </x-button>
+                                </a>
                             @endif
                         </div>
                     </article>
