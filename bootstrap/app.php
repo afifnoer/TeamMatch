@@ -29,6 +29,11 @@ return Application::configure(basePath: dirname(__DIR__))
                         'info',
                         'Silakan masuk terlebih dahulu untuk melihat detail lomba dan daftar tim yang tersedia.'
                     );
+                } elseif ($request->routeIs('competitions.index')) {
+                    $request->session()->flash(
+                        'info',
+                        'Silakan masuk terlebih dahulu untuk menjelajahi seluruh katalog lomba aktif.'
+                    );
                 } elseif (! $request->session()->has('info')) {
                     $request->session()->flash(
                         'info',
