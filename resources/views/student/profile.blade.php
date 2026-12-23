@@ -861,8 +861,10 @@
                             customSkills: @js($initialCustomSkills),
                             searchQuery: '',
                             activeCategory: 'Semua',
+                            showCustomForm: @js($errors->hasAny(['custom_skills', 'custom_skills.*'])),
                             newSkillInput: '',
                             customFeedback: '',
+                            customFeedbackType: 'info',
                             submitting: false,
                             isSelected(id) {
                                 return this.selectedIds.includes(Number(id));
@@ -887,6 +889,16 @@
                             },
                             selectedMasterObjects() {
                                 return this.catalog.filter(s => this.selectedIds.includes(s.id));
+                            },
+                            categoryHasSelected(cat) {
+                                if (cat === 'Semua') return false;
+                                return this.catalog.some(s => s.category === cat && this.selectedIds.includes(s.id));
+                            },
+                            toggleCustomForm() {
+                                this.showCustomForm = !this.showCustomForm;
+                                if (this.showCustomForm) {
+                                    this.$nextTick(() => this.$refs.customSkillInput?.focus());
+                                }
                             },
                             filteredGroups() {
                                 const q = this.searchQuery.trim().toLowerCase();
@@ -914,10 +926,12 @@
                                 this.customFeedback = '';
                                 if (clean.length < 2) {
                                     this.customFeedback = 'Nama keahlian minimal 2 karakter.';
+                                    this.customFeedbackType = 'warning';
                                     return;
                                 }
                                 if (clean.length > 80) {
                                     this.customFeedback = 'Nama keahlian maksimal 80 karakter.';
+                                    this.customFeedbackType = 'warning';
                                     return;
                                 }
                                 const existingMaster = this.catalog.find(s => s.name.toLowerCase() === clean.toLowerCase());
@@ -926,16 +940,21 @@
                                         this.selectedIds = [...this.selectedIds, existingMaster.id];
                                     }
                                     this.customFeedback = 'Keahlian “' + existingMaster.name + '” sudah ada di daftar dan langsung dipilih.';
+                                    this.customFeedbackType = 'info';
                                 } else if (!this.customSkills.some(c => c.toLowerCase() === clean.toLowerCase())) {
                                     if (this.customSkills.length >= 20) {
                                         this.customFeedback = 'Maksimal 20 keahlian tambahan dalam satu penyimpanan.';
+                                        this.customFeedbackType = 'warning';
                                         return;
                                     }
                                     this.customSkills = [...this.customSkills, clean];
+                                    this.customFeedback = '“' + clean + '” ditambahkan ke keahlian Anda. Klik Simpan Keahlian untuk menyimpan.';
+                                    this.customFeedbackType = 'success';
                                 }
                                 this.newSkillInput = '';
                                 this.searchQuery = '';
                                 this.activeCategory = 'Semua';
+                                this.showCustomForm = false;
                             }
                         }"
                         class="p-5 sm:p-6"
@@ -975,41 +994,43 @@
                                 <input type="hidden" name="custom_skills[]" :value="customName">
                             </template>
 
-                            <!-- Panel Ringkasan Keahlian Terpilih -->
-                            <div x-show="totalSelected() > 0" x-cloak class="rounded-xl border border-brand-light bg-brand-mint/30 p-3.5">
+                            <!-- Panel Ringkasan Keahlian Terpilih (Ringan & Clean) -->
+                            <div x-show="totalSelected() > 0" x-cloak class="border-b border-border-subtle/80 pb-4">
                                 <div class="flex items-center justify-between gap-2">
-                                    <p class="text-[11px] font-bold uppercase tracking-wider text-brand-dark">Keahlian Terpilih Anda</p>
+                                    <p class="text-xs font-semibold text-ink-secondary">
+                                        Keahlian Terpilih (<span class="tabular-nums text-ink-primary" x-text="totalSelected()"></span>)
+                                    </p>
                                     <button
                                         type="button"
                                         @click="clearAll()"
-                                        class="cursor-pointer text-[11px] font-semibold text-ink-secondary transition-colors hover:text-red-600"
+                                        class="cursor-pointer text-xs font-medium text-ink-secondary transition-colors hover:text-red-600"
                                     >
                                         Reset
                                     </button>
                                 </div>
-                                <div class="mt-2 flex flex-wrap gap-2">
+                                <div class="mt-2 flex flex-wrap gap-1.5">
                                     <template x-for="item in selectedMasterObjects()" :key="'chip-m-' + item.id">
-                                        <span class="inline-flex items-center gap-1.5 rounded-lg border border-brand-light bg-white px-2.5 py-1 text-xs font-semibold text-ink-primary">
+                                        <span class="inline-flex items-center gap-1.5 rounded-full bg-brand-mint/75 px-3 py-1 text-xs font-semibold text-brand-dark">
                                             <span x-text="item.name"></span>
                                             <button
                                                 type="button"
                                                 @click="toggleSkill(item.id)"
                                                 :aria-label="'Hapus ' + item.name"
-                                                class="cursor-pointer text-slate-400 transition-colors hover:text-red-600"
+                                                class="cursor-pointer text-brand-dark/50 transition-colors hover:text-red-600"
                                             >
                                                 &times;
                                             </button>
                                         </span>
                                     </template>
                                     <template x-for="(customName, idx) in customSkills" :key="'chip-c-' + idx">
-                                        <span class="inline-flex items-center gap-1.5 rounded-lg border border-brand-light bg-white px-2.5 py-1 text-xs font-semibold text-ink-primary">
+                                        <span class="inline-flex items-center gap-1.5 rounded-full border border-brand-primary/35 bg-brand-mint/75 px-3 py-1 text-xs font-semibold text-brand-dark">
                                             <span x-text="customName"></span>
-                                            <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-ink-secondary">Baru</span>
+                                            <span class="rounded-full bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-brand-primary">Baru</span>
                                             <button
                                                 type="button"
                                                 @click="removeCustomSkill(idx)"
                                                 :aria-label="'Hapus ' + customName"
-                                                class="cursor-pointer text-slate-400 transition-colors hover:text-red-600"
+                                                class="cursor-pointer text-brand-dark/50 transition-colors hover:text-red-600"
                                             >
                                                 &times;
                                             </button>
@@ -1018,33 +1039,129 @@
                                 </div>
                             </div>
 
-                            <!-- Pencarian & Filter Kategori -->
-                            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                <div class="relative flex-1 sm:max-w-xs">
-                                    <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                                        </svg>
-                                    </span>
-                                    <input
-                                        id="skill-search"
-                                        type="text"
-                                        x-model="searchQuery"
-                                        placeholder="Cari keahlian (mis. Laravel, Flutter)..."
-                                        class="block w-full rounded-lg border border-border-subtle bg-white py-2 pr-3 pl-9 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
+                            <!-- Kontrol Atas Clean: Search Lega + Tombol Tambah Baru + Filter Kategori Underline -->
+                            <div class="space-y-3">
+                                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                    <div class="relative min-w-0 flex-1">
+                                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                                            </svg>
+                                        </span>
+                                        <input
+                                            id="skill-search"
+                                            type="text"
+                                            x-model="searchQuery"
+                                            @input="customFeedback = ''"
+                                            @keydown.escape="searchQuery = ''"
+                                            placeholder="Cari keahlian (mis. Laravel, Flutter, Public Speaking)..."
+                                            class="block h-10 w-full rounded-xl border border-border-subtle bg-surface-canvas/60 py-2 pr-9 pl-10 text-xs text-ink-primary placeholder:text-slate-400 transition-colors focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
+                                        >
+                                        <button
+                                            type="button"
+                                            x-show="searchQuery.length > 0"
+                                            x-cloak
+                                            @click="searchQuery = ''"
+                                            aria-label="Hapus pencarian keahlian"
+                                            class="absolute inset-y-0 right-0 flex cursor-pointer items-center pr-3.5 text-slate-400 transition-colors hover:text-ink-primary"
+                                        >
+                                            &times;
+                                        </button>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        @click="toggleCustomForm()"
+                                        :aria-expanded="showCustomForm"
+                                        :class="showCustomForm ? 'border-ink-primary bg-ink-primary text-white' : 'border-border-subtle bg-white text-ink-primary hover:border-brand-primary hover:text-brand-dark'"
+                                        class="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                                     >
+                                        <span x-show="!showCustomForm">+ Tambah Keahlian Baru</span>
+                                        <span x-show="showCustomForm" x-cloak>Tutup</span>
+                                    </button>
                                 </div>
 
+                                <!-- Smart Quick-Add Saat Kata Kunci Belum Ada di Daftar -->
+                                <div
+                                    x-show="searchQuery.trim().length >= 2 && !exactSkillExists(searchQuery)"
+                                    x-cloak
+                                    class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-mint/50 px-3.5 py-2"
+                                >
+                                    <p class="text-xs text-brand-dark">
+                                        Belum ada <strong class="font-semibold">&ldquo;<span x-text="searchQuery.trim()"></span>&rdquo;</strong> di daftar?
+                                    </p>
+                                    <button
+                                        type="button"
+                                        @click="addCustomSkill(searchQuery)"
+                                        class="cursor-pointer text-xs font-bold text-brand-dark underline underline-offset-2 transition-colors hover:text-brand-primary"
+                                    >
+                                        + Tambah sekarang
+                                    </button>
+                                </div>
+
+                                <!-- Form Inline Ringkas Tambah Keahlian Baru (Above the Fold) -->
+                                <div
+                                    x-show="showCustomForm"
+                                    x-cloak
+                                    class="flex flex-col gap-2 rounded-xl border border-brand-light bg-brand-mint/25 p-2 sm:flex-row sm:items-center"
+                                >
+                                    <label for="custom-skill-input" class="sr-only">Tambah keahlian baru yang belum ada di daftar</label>
+                                    <input
+                                        id="custom-skill-input"
+                                        x-ref="customSkillInput"
+                                        type="text"
+                                        maxlength="80"
+                                        x-model="newSkillInput"
+                                        @input="customFeedback = ''"
+                                        @keydown.enter.prevent="addCustomSkill(newSkillInput)"
+                                        @keydown.escape="showCustomForm = false"
+                                        placeholder="Tulis keahlian baru yang belum ada di daftar (mis. Copywriting, Rust, Video Editing)..."
+                                        class="h-9 min-w-0 flex-1 rounded-lg border border-border-subtle bg-white px-3 text-xs text-ink-primary placeholder:text-slate-400 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
+                                    >
+                                    <x-button
+                                        type="button"
+                                        variant="primary"
+                                        size="sm"
+                                        @click="addCustomSkill(newSkillInput)"
+                                        class="shrink-0"
+                                    >
+                                        Tambahkan
+                                    </x-button>
+                                </div>
+
+                                <!-- Umpan Balik Semantik -->
+                                <p
+                                    x-show="customFeedback"
+                                    x-cloak
+                                    :class="customFeedbackType === 'success' ? 'text-brand-dark' : 'text-amber-700'"
+                                    class="flex items-center gap-2 text-xs font-medium"
+                                >
+                                    <span
+                                        :class="customFeedbackType === 'success' ? 'bg-brand-primary' : 'bg-amber-500'"
+                                        class="h-1.5 w-1.5 shrink-0 rounded-full"
+                                        aria-hidden="true"
+                                    ></span>
+                                    <span x-text="customFeedback"></span>
+                                </p>
+
+                                <!-- Filter Kategori Minimal Underline Tabs -->
                                 @if (count($skillCategories) > 2)
-                                    <div class="flex flex-wrap items-center gap-1.5">
+                                    <div class="scrollbar-thin flex items-center gap-4 overflow-x-auto whitespace-nowrap border-b border-border-subtle">
                                         <template x-for="cat in categories" :key="cat">
                                             <button
                                                 type="button"
                                                 @click="activeCategory = cat"
-                                                :class="activeCategory === cat ? 'bg-ink-primary text-white border-ink-primary' : 'border-border-subtle bg-white text-ink-secondary hover:text-ink-primary'"
-                                                class="cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors"
-                                                x-text="cat"
-                                            ></button>
+                                                :class="activeCategory === cat ? 'border-brand-primary text-ink-primary font-bold' : 'border-transparent text-ink-secondary font-medium hover:text-ink-primary'"
+                                                class="-mb-px inline-flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 pb-2.5 text-xs transition-colors focus-visible:outline-none"
+                                            >
+                                                <span x-text="cat"></span>
+                                                <span
+                                                    x-show="activeCategory !== cat && categoryHasSelected(cat)"
+                                                    x-cloak
+                                                    class="h-1.5 w-1.5 rounded-full bg-brand-primary"
+                                                    aria-hidden="true"
+                                                ></span>
+                                            </button>
                                         </template>
                                     </div>
                                 @endif
@@ -1052,7 +1169,7 @@
 
                             <!-- Daftar Kartu Keahlian -->
                             <template x-if="filteredGroups().length === 0">
-                                <div class="rounded-xl border border-dashed border-slate-300 bg-surface-canvas p-6 text-center">
+                                <div class="rounded-xl border border-dashed border-border-subtle px-4 py-8 text-center">
                                     <p class="text-xs font-semibold text-ink-primary" x-show="searchQuery.trim() !== ''">
                                         Keahlian &ldquo;<span x-text="searchQuery.trim()"></span>&rdquo; belum ada di daftar.
                                     </p>
@@ -1060,7 +1177,7 @@
                                         Belum ada data keahlian pada kategori ini.
                                     </p>
                                     <p class="mt-1 text-xs text-ink-secondary">
-                                        Anda dapat langsung menambahkannya sebagai keahlian baru.
+                                        Anda dapat langsung menambahkannya sebagai keahlian baru di profil Anda.
                                     </p>
                                     <template x-if="searchQuery.trim().length >= 2 && !exactSkillExists(searchQuery)">
                                         <div class="mt-3">
@@ -1072,16 +1189,16 @@
                                 </div>
                             </template>
 
-                            <div class="space-y-4" x-show="filteredGroups().length > 0">
+                            <div class="space-y-5" x-show="filteredGroups().length > 0">
                                 <template x-for="group in filteredGroups()" :key="group.category">
                                     <div>
-                                        <h3 class="text-[11px] font-bold uppercase tracking-wider text-ink-secondary" x-text="group.category"></h3>
+                                        <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400" x-text="group.category"></h3>
                                         <div class="mt-2 grid gap-2 sm:grid-cols-2 md:grid-cols-3">
                                             <template x-for="skill in group.items" :key="skill.id">
                                                 <button
                                                     type="button"
                                                     @click="toggleSkill(skill.id)"
-                                                    :class="isSelected(skill.id) ? 'border-brand-primary bg-brand-mint/40 text-brand-dark' : 'border-border-subtle bg-white text-ink-primary hover:border-slate-300 hover:bg-slate-50/70'"
+                                                    :class="isSelected(skill.id) ? 'border-brand-primary bg-brand-mint/35 text-brand-dark' : 'border-border-subtle bg-white text-ink-primary hover:border-slate-300 hover:bg-surface-canvas'"
                                                     class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                                                 >
                                                     <span class="truncate text-xs font-semibold" x-text="skill.name"></span>
@@ -1098,33 +1215,6 @@
                                         </div>
                                     </div>
                                 </template>
-                            </div>
-
-                            <!-- Tambah Keahlian Lain -->
-                            <div class="rounded-xl border border-dashed border-slate-300 bg-surface-canvas p-4">
-                                <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
-                                    <div class="flex-1">
-                                        <label for="custom-skill-input" class="block text-xs font-semibold text-ink-primary">
-                                            Keahlian Anda tidak ada di daftar?
-                                        </label>
-                                        <p class="mt-0.5 text-[11px] text-ink-secondary">
-                                            Tambahkan keahlian lain secara langsung agar masuk ke profil Anda.
-                                        </p>
-                                        <input
-                                            id="custom-skill-input"
-                                            type="text"
-                                            maxlength="80"
-                                            x-model="newSkillInput"
-                                            @keydown.enter.prevent="addCustomSkill(newSkillInput)"
-                                            placeholder="Contoh: Flutter, Public Speaking, Copywriting, Video Editing..."
-                                            class="mt-2 block w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                                        >
-                                    </div>
-                                    <x-button type="button" variant="outline" size="sm" @click="addCustomSkill(newSkillInput)" class="shrink-0">
-                                        + Tambah Keahlian
-                                    </x-button>
-                                </div>
-                                <p x-show="customFeedback" x-cloak class="mt-2 text-xs font-medium text-amber-700" x-text="customFeedback"></p>
                             </div>
 
                             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
@@ -1151,8 +1241,10 @@
                             selectedIds: @js($initialInterestIds),
                             customInterests: @js($initialCustomInterests),
                             searchQuery: '',
+                            showCustomForm: @js($errors->hasAny(['custom_interests', 'custom_interests.*'])),
                             newInterestInput: '',
                             customFeedback: '',
+                            customFeedbackType: 'info',
                             submitting: false,
                             isSelected(id) {
                                 return this.selectedIds.includes(Number(id));
@@ -1175,6 +1267,12 @@
                             totalSelected() {
                                 return this.selectedIds.length + this.customInterests.length;
                             },
+                            toggleCustomForm() {
+                                this.showCustomForm = !this.showCustomForm;
+                                if (this.showCustomForm) {
+                                    this.$nextTick(() => this.$refs.customInterestInput?.focus());
+                                }
+                            },
                             filteredCatalog() {
                                 const q = this.searchQuery.trim().toLowerCase();
                                 if (!q) return this.catalog;
@@ -1196,10 +1294,12 @@
                                 this.customFeedback = '';
                                 if (clean.length < 2) {
                                     this.customFeedback = 'Nama bidang minat minimal 2 karakter.';
+                                    this.customFeedbackType = 'warning';
                                     return;
                                 }
                                 if (clean.length > 80) {
                                     this.customFeedback = 'Nama bidang minat maksimal 80 karakter.';
+                                    this.customFeedbackType = 'warning';
                                     return;
                                 }
                                 const existingMaster = this.catalog.find(i => i.name.toLowerCase() === clean.toLowerCase());
@@ -1208,15 +1308,20 @@
                                         this.selectedIds = [...this.selectedIds, existingMaster.id];
                                     }
                                     this.customFeedback = 'Bidang minat “' + existingMaster.name + '” sudah ada di daftar dan langsung dipilih.';
+                                    this.customFeedbackType = 'info';
                                 } else if (!this.customInterests.some(c => c.toLowerCase() === clean.toLowerCase())) {
                                     if (this.customInterests.length >= 20) {
                                         this.customFeedback = 'Maksimal 20 bidang minat tambahan dalam satu penyimpanan.';
+                                        this.customFeedbackType = 'warning';
                                         return;
                                     }
                                     this.customInterests = [...this.customInterests, clean];
+                                    this.customFeedback = '“' + clean + '” ditambahkan ke bidang minat Anda. Klik Simpan Bidang Minat untuk menyimpan.';
+                                    this.customFeedbackType = 'success';
                                 }
                                 this.newInterestInput = '';
                                 this.searchQuery = '';
+                                this.showCustomForm = false;
                             }
                         }"
                         class="p-5 sm:p-6"
@@ -1256,36 +1361,126 @@
                                 <input type="hidden" name="custom_interests[]" :value="customName">
                             </template>
 
-                            <!-- Search + Reset -->
-                            <div class="flex flex-wrap items-center justify-between gap-3">
-                                <div class="relative flex-1 sm:max-w-xs">
-                                    <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                                        </svg>
-                                    </span>
-                                    <input
-                                        id="interest-search"
-                                        type="text"
-                                        x-model="searchQuery"
-                                        placeholder="Cari bidang minat (mis. FinTech)..."
-                                        class="block w-full rounded-lg border border-border-subtle bg-white py-2 pr-3 pl-9 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                                    >
+                            <!-- Kontrol Atas Clean: Search Lega + Tombol Tambah Minat Baru + Reset -->
+                            <div class="space-y-3">
+                                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                    <div class="relative min-w-0 flex-1">
+                                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                                            </svg>
+                                        </span>
+                                        <input
+                                            id="interest-search"
+                                            type="text"
+                                            x-model="searchQuery"
+                                            @input="customFeedback = ''"
+                                            @keydown.escape="searchQuery = ''"
+                                            placeholder="Cari bidang minat (mis. FinTech, Data Science)..."
+                                            class="block h-10 w-full rounded-xl border border-border-subtle bg-surface-canvas/60 py-2 pr-9 pl-10 text-xs text-ink-primary placeholder:text-slate-400 transition-colors focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
+                                        >
+                                        <button
+                                            type="button"
+                                            x-show="searchQuery.length > 0"
+                                            x-cloak
+                                            @click="searchQuery = ''"
+                                            aria-label="Hapus pencarian bidang minat"
+                                            class="absolute inset-y-0 right-0 flex cursor-pointer items-center pr-3.5 text-slate-400 transition-colors hover:text-ink-primary"
+                                        >
+                                            &times;
+                                        </button>
+                                    </div>
+
+                                    <div class="flex shrink-0 items-center gap-2">
+                                        <button
+                                            type="button"
+                                            @click="toggleCustomForm()"
+                                            :aria-expanded="showCustomForm"
+                                            :class="showCustomForm ? 'border-ink-primary bg-ink-primary text-white' : 'border-border-subtle bg-white text-ink-primary hover:border-brand-primary hover:text-brand-dark'"
+                                            class="inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary sm:flex-none"
+                                        >
+                                            <span x-show="!showCustomForm">+ Tambah Minat Baru</span>
+                                            <span x-show="showCustomForm" x-cloak>Tutup</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            x-show="totalSelected() > 0"
+                                            x-cloak
+                                            @click="clearAll()"
+                                            class="cursor-pointer rounded-lg px-2 py-2 text-xs font-medium text-ink-secondary transition-colors hover:text-red-600"
+                                        >
+                                            Reset
+                                        </button>
+                                    </div>
                                 </div>
-                                <button
-                                    type="button"
-                                    x-show="totalSelected() > 0"
+
+                                <!-- Smart Quick-Add Bidang Minat -->
+                                <div
+                                    x-show="searchQuery.trim().length >= 2 && !exactInterestExists(searchQuery)"
                                     x-cloak
-                                    @click="clearAll()"
-                                    class="cursor-pointer text-xs font-semibold text-ink-secondary transition-colors hover:text-red-600"
+                                    class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-mint/50 px-3.5 py-2"
                                 >
-                                    Reset pilihan
-                                </button>
+                                    <p class="text-xs text-brand-dark">
+                                        Belum ada <strong class="font-semibold">&ldquo;<span x-text="searchQuery.trim()"></span>&rdquo;</strong> di daftar?
+                                    </p>
+                                    <button
+                                        type="button"
+                                        @click="addCustomInterest(searchQuery)"
+                                        class="cursor-pointer text-xs font-bold text-brand-dark underline underline-offset-2 transition-colors hover:text-brand-primary"
+                                    >
+                                        + Tambah sekarang
+                                    </button>
+                                </div>
+
+                                <!-- Form Inline Ringkas Tambah Bidang Minat Baru (Above the Fold) -->
+                                <div
+                                    x-show="showCustomForm"
+                                    x-cloak
+                                    class="flex flex-col gap-2 rounded-xl border border-brand-light bg-brand-mint/25 p-2 sm:flex-row sm:items-center"
+                                >
+                                    <label for="custom-interest-input" class="sr-only">Tambah bidang minat baru yang belum ada di daftar</label>
+                                    <input
+                                        id="custom-interest-input"
+                                        x-ref="customInterestInput"
+                                        type="text"
+                                        maxlength="80"
+                                        x-model="newInterestInput"
+                                        @input="customFeedback = ''"
+                                        @keydown.enter.prevent="addCustomInterest(newInterestInput)"
+                                        @keydown.escape="showCustomForm = false"
+                                        placeholder="Tulis bidang minat baru yang belum ada di daftar (mis. Agritech, Robotika)..."
+                                        class="h-9 min-w-0 flex-1 rounded-lg border border-border-subtle bg-white px-3 text-xs text-ink-primary placeholder:text-slate-400 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
+                                    >
+                                    <x-button
+                                        type="button"
+                                        variant="primary"
+                                        size="sm"
+                                        @click="addCustomInterest(newInterestInput)"
+                                        class="shrink-0"
+                                    >
+                                        Tambahkan
+                                    </x-button>
+                                </div>
+
+                                <!-- Umpan Balik Semantik -->
+                                <p
+                                    x-show="customFeedback"
+                                    x-cloak
+                                    :class="customFeedbackType === 'success' ? 'text-brand-dark' : 'text-amber-700'"
+                                    class="flex items-center gap-2 text-xs font-medium"
+                                >
+                                    <span
+                                        :class="customFeedbackType === 'success' ? 'bg-brand-primary' : 'bg-amber-500'"
+                                        class="h-1.5 w-1.5 shrink-0 rounded-full"
+                                        aria-hidden="true"
+                                    ></span>
+                                    <span x-text="customFeedback"></span>
+                                </p>
                             </div>
 
                             <!-- Empty Search State + Quick Add -->
                             <template x-if="filteredCatalog().length === 0 && filteredCustom().length === 0">
-                                <div class="rounded-xl border border-dashed border-slate-300 bg-surface-canvas p-6 text-center">
+                                <div class="rounded-xl border border-dashed border-border-subtle px-4 py-8 text-center">
                                     <p class="text-xs font-semibold text-ink-primary" x-show="searchQuery.trim() !== ''">
                                         Bidang minat &ldquo;<span x-text="searchQuery.trim()"></span>&rdquo; belum ada di daftar.
                                     </p>
@@ -1306,12 +1501,12 @@
                             </template>
 
                             <!-- Pills Grid -->
-                            <div class="flex flex-wrap gap-2.5" x-show="filteredCatalog().length > 0 || filteredCustom().length > 0">
+                            <div class="flex flex-wrap gap-2" x-show="filteredCatalog().length > 0 || filteredCustom().length > 0">
                                 <template x-for="interest in filteredCatalog()" :key="interest.id">
                                     <button
                                         type="button"
                                         @click="toggle(interest.id)"
-                                        :class="isSelected(interest.id) ? 'border-brand-primary bg-brand-mint text-brand-dark' : 'border-border-subtle bg-white text-ink-secondary hover:border-slate-300 hover:text-ink-primary'"
+                                        :class="isSelected(interest.id) ? 'border-brand-primary bg-brand-mint/75 text-brand-dark' : 'border-border-subtle bg-white text-ink-secondary hover:border-slate-300 hover:text-ink-primary'"
                                         class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                                     >
                                         <svg x-show="isSelected(interest.id)" x-cloak class="h-3.5 w-3.5 shrink-0 text-brand-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -1324,50 +1519,23 @@
                                 <template x-for="(customName, idx) in customInterests" :key="'pill-c-' + idx">
                                     <span
                                         x-show="searchQuery.trim() === '' || customName.toLowerCase().includes(searchQuery.trim().toLowerCase())"
-                                        class="inline-flex items-center gap-1.5 rounded-full border border-brand-primary bg-brand-mint px-3.5 py-2 text-xs font-semibold text-brand-dark"
+                                        class="inline-flex items-center gap-1.5 rounded-full border border-brand-primary bg-brand-mint/75 px-3.5 py-2 text-xs font-semibold text-brand-dark"
                                     >
                                         <svg class="h-3.5 w-3.5 shrink-0 text-brand-primary" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                                             <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
                                         </svg>
                                         <span x-text="customName"></span>
-                                        <span class="rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold text-ink-secondary">Baru</span>
+                                        <span class="rounded-full bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-brand-primary">Baru</span>
                                         <button
                                             type="button"
                                             @click="removeCustomInterest(idx)"
                                             :aria-label="'Hapus ' + customName"
-                                            class="cursor-pointer ml-0.5 text-brand-dark/60 transition-colors hover:text-red-600"
+                                            class="ml-0.5 cursor-pointer text-brand-dark/50 transition-colors hover:text-red-600"
                                         >
                                             &times;
                                         </button>
                                     </span>
                                 </template>
-                            </div>
-
-                            <!-- Tambah Bidang Minat Lain -->
-                            <div class="rounded-xl border border-dashed border-slate-300 bg-surface-canvas p-4">
-                                <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
-                                    <div class="flex-1">
-                                        <label for="custom-interest-input" class="block text-xs font-semibold text-ink-primary">
-                                            Bidang minat belum ada di daftar?
-                                        </label>
-                                        <p class="mt-0.5 text-[11px] text-ink-secondary">
-                                            Tambahkan topik atau bidang lomba lain yang ingin Anda ikuti.
-                                        </p>
-                                        <input
-                                            id="custom-interest-input"
-                                            type="text"
-                                            maxlength="80"
-                                            x-model="newInterestInput"
-                                            @keydown.enter.prevent="addCustomInterest(newInterestInput)"
-                                            placeholder="Contoh: FinTech, Agritech, Robotika, Energi Terbarukan..."
-                                            class="mt-2 block w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                                        >
-                                    </div>
-                                    <x-button type="button" variant="outline" size="sm" @click="addCustomInterest(newInterestInput)" class="shrink-0">
-                                        + Tambah Minat
-                                    </x-button>
-                                </div>
-                                <p x-show="customFeedback" x-cloak class="mt-2 text-xs font-medium text-amber-700" x-text="customFeedback"></p>
                             </div>
 
                             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
