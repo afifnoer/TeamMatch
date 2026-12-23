@@ -9,7 +9,6 @@ use App\Enums\TeamMemberStatus;
 use App\Enums\TeamStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Competition;
-use App\Models\TeamMember;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -82,34 +81,12 @@ class DashboardController extends Controller
             ->limit(3)
             ->get();
 
-        // TASK-040: Maks. 3 Rekomendasi Tim Teratas jika profil >= 70% dan ada kompetisi OPEN yang belum diikuti
+        // TASK-040: Maks. 3 Rekomendasi Tim Teratas lintas semua kompetisi OPEN yang belum diikuti (jika profil >= 70%)
         $topRecommendations = collect();
         $recommendedCompetition = null;
 
         if ($profileCompletion >= $minCompletion) {
-            $joinedCompetitionIds = TeamMember::query()
-                ->where('user_id', $user->id)
-                ->where('status', TeamMemberStatus::ACTIVE->value)
-                ->pluck('competition_id')
-                ->map(static fn ($id): int => (int) $id)
-                ->all();
-
-            $candidateCompetitions = Competition::query()
-                ->select(['id', 'name', 'organizer', 'status', 'registration_end'])
-                ->where('status', CompetitionStatus::OPEN->value)
-                ->whereNotIn('id', $joinedCompetitionIds)
-                ->orderBy('registration_end')
-                ->limit(5)
-                ->get();
-
-            foreach ($candidateCompetitions as $comp) {
-                $recs = $this->recommendationEngine->recommendTeamsForStudent($user, $comp, 3);
-                if ($recs->isNotEmpty()) {
-                    $recommendedCompetition = $comp;
-                    $topRecommendations = $recs;
-                    break;
-                }
-            }
+            $topRecommendations = $this->recommendationEngine->recommendTeamsAcrossOpenCompetitions($user, 3);
         }
 
         return view('student.dashboard', [

@@ -121,6 +121,9 @@
                                 onchange="this.form.submit()"
                                 class="mt-1.5 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3.5 py-2.5 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
                             >
+                                <option value="" @selected($selectedCompetition === null)>
+                                    Semua Kompetisi Aktif (OPEN)
+                                </option>
                                 @foreach ($openCompetitions as $comp)
                                     @php $joined = in_array($comp->id, $joinedCompetitionIds, true); @endphp
                                     <option value="{{ $comp->id }}" @selected($selectedCompetition?->id === $comp->id)>
@@ -145,30 +148,63 @@
                                 Lihat Halaman Lomba &rarr;
                             </a>
                         </div>
+                    @else
+                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs text-ink-secondary">
+                            <span>
+                                Mencocokkan tim terbuka lintas
+                                <strong class="tabular-nums text-ink-primary">{{ $eligibleOpenCompetitionsCount }}</strong>
+                                kompetisi aktif yang belum kamu ikuti.
+                            </span>
+                            <a href="{{ route('competitions.index') }}" class="font-semibold text-brand-dark hover:underline">
+                                Lihat Katalog Lomba &rarr;
+                            </a>
+                        </div>
                     @endif
                 </section>
 
                 @if ($alreadyJoinedSelectedCompetition)
                     <div class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
-                        <x-empty-state
-                            title="Kamu sudah tergabung di kompetisi ini"
-                            :description="'Sesuai aturan (maks. 1 tim aktif per lomba), rekomendasi tim baru tidak ditampilkan untuk '.$selectedCompetition->name.'. Pilih kompetisi lain di atas atau kelola timmu di menu Tim Saya.'"
-                        >
-                            <x-button :href="route('teams.my')" variant="primary" size="md">
-                                Buka Tim Saya
-                            </x-button>
-                        </x-empty-state>
+                        @if ($selectedCompetition)
+                            <x-empty-state
+                                title="Kamu sudah tergabung di kompetisi ini"
+                                :description="'Sesuai aturan (maks. 1 tim aktif per lomba), rekomendasi tim baru tidak ditampilkan untuk '.$selectedCompetition->name.'. Pilih kompetisi lain di atas atau kelola timmu di menu Tim Saya.'"
+                            >
+                                <x-button :href="route('teams.my')" variant="primary" size="md">
+                                    Buka Tim Saya
+                                </x-button>
+                            </x-empty-state>
+                        @else
+                            <x-empty-state
+                                title="Kamu sudah tergabung di seluruh kompetisi aktif"
+                                description="Saat ini kamu sudah memiliki tim aktif pada seluruh kompetisi OPEN yang tersedia. Kelola timmu di menu Tim Saya atau pantau kompetisi baru di katalog lomba."
+                            >
+                                <x-button :href="route('teams.my')" variant="primary" size="md">
+                                    Buka Tim Saya
+                                </x-button>
+                            </x-empty-state>
+                        @endif
                     </div>
                 @elseif ($recommendations->isEmpty())
                     <div class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
-                        <x-empty-state
-                            title="Belum ada tim terbuka di kompetisi ini"
-                            :description="'Saat ini belum ada tim berstatus OPEN yang masih memiliki slot kosong pada '.$selectedCompetition->name.'. Kamu bisa membentuk tim pertama!'"
-                        >
-                            <x-button :href="route('teams.create', ['competition_id' => $selectedCompetition->id])" variant="primary" size="md">
-                                + Buat Tim di Lomba Ini
-                            </x-button>
-                        </x-empty-state>
+                        @if ($selectedCompetition)
+                            <x-empty-state
+                                title="Belum ada tim terbuka di kompetisi ini"
+                                :description="'Saat ini belum ada tim berstatus OPEN yang masih memiliki slot kosong pada '.$selectedCompetition->name.'. Kamu bisa membentuk tim pertama!'"
+                            >
+                                <x-button :href="route('teams.create', ['competition_id' => $selectedCompetition->id])" variant="primary" size="md">
+                                    + Buat Tim di Lomba Ini
+                                </x-button>
+                            </x-empty-state>
+                        @else
+                            <x-empty-state
+                                title="Belum ada tim terbuka di kompetisi aktif"
+                                description="Saat ini belum ada tim berstatus OPEN dengan slot kosong pada kompetisi yang belum kamu ikuti. Kamu bisa membentuk tim baru sekarang!"
+                            >
+                                <x-button :href="route('teams.create')" variant="primary" size="md">
+                                    + Buat Tim Baru
+                                </x-button>
+                            </x-empty-state>
+                        @endif
                     </div>
                 @else
                     <!-- Recommendation Cards Grid -->
@@ -201,6 +237,13 @@
                                     <!-- Header Row -->
                                     <div class="flex items-start justify-between gap-3">
                                         <div class="min-w-0">
+                                            @if ($selectedCompetition === null && $recTeam->competition)
+                                                <a href="{{ route('competitions.show', $recTeam->competition) }}"
+                                                    class="mb-1.5 inline-flex max-w-full items-center rounded-md bg-brand-mint/75 px-2 py-0.5 text-[11px] font-semibold text-brand-dark transition hover:bg-brand-mint"
+                                                    title="{{ $recTeam->competition->name }}">
+                                                    <span class="truncate">{{ $recTeam->competition->name }}</span>
+                                                </a>
+                                            @endif
                                             <h2 class="truncate text-base font-bold text-ink-primary">
                                                 <a href="{{ route('teams.public.show', $recTeam) }}" class="transition hover:text-brand-primary">
                                                     {{ $recTeam->name }}

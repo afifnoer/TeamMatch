@@ -27,6 +27,11 @@ class RecommendationCacheInvalidator
         return (int) Cache::get(self::studentsPoolKey(), 1);
     }
 
+    public static function competitionsPoolVersion(): int
+    {
+        return (int) Cache::get(self::competitionsPoolKey(), 1);
+    }
+
     public static function invalidateForUser(int $userId): void
     {
         self::bump(self::userKey($userId));
@@ -37,11 +42,13 @@ class RecommendationCacheInvalidator
     {
         self::bump(self::teamKey($team->id));
         self::bump(self::competitionKey($team->competition_id));
+        self::bump(self::competitionsPoolKey());
     }
 
     public static function invalidateForCompetition(int $competitionId): void
     {
         self::bump(self::competitionKey($competitionId));
+        self::bump(self::competitionsPoolKey());
     }
 
     private static function bump(string $key): void
@@ -68,5 +75,10 @@ class RecommendationCacheInvalidator
     private static function studentsPoolKey(): string
     {
         return 'rec:ver:students_pool';
+    }
+
+    private static function competitionsPoolKey(): string
+    {
+        return 'rec:ver:competitions_pool';
     }
 }

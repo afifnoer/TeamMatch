@@ -243,6 +243,10 @@
                                     <span class="max-w-full truncate rounded-md bg-brand-mint/80 px-2 py-0.5 text-[11px] font-semibold text-brand-dark sm:max-w-[240px]" title="{{ $recommendedCompetition->name }}">
                                         {{ $recommendedCompetition->name }}
                                     </span>
+                                @elseif ($topRecommendations->isNotEmpty())
+                                    <span class="rounded-md bg-brand-mint/80 px-2 py-0.5 text-[11px] font-semibold text-brand-dark">
+                                        Lintas Semua Lomba
+                                    </span>
                                 @endif
                             </div>
                             <p class="mt-0.5 text-xs text-ink-secondary">
