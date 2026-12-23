@@ -387,15 +387,21 @@
                 </div>
 
                 @if ($remainingCompetitionsCount > 0)
-                    <div class="mt-9 flex flex-col items-center gap-3 text-center">
-                        <p class="text-xs font-medium text-ink-secondary tabular-nums">
-                            Masih ada <span class="font-bold text-ink-primary">{{ $remainingCompetitionsCount }}</span>
-                            lomba aktif lainnya di katalog lengkap.
-                        </p>
-                        <x-button :href="route('competitions.index')" variant="outline" size="lg" :pill="true">
-                            <span>Lihat Semua Lomba ({{ $totalOpenCompetitions }})</span>
-                            <span aria-hidden="true">&rarr;</span>
-                        </x-button>
+                    <div class="mt-10 flex justify-center">
+                        <a href="{{ route('competitions.index') }}"
+                            class="group inline-flex items-center gap-2.5 rounded-full border border-border-subtle bg-white px-5 py-2.5 text-sm font-semibold text-ink-primary shadow-2xs transition duration-150 hover:border-brand-primary/50 hover:bg-brand-mint/40 hover:text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2">
+                            <span>Lihat Semua Lomba</span>
+                            <span
+                                class="rounded-full bg-brand-mint px-2 py-0.5 text-xs font-bold text-brand-dark tabular-nums">
+                                {{ $totalOpenCompetitions }}
+                            </span>
+                            <svg class="h-4 w-4 text-ink-secondary transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-brand-primary"
+                                viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd"
+                                    d="M3 10a.75.75 0 0 1 .75-.75h10.638L10.23 5.29a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.158-3.96H3.75A.75.75 0 0 1 3 10Z"
+                                    clip-rule="evenodd" />
+                            </svg>
+                        </a>
                     </div>
                 @endif
             @else
@@ -415,27 +421,6 @@
                     </x-empty-state>
                 </div>
             @endif
-
-            <!-- Smart Redirect Context Note -->
-            <div
-                class="mt-8 flex flex-col items-start justify-between gap-3 rounded-2xl border border-brand-light/70 bg-brand-mint/45 px-5 py-4 text-xs text-brand-dark sm:flex-row sm:items-center">
-                <p class="leading-relaxed">
-                    <span class="font-bold">Info Akses Detail Lomba:</span>
-                    Untuk menjaga privasi mahasiswa, daftar tim di setiap lomba hanya terbuka bagi akun terdaftar. Setelah
-                    masuk, kamu otomatis diarahkan kembali ke halaman lomba pilihanmu.
-                </p>
-                @auth
-                    <a href="{{ route('competitions.index') }}"
-                        class="shrink-0 font-bold text-brand-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">
-                        Buka Katalog Lomba &rarr;
-                    </a>
-                @else
-                    <a href="{{ route('login') }}"
-                        class="shrink-0 font-bold text-brand-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">
-                        Masuk Sekarang &rarr;
-                    </a>
-                @endauth
-            </div>
         </div>
     </section>
 

@@ -279,9 +279,10 @@ class LandingPageTest extends TestCase
         $response->assertDontSee('Lomba Non-Verif Lama', false);
         $response->assertDontSee('Lomba Arsip Tertutup', false);
 
-        // Showcase ringkas tanpa kotak pencarian/filter di landing + CTA Lihat Semua Lomba
+        // Showcase ringkas tanpa kotak pencarian/filter maupun banner info akses di landing + CTA Lihat Semua Lomba
         $response->assertDontSee('landing-competition-search', false);
-        $response->assertSee('Lihat Semua Lomba (8)', false);
+        $response->assertDontSee('Info Akses Detail Lomba', false);
+        $response->assertSee('Lihat Semua Lomba', false);
         $response->assertSee(route('competitions.index'), false);
     }
 
@@ -299,7 +300,7 @@ class LandingPageTest extends TestCase
         $response->assertOk();
         $this->assertCount(3, $response->viewData('competitions'));
         $response->assertDontSee('Lihat Semua Lomba', false);
-        $response->assertDontSee('lomba aktif lainnya di katalog lengkap', false);
+        $response->assertDontSee('Info Akses Detail Lomba', false);
     }
 
     public function test_guest_clicking_all_competitions_catalog_gets_smart_redirect_to_login(): void
