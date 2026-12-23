@@ -7,11 +7,6 @@
     @php
         use App\Support\DateTimeHelper;
 
-        $currentType = old('competition_type', $competition->competition_type);
-        $isStandardType = in_array($currentType, $competitionTypes, true);
-        $selectedTypeOption = $currentType === '' ? '' : ($isStandardType ? $currentType : '__custom__');
-        $customTypeInitial = $isStandardType ? '' : $currentType;
-
         $registrationEndInput = old(
             'registration_end',
             DateTimeHelper::formatForInput($competition->registration_end)
@@ -36,14 +31,7 @@
             <form
                 method="POST"
                 action="{{ route('competitions.update', $competition) }}"
-                x-data="{
-                    selectedType: @js($selectedTypeOption),
-                    customType: @js($customTypeInitial),
-                    submitting: false,
-                    get competitionTypeValue() {
-                        return this.selectedType === '__custom__' ? this.customType : this.selectedType;
-                    }
-                }"
+                x-data="{ submitting: false }"
                 @submit="submitting = true"
                 class="space-y-5"
             >
@@ -86,31 +74,16 @@
                     </div>
 
                     <div>
-                        <label for="competition_type_select" class="block text-xs font-semibold text-ink-primary">
+                        <label for="competition_type" class="block text-xs font-semibold text-ink-primary">
                             Kategori / Tingkat Lomba <span class="text-red-600">*</span>
                         </label>
-                        <input type="hidden" name="competition_type" :value="competitionTypeValue">
-                        <select
-                            id="competition_type_select"
-                            x-model="selectedType"
-                            required
-                            class="mt-1.5 block w-full rounded-xl border {{ $errors->has('competition_type') ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : 'border-border-subtle focus:border-brand-primary focus:ring-brand-mint' }} bg-white px-3.5 py-2.5 text-sm text-ink-primary focus:outline-none focus:ring-2"
-                        >
-                            <option value="">Pilih Kategori</option>
-                            @foreach ($competitionTypes as $typeOption)
-                                <option value="{{ $typeOption }}">{{ $typeOption }}</option>
-                            @endforeach
-                            <option value="__custom__">Lainnya (tulis manual)...</option>
-                        </select>
-                        <div x-show="selectedType === '__custom__'" x-cloak class="mt-2">
-                            <input
-                                type="text"
-                                x-model="customType"
-                                :required="selectedType === '__custom__'"
-                                placeholder="Masukkan kategori lomba"
-                                class="block w-full rounded-xl border border-border-subtle bg-white px-3.5 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                            >
-                        </div>
+                        <x-competition-type-combobox
+                            id="competition_type"
+                            name="competition_type"
+                            :options="$competitionTypes"
+                            :value="old('competition_type', $competition->competition_type)"
+                            :has-error="$errors->has('competition_type')"
+                        />
                         @error('competition_type')
                             <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
                         @enderror

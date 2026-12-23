@@ -442,4 +442,57 @@ class CompetitionTest extends TestCase
             ->assertSee('Tim Pixel Full')
             ->assertDontSee('Tim Garuda Backend');
     }
+
+    public function test_create_and_edit_forms_render_searchable_category_combobox_and_accept_custom_category(): void
+    {
+        $student = User::factory()->student()->create();
+        StudentProfile::factory()->for($student)->create();
+        $futureWib = now('Asia/Jakarta')->addDays(15)->format('Y-m-d\TH:i');
+
+        $this->actingAs($student)
+            ->get(route('competitions.create'))
+            ->assertOk()
+            ->assertSee('competitionTypeCombobox()', false)
+            ->assertSee('role="combobox"', false)
+            ->assertSee('Cari atau ketik kategori baru...')
+            ->assertSee('Tidak ada di daftar? Ketik langsung di atas untuk membuat kategori baru.')
+            ->assertDontSee('Lainnya (tulis manual)...');
+
+        // Simpan lomba dengan kategori kustom (termasuk normalisasi spasi berlebih)
+        $this->actingAs($student)
+            ->post(route('competitions.store'), [
+                'name' => 'Kontes Robotika Nasional 2026',
+                'organizer' => 'Puspresnas',
+                'competition_type' => '  Robotic   & IoT  ',
+                'description' => 'Kompetisi robotika dan Internet of Things antar perguruan tinggi.',
+                'registration_end' => $futureWib,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $competition = Competition::query()->where('name', 'Kontes Robotika Nasional 2026')->firstOrFail();
+        $this->assertSame('Robotic & IoT', $competition->competition_type);
+
+        // Form edit menampilkan kategori kustom sebelumnya pada combobox searchable
+        $this->actingAs($student)
+            ->get(route('competitions.edit', $competition))
+            ->assertOk()
+            ->assertSee('competitionTypeCombobox()', false)
+            ->assertSee('data-initial="Robotic &amp; IoT"', false)
+            ->assertDontSee('Lainnya (tulis manual)...');
+
+        // Saat validasi field lain gagal, kategori kustom pada old() tetap dipertahankan
+        $this->actingAs($student)
+            ->from(route('competitions.create'))
+            ->followingRedirects()
+            ->post(route('competitions.store'), [
+                'name' => 'Capture The Flag 2026',
+                'organizer' => 'Himpunan',
+                'competition_type' => 'Cyber Security',
+                'description' => 'pendek',
+                'registration_end' => $futureWib,
+            ])
+            ->assertOk()
+            ->assertSee('data-initial="Cyber Security"', false);
+    }
 }

@@ -13,7 +13,6 @@
         use App\Enums\CompetitionStatus;
         use App\Support\DateTimeHelper;
 
-        $todayLabel = DateTimeHelper::toDisplay(now())->locale('id')->translatedFormat('l, d M Y');
         $totalActiveUsers = $stats['students_count'] + $stats['lecturers_count'] + $stats['admins_count'];
         $studentLecturerTotal = max(1, $stats['students_count'] + $stats['lecturers_count']);
         $studentSharePct = (int) round(($stats['students_count'] / $studentLecturerTotal) * 100);
@@ -25,10 +24,7 @@
         <!-- Editorial Command Header -->
         <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div class="min-w-0">
-                <p class="text-xs font-medium text-ink-secondary">
-                    {{ $todayLabel }} &middot; Ringkasan Operasional Platform
-                </p>
-                <h1 class="mt-1.5 text-2xl font-bold tracking-[-0.02em] text-ink-primary sm:text-[26px]">
+                <h1 class="text-2xl font-bold tracking-[-0.02em] text-ink-primary sm:text-[26px]">
                     Dashboard &amp; Laporan Platform
                 </h1>
                 <p class="mt-1 text-sm text-ink-secondary">
