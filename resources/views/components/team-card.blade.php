@@ -11,11 +11,13 @@
     $name = data_get($team, 'name');
     $competitionName = data_get($team, 'competition.name', data_get($team, 'competition_name'));
     $activeCount = (int) data_get($team, 'active_members_count', data_get($team, 'members_count', 1));
-    $maxMembers = (int) data_get($team, 'max_members', 4);
+    $maxMembers = max(1, (int) data_get($team, 'max_members', 4));
     $statusValue = data_get($team, 'status', 'OPEN');
     $status = $statusValue instanceof \BackedEnum ? $statusValue->value : (string) $statusValue;
     $roles = collect(data_get($team, 'requirements', []))->map(fn ($item) => is_string($item) ? $item : data_get($item, 'role_name'))->filter()->take(4);
     $skills = collect(data_get($team, 'skills', []))->map(fn ($item) => is_string($item) ? $item : data_get($item, 'name'))->filter()->take(5);
+
+    $fillPercent = min(100, (int) round(($activeCount / $maxMembers) * 100));
 
     $scoreInt = $matchScore !== null ? (int) round((float) $matchScore) : null;
     $scoreVariant = match (true) {
@@ -30,15 +32,22 @@
         'FULL' => 'warning',
         default => 'neutral',
     };
+
+    $statusLabel = match ($status) {
+        'OPEN' => 'Terbuka',
+        'FULL' => 'Penuh',
+        'CLOSED' => 'Ditutup',
+        default => $status,
+    };
 @endphp
 
-<article {{ $attributes->merge(['class' => 'flex flex-col justify-between rounded-2xl border border-border-subtle bg-surface-card p-5 shadow-xs transition duration-150 hover:border-brand-primary/40 hover:shadow-sm']) }}>
+<article {{ $attributes->merge(['class' => 'flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-card p-4 shadow-2xs transition duration-150 hover:border-brand-primary/45 hover:shadow-sm']) }}>
     <div>
-        <div class="mb-3 flex items-start justify-between gap-2">
-            <div>
-                <h3 class="text-base font-bold text-ink-primary">{{ $name }}</h3>
+        <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+                <h3 class="truncate text-sm font-bold text-ink-primary">{{ $name }}</h3>
                 @if ($competitionName)
-                    <p class="mt-0.5 text-xs text-ink-secondary">{{ $competitionName }}</p>
+                    <p class="mt-0.5 truncate text-xs text-ink-secondary">{{ $competitionName }}</p>
                 @endif
             </div>
 
@@ -48,16 +57,20 @@
                         Kecocokan {{ $scoreInt }}%
                     </x-badge>
                 @else
-                    <x-badge :variant="$statusVariant">{{ $status }}</x-badge>
+                    <x-badge :variant="$statusVariant">{{ $statusLabel }}</x-badge>
                 @endif
             </div>
         </div>
 
-        <div class="flex items-center gap-3 text-xs text-ink-secondary">
-            <span class="inline-flex items-center gap-1 font-medium text-ink-primary tabular-nums">
-                <svg class="h-4 w-4 text-brand-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
-                </svg>
+        <!-- Kuota Anggota Ringkas -->
+        <div class="mt-3 flex items-center gap-2.5">
+            <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                <div
+                    class="h-full rounded-full {{ $status === 'OPEN' ? 'bg-brand-primary' : ($status === 'FULL' ? 'bg-amber-500' : 'bg-slate-400') }}"
+                    style="width: {{ $fillPercent }}%"
+                ></div>
+            </div>
+            <span class="shrink-0 text-xs font-semibold tabular-nums text-ink-secondary">
                 {{ $activeCount }}/{{ $maxMembers }} Anggota
             </span>
         </div>
@@ -65,7 +78,7 @@
         @if ($roles->isNotEmpty())
             <div class="mt-3 flex flex-wrap gap-1.5">
                 @foreach ($roles as $role)
-                    <span class="rounded-lg bg-brand-mint/80 px-2.5 py-1 text-xs font-medium text-brand-dark">
+                    <span class="rounded-md bg-brand-mint/75 px-2 py-0.5 text-xs font-semibold text-brand-dark">
                         {{ $role }}
                     </span>
                 @endforeach
@@ -73,7 +86,7 @@
         @endif
 
         @if ($skills->isNotEmpty())
-            <div class="mt-2.5 flex flex-wrap gap-1.5">
+            <div class="mt-2 flex flex-wrap gap-1.5">
                 @foreach ($skills as $skill)
                     <span class="rounded-md border border-border-subtle bg-surface-canvas px-2 py-0.5 text-xs text-ink-secondary">
                         {{ $skill }}
@@ -95,10 +108,14 @@
     </div>
 
     @if ($href)
-        <div class="mt-5">
-            <x-button :href="$href" variant="outline" size="sm" class="w-full justify-between">
-                <span>{{ $actionLabel }}</span>
-                <span aria-hidden="true">&rarr;</span>
+        <div class="mt-4 border-t border-border-subtle/70 pt-3">
+            <x-button
+                :href="$href"
+                variant="secondary"
+                size="sm"
+                class="w-full rounded-xl hover:border-brand-primary hover:bg-brand-mint/50 hover:text-brand-dark"
+            >
+                {{ $actionLabel }}
             </x-button>
         </div>
     @endif

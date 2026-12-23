@@ -1,333 +1,456 @@
 @extends('layouts.app')
 
 @section('title', $competition->name.' — TeamMatch')
-@section('breadcrumb', 'Kompetisi / Detail Lomba')
+
+@section('breadcrumbs')
+    <x-breadcrumb :items="[
+        ['label' => 'Dashboard', 'url' => route('dashboard')],
+        ['label' => 'Kompetisi', 'url' => route('competitions.index', ['tab' => $competition->status === \App\Enums\CompetitionStatus::OPEN ? 'open' : 'closed'])],
+        ['label' => $competition->name],
+    ]" />
+@endsection
 
 @section('content')
     @php
         use App\Enums\CompetitionStatus;
         use App\Support\DateTimeHelper;
+        use Carbon\CarbonImmutable;
         use Illuminate\Support\Facades\Route;
 
         $isOpen = $competition->status === CompetitionStatus::OPEN;
         $isUrgent = $isOpen && DateTimeHelper::isDeadlineUrgent($competition->registration_end);
         $formattedDeadline = DateTimeHelper::formatDateTimeWib($competition->registration_end);
 
-        $hasActiveFilters = $filters['role_name'] !== ''
-            || $filters['skill_id'] !== null
-            || $filters['interest_id'] !== null
-            || $filters['has_slot']
-            || $filters['status'] !== 'open';
+        $deadlineBadge = 'Ditutup';
+        if ($isOpen && $competition->registration_end) {
+            $nowWib = CarbonImmutable::now(DateTimeHelper::displayTimezone());
+            $deadlineWib = DateTimeHelper::toDisplay($competition->registration_end);
+            $diffSeconds = $nowWib->diffInSeconds($deadlineWib, false);
+
+            if ($diffSeconds <= 0) {
+                $deadlineBadge = 'Berakhir';
+            } elseif ($diffSeconds < 86400) {
+                $hoursLeft = max(1, (int) ceil($diffSeconds / 3600));
+                $deadlineBadge = $hoursLeft.' jam lagi';
+            } else {
+                $daysLeft = (int) ceil($diffSeconds / 86400);
+                $deadlineBadge = $daysLeft.' hari lagi';
+            }
+        }
+
+        $guideHost = null;
+        if (! empty($competition->guide_url)) {
+            $parsed = parse_url($competition->guide_url);
+            $guideHost = ($parsed['host'] ?? '').(($parsed['path'] ?? '') !== '/' ? ($parsed['path'] ?? '') : '');
+            $guideHost = rtrim($guideHost, '/');
+        }
+
+        $activeFilterCount = 0;
+        if ($filters['role_name'] !== '') {
+            $activeFilterCount++;
+        }
+        if ($filters['skill_id'] !== null) {
+            $activeFilterCount++;
+        }
+        if ($filters['interest_id'] !== null) {
+            $activeFilterCount++;
+        }
+        if ($filters['has_slot']) {
+            $activeFilterCount++;
+        }
+        if ($filters['status'] !== 'open') {
+            $activeFilterCount++;
+        }
+
+        $hasActiveFilters = $activeFilterCount > 0;
+        $canManage = auth()->user()?->can('update', $competition) || auth()->user()?->can('delete', $competition);
     @endphp
 
     <div class="space-y-6">
-        <!-- Back Link -->
-        <div>
-            <a
-                href="{{ route('competitions.index', ['tab' => $isOpen ? 'open' : 'closed']) }}"
-                class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary transition hover:text-brand-dark"
-            >
-                <span aria-hidden="true">&larr;</span>
-                <span>Kembali ke Katalog Kompetisi</span>
-            </a>
-        </div>
+        <!-- Editorial Page Header (Ringan & Bersih) -->
+        <header class="border-b border-border-subtle pb-6">
+            <div class="flex flex-wrap items-center gap-2">
+                @if ($isOpen)
+                    <x-badge variant="success" dot="true">Pendaftaran Terbuka</x-badge>
+                @else
+                    <x-badge variant="neutral" dot="true">Arsip</x-badge>
+                @endif
 
-        <!-- Competition Header Card (BR-25, DESIGN §5.3) -->
-        <section class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
-            <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-                <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                        @if ($isOpen)
-                            <x-badge variant="success">Pendaftaran Terbuka (OPEN)</x-badge>
-                        @else
-                            <x-badge variant="neutral">Arsip (CLOSED)</x-badge>
-                        @endif
+                <span class="rounded-md bg-white px-2.5 py-0.5 text-[11px] font-semibold leading-5 text-slate-600 ring-1 ring-inset ring-border-subtle">
+                    {{ $competition->competition_type }}
+                </span>
 
-                        @if ($competition->is_verified)
-                            <x-badge variant="success">&#10003; Terverifikasi</x-badge>
-                        @endif
+                @if ($competition->is_verified)
+                    <span class="inline-flex items-center gap-1 text-xs font-semibold text-brand-primary">
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M16.403 12.652a3 3 0 0 0 0-5.304 3 3 0 0 0-3.75-3.751 3 3 0 0 0-5.305 0 3 3 0 0 0-3.751 3.75 3 3 0 0 0 0 5.305 3 3 0 0 0 3.75 3.751 3 3 0 0 0 5.305 0 3 3 0 0 0 3.751-3.75Zm-2.546-4.46a.75.75 0 0 0-1.214-.883l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" />
+                        </svg>
+                        <span>Terverifikasi</span>
+                    </span>
+                @endif
+            </div>
 
-                        <x-badge variant="neutral">{{ $competition->competition_type }}</x-badge>
-                    </div>
+            <h1 class="mt-3 text-xl font-extrabold tracking-tight text-ink-primary sm:text-2xl">
+                {{ $competition->name }}
+            </h1>
 
-                    <h1 class="mt-3 text-xl font-extrabold tracking-tight text-ink-primary lg:text-2xl">
-                        {{ $competition->name }}
-                    </h1>
+            <p class="mt-1.5 text-sm text-ink-secondary">
+                Diselenggarakan oleh <span class="font-semibold text-ink-primary">{{ $competition->organizer }}</span>
+                @if ($competition->creator)
+                    <span class="mx-1.5 text-slate-300" aria-hidden="true">&middot;</span>
+                    Diunggah oleh <span class="font-medium text-ink-primary">{{ $competition->creator->name }}</span>
+                @endif
+            </p>
+        </header>
 
-                    <p class="mt-1 text-sm font-medium text-ink-secondary">
-                        Diselenggarakan oleh <span class="text-ink-primary">{{ $competition->organizer }}</span>
-                        @if ($competition->creator)
-                            &middot; Diunggah oleh <span class="text-ink-primary">{{ $competition->creator->name }}</span>
-                        @endif
-                    </p>
+        <!-- Layout 2-Kolom Editorial: Kiri (Konten & Tim) + Kanan (Sticky Ringkasan & Aksi) -->
+        <div class="grid gap-6 lg:grid-cols-12 lg:items-start">
 
-                    <!-- Metadata Chips -->
-                    <div class="mt-4 flex flex-wrap gap-3 text-xs">
-                        <div class="inline-flex items-center gap-1.5 rounded-xl border {{ $isUrgent ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-border-subtle bg-surface-canvas text-ink-primary' }} px-3 py-2 font-semibold tabular-nums">
-                            <span>Batas Daftar:</span>
-                            <span>{{ $formattedDeadline }}</span>
-                        </div>
+            <!-- KOLOM KIRI: Tentang Kompetisi & Daftar Tim Tersedia -->
+            <div class="min-w-0 space-y-6 lg:col-span-8">
 
-                        @if ($competition->location)
-                            <div class="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2 font-medium text-ink-primary">
-                                <span>Lokasi:</span>
-                                <span>{{ $competition->location }}</span>
-                            </div>
-                        @endif
-
-                        <div class="inline-flex items-center gap-1.5 rounded-xl border border-brand-light/70 bg-brand-mint/50 px-3 py-2 font-semibold tabular-nums text-brand-dark">
-                            <span>{{ $competition->open_teams_count }} Tim Terbuka</span>
-                            <span class="text-brand-dark/60">({{ $competition->teams_count }} Total Tim)</span>
-                        </div>
-                    </div>
-
-                    <!-- Description -->
-                    <div class="mt-5 border-t border-border-subtle pt-4">
-                        <h2 class="text-xs font-bold uppercase tracking-wider text-ink-secondary">Deskripsi Kompetisi</h2>
-                        <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-primary">
-                            {{ $competition->description }}
-                        </p>
-                    </div>
+                <!-- 1. Kartu Tentang Kompetisi -->
+                <section class="rounded-2xl border border-border-subtle bg-white p-5 shadow-2xs sm:p-6">
+                    <h2 class="text-sm font-bold text-ink-primary">Tentang Kompetisi</h2>
+                    <p class="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">{{ $competition->description }}</p>
 
                     @if ($competition->guide_url)
-                        <div class="mt-4">
+                        <div class="mt-5 flex flex-col gap-3 rounded-xl border border-border-subtle bg-surface-canvas p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                            <div class="flex min-w-0 items-center gap-3">
+                                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-mint text-brand-dark">
+                                    <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                                    </svg>
+                                </span>
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold text-ink-primary">Panduan Resmi Lomba</p>
+                                    <p class="truncate text-xs text-ink-secondary">{{ $guideHost ?: $competition->guide_url }}</p>
+                                </div>
+                            </div>
                             <a
                                 href="{{ $competition->guide_url }}"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex items-center gap-1.5 rounded-xl border border-brand-primary/40 bg-brand-mint/35 px-3.5 py-2 text-xs font-semibold text-brand-dark transition hover:bg-brand-mint"
+                                class="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border-subtle bg-white px-3 text-xs font-semibold text-brand-dark transition-colors hover:border-brand-primary hover:bg-brand-mint/50"
                             >
-                                <span>Buka Panduan Resmi Lomba</span>
+                                <span>Buka Panduan</span>
                                 <span aria-hidden="true">&#8599;</span>
                             </a>
                         </div>
                     @endif
-                </div>
+                </section>
 
-                <!-- Action Column -->
-                <div class="flex shrink-0 flex-col gap-2.5 sm:flex-row lg:w-60 lg:flex-col">
-                    @if ($isOpen && auth()->user()?->isStudent())
-                        @if (Route::has('teams.create'))
-                            <x-button
-                                :href="route('teams.create', ['competition_id' => $competition->id])"
-                                variant="primary"
-                                size="md"
-                                class="w-full"
-                            >
-                                + Buat Tim di Lomba Ini
-                            </x-button>
-                        @else
-                            <x-button
-                                type="button"
-                                variant="primary"
-                                size="md"
-                                class="w-full"
-                                disabled
-                                title="Tersedia pada Fase 5 (Manajemen Tim)"
-                            >
-                                + Buat Tim di Lomba Ini
-                            </x-button>
-                        @endif
+                <!-- 2. Daftar Tim Tersedia (BR-25, bebas PII SR-03) -->
+                <section
+                    x-data="{ filterOpen: {{ $hasActiveFilters ? 'true' : 'false' }} }"
+                    class="space-y-5 rounded-2xl border border-border-subtle bg-white p-5 shadow-2xs sm:p-6"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 class="text-sm font-bold text-ink-primary">Daftar Tim Tersedia</h2>
+                                <span class="rounded-full bg-brand-mint px-2 py-0.5 text-xs font-bold tabular-nums text-brand-dark">
+                                    {{ $teams->total() }} Tim
+                                </span>
+                            </div>
+                            <p class="mt-0.5 text-xs text-ink-secondary">
+                                Temukan tim yang sesuai dengan posisi, keahlian, bidang minat, dan ketersediaan slot Anda.
+                            </p>
+                        </div>
 
-                        @if (Route::has('teams.explore'))
-                            <x-button
-                                :href="route('teams.explore', ['competition_id' => $competition->id])"
-                                variant="outline"
-                                size="md"
-                                class="w-full"
+                        <button
+                            type="button"
+                            @click="filterOpen = !filterOpen"
+                            :aria-expanded="filterOpen"
+                            :class="filterOpen || {{ $hasActiveFilters ? 'true' : 'false' }} ? 'border-brand-dark bg-brand-dark text-white' : 'border-border-subtle bg-white text-ink-primary hover:border-slate-300 hover:bg-slate-50'"
+                            class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                        >
+                            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" />
+                            </svg>
+                            <span>Filter{{ $activeFilterCount > 0 ? " ({$activeFilterCount})" : '' }}</span>
+                        </button>
+                    </div>
+
+                    <!-- Collapsible Clean Filter Panel -->
+                    <form
+                        x-show="filterOpen"
+                        x-cloak
+                        method="GET"
+                        action="{{ route('competitions.show', $competition) }}"
+                        class="space-y-3 rounded-xl border border-border-subtle bg-surface-canvas p-4"
+                    >
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <div>
+                                <label for="filter-role" class="block text-xs font-semibold text-slate-600">Posisi Dicari</label>
+                                <input
+                                    id="filter-role"
+                                    name="role_name"
+                                    type="text"
+                                    value="{{ $filters['role_name'] }}"
+                                    placeholder="Mis. Frontend, Backend, UI/UX"
+                                    class="mt-1 block h-9 w-full rounded-lg border border-border-subtle bg-white px-3 text-xs text-ink-primary placeholder:text-slate-400 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
+                                >
+                            </div>
+
+                            <div>
+                                <label for="filter-skill" class="block text-xs font-semibold text-slate-600">Keahlian</label>
+                                <select
+                                    id="filter-skill"
+                                    name="skill_id"
+                                    class="mt-1 block h-9 w-full rounded-lg border border-border-subtle bg-white pl-3 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
+                                >
+                                    <option value="">Semua Keahlian</option>
+                                    @foreach ($skills as $skill)
+                                        <option value="{{ $skill->id }}" @selected($filters['skill_id'] === $skill->id)>
+                                            {{ $skill->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="filter-interest" class="block text-xs font-semibold text-slate-600">Bidang Minat</label>
+                                <select
+                                    id="filter-interest"
+                                    name="interest_id"
+                                    class="mt-1 block h-9 w-full rounded-lg border border-border-subtle bg-white pl-3 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
+                                >
+                                    <option value="">Semua Minat</option>
+                                    @foreach ($interests as $interest)
+                                        <option value="{{ $interest->id }}" @selected($filters['interest_id'] === $interest->id)>
+                                            {{ $interest->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="filter-status" class="block text-xs font-semibold text-slate-600">Status Tim</label>
+                                <select
+                                    id="filter-status"
+                                    name="status"
+                                    class="mt-1 block h-9 w-full rounded-lg border border-border-subtle bg-white pl-3 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
+                                >
+                                    <option value="open" @selected($filters['status'] === 'open')>Hanya Tim Terbuka</option>
+                                    <option value="all" @selected($filters['status'] === 'all')>Semua Status Tim</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-3">
+                            <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-primary">
+                                <input
+                                    type="checkbox"
+                                    name="has_slot"
+                                    value="1"
+                                    @checked($filters['has_slot'])
+                                    class="h-4 w-4 rounded border-slate-300 accent-brand-primary focus:ring-brand-primary"
+                                >
+                                <span>Hanya tampilkan tim yang masih memiliki slot kosong</span>
+                            </label>
+
+                            <div class="flex items-center gap-2">
+                                @if ($hasActiveFilters)
+                                    <x-button :href="route('competitions.show', $competition)" variant="secondary" size="xs">
+                                        Reset Filter
+                                    </x-button>
+                                @endif
+                                <x-button type="submit" variant="primary" size="xs">
+                                    Terapkan Filter
+                                </x-button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Teams Grid -->
+                    @if ($teams->isEmpty())
+                        <div class="rounded-xl border border-dashed border-slate-300 bg-surface-canvas px-4 py-8">
+                            <x-empty-state
+                                title="Belum ada tim yang sesuai kriteria"
+                                :description="$hasActiveFilters
+                                    ? 'Coba longgarkan filter posisi, keahlian, atau minat untuk melihat lebih banyak tim.'
+                                    : ($isOpen ? 'Belum ada tim terbuka di kompetisi ini. Anda dapat membuat tim pertama!' : 'Tidak ada tim terdaftar yang cocok pada kompetisi arsip ini.')"
                             >
-                                Rekomendasi Tim Saya
-                            </x-button>
-                        @else
-                            <x-button
-                                type="button"
-                                variant="outline"
-                                size="md"
-                                class="w-full"
-                                disabled
-                                title="Tersedia pada Fase 7 (Mesin Rekomendasi)"
-                            >
-                                Rekomendasi Tim Saya
-                            </x-button>
+                                <x-slot:actions>
+                                    @if ($hasActiveFilters)
+                                        <x-button :href="route('competitions.show', $competition)" variant="secondary" size="sm">
+                                            Reset Filter
+                                        </x-button>
+                                    @elseif ($isOpen && auth()->user()?->isStudent() && Route::has('teams.create'))
+                                        <x-button :href="route('teams.create', ['competition_id' => $competition->id])" variant="primary" size="sm">
+                                            + Buat Tim Pertama
+                                        </x-button>
+                                    @endif
+                                </x-slot:actions>
+                            </x-empty-state>
+                        </div>
+                    @else
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            @foreach ($teams as $team)
+                                <x-team-card
+                                    :team="$team"
+                                    :href="Route::has('teams.public.show') ? route('teams.public.show', $team) : null"
+                                    action-label="Lihat Detail Tim"
+                                />
+                            @endforeach
+                        </div>
+
+                        @if ($teams->hasPages())
+                            <div class="pt-2">
+                                {{ $teams->links() }}
+                            </div>
                         @endif
                     @endif
-
-                    @can('update', $competition)
-                        <x-button
-                            :href="route('competitions.edit', $competition)"
-                            variant="secondary"
-                            size="sm"
-                            class="w-full"
-                        >
-                            Edit Kompetisi
-                        </x-button>
-                    @endcan
-
-                    @can('delete', $competition)
-                        <x-button
-                            type="button"
-                            variant="danger"
-                            size="sm"
-                            class="w-full"
-                            @click="$dispatch('open-modal', 'delete-competition')"
-                        >
-                            Hapus Kompetisi
-                        </x-button>
-                    @endcan
-                </div>
+                </section>
             </div>
 
-            @can('delete', $competition)
-                <x-confirm-modal
-                    name="delete-competition"
-                    title="Hapus Kompetisi Ini?"
-                    message="Kompetisi {{ $competition->name }} akan dihapus permanen dari katalog. Tindakan ini tidak dapat dibatalkan."
-                >
-                    <form method="POST" action="{{ route('competitions.destroy', $competition) }}">
-                        @csrf
-                        @method('DELETE')
-                        <x-button type="submit" variant="danger" size="sm">
-                            Ya, Hapus Kompetisi
-                        </x-button>
-                    </form>
-                </x-confirm-modal>
-            @endcan
-        </section>
-
-        <!-- Daftar Tim Tersedia (BR-25, bebas PII SR-03) -->
-        <section class="space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <h2 class="text-lg font-bold text-ink-primary">Daftar Tim Tersedia</h2>
-                    <p class="mt-0.5 text-xs text-ink-secondary">
-                        Temukan tim pada kompetisi ini berdasarkan posisi, keahlian, bidang minat, dan ketersediaan slot.
-                    </p>
-                </div>
-                <x-badge variant="success">{{ $teams->total() }} Tim Ditemukan</x-badge>
-            </div>
-
-            <!-- Filter Bar -->
-            <form
-                method="GET"
-                action="{{ route('competitions.show', $competition) }}"
-                class="grid gap-3 rounded-2xl border border-border-subtle bg-white p-4 shadow-xs sm:grid-cols-12"
-            >
-                <div class="sm:col-span-3">
-                    <label for="filter-role" class="block text-[11px] font-semibold text-ink-secondary">Posisi Dicari</label>
-                    <input
-                        id="filter-role"
-                        name="role_name"
-                        type="text"
-                        value="{{ $filters['role_name'] }}"
-                        placeholder="Mis. Frontend, Backend, UI/UX"
-                        class="mt-1 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                    >
-                </div>
-
-                <div class="sm:col-span-3">
-                    <label for="filter-skill" class="block text-[11px] font-semibold text-ink-secondary">Keahlian (Skill)</label>
-                    <select
-                        id="filter-skill"
-                        name="skill_id"
-                        class="mt-1 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                    >
-                        <option value="">Semua Keahlian</option>
-                        @foreach ($skills as $skill)
-                            <option value="{{ $skill->id }}" @selected($filters['skill_id'] === $skill->id)>
-                                {{ $skill->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="sm:col-span-3">
-                    <label for="filter-interest" class="block text-[11px] font-semibold text-ink-secondary">Bidang Minat</label>
-                    <select
-                        id="filter-interest"
-                        name="interest_id"
-                        class="mt-1 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                    >
-                        <option value="">Semua Minat</option>
-                        @foreach ($interests as $interest)
-                            <option value="{{ $interest->id }}" @selected($filters['interest_id'] === $interest->id)>
-                                {{ $interest->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="sm:col-span-3">
-                    <label for="filter-status" class="block text-[11px] font-semibold text-ink-secondary">Status Tim</label>
-                    <select
-                        id="filter-status"
-                        name="status"
-                        class="mt-1 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                    >
-                        <option value="open" @selected($filters['status'] === 'open')>Hanya Tim Terbuka (OPEN)</option>
-                        <option value="all" @selected($filters['status'] === 'all')>Semua Status Tim</option>
-                    </select>
-                </div>
-
-                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle/70 pt-3 sm:col-span-12">
-                    <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink-primary">
-                        <input
-                            type="checkbox"
-                            name="has_slot"
-                            value="1"
-                            @checked($filters['has_slot'])
-                            class="h-4 w-4 rounded border-border-subtle text-brand-primary focus:ring-brand-primary"
-                        >
-                        <span>Hanya tampilkan tim yang masih memiliki slot kosong</span>
-                    </label>
-
-                    <div class="flex items-center gap-2">
-                        @if ($hasActiveFilters)
-                            <x-button :href="route('competitions.show', $competition)" variant="secondary" size="sm">
-                                Reset Filter
-                            </x-button>
-                        @endif
-                        <x-button type="submit" variant="primary" size="sm">
-                            Terapkan Filter
-                        </x-button>
+            <!-- KOLOM KANAN STICKY: Ringkasan Info & Aksi Utama -->
+            <aside class="space-y-4 lg:sticky lg:top-22 lg:col-span-4">
+                <section class="overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-2xs">
+                    <!-- Highlight Batas Pendaftaran -->
+                    <div class="border-b border-border-subtle px-5 py-4 {{ $isUrgent ? 'bg-amber-50/75' : ($isOpen ? 'bg-brand-mint/40' : 'bg-surface-canvas') }}">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wider {{ $isUrgent ? 'text-amber-800' : ($isOpen ? 'text-brand-dark' : 'text-ink-secondary') }}">
+                                Batas Pendaftaran
+                            </span>
+                            <span class="rounded-full px-2 py-0.5 text-[11px] font-bold {{ $isUrgent ? 'bg-amber-100 text-amber-800' : ($isOpen ? 'bg-white text-brand-dark' : 'bg-slate-200/80 text-slate-600') }}">
+                                {{ $deadlineBadge }}
+                            </span>
+                        </div>
+                        <p class="mt-1.5 text-sm font-bold tabular-nums text-ink-primary">
+                            {{ $formattedDeadline }}
+                        </p>
                     </div>
-                </div>
-            </form>
 
-            <!-- Teams Grid -->
-            @if ($teams->isEmpty())
-                <div class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
-                    <x-empty-state
-                        title="Belum ada tim yang sesuai kriteria"
-                        :description="$hasActiveFilters
-                            ? 'Coba longgarkan filter posisi, keahlian, atau minat untuk melihat lebih banyak tim.'
-                            : ($isOpen ? 'Belum ada tim terbuka di kompetisi ini. Anda dapat membuat tim pertama!' : 'Tidak ada tim terdaftar yang cocok pada kompetisi arsip ini.')"
-                    >
-                        @if ($hasActiveFilters)
-                            <x-slot:actions>
-                                <x-button :href="route('competitions.show', $competition)" variant="secondary" size="sm">
-                                    Reset Filter
+                    <!-- Primary & Secondary CTA + Metadata -->
+                    <div class="p-5">
+                        @if ($isOpen && auth()->user()?->isStudent())
+                            <div class="space-y-2.5">
+                                @if (Route::has('teams.create'))
+                                    <x-button
+                                        :href="route('teams.create', ['competition_id' => $competition->id])"
+                                        variant="primary"
+                                        size="md"
+                                        class="w-full rounded-xl"
+                                    >
+                                        + Buat Tim di Lomba Ini
+                                    </x-button>
+                                @else
+                                    <x-button
+                                        type="button"
+                                        variant="primary"
+                                        size="md"
+                                        class="w-full rounded-xl"
+                                        disabled
+                                    >
+                                        + Buat Tim di Lomba Ini
+                                    </x-button>
+                                @endif
+
+                                @if (Route::has('teams.explore'))
+                                    <x-button
+                                        :href="route('teams.explore', ['competition_id' => $competition->id])"
+                                        variant="outline"
+                                        size="md"
+                                        class="w-full rounded-xl"
+                                    >
+                                        Rekomendasi Tim Saya
+                                    </x-button>
+                                @else
+                                    <x-button
+                                        type="button"
+                                        variant="outline"
+                                        size="md"
+                                        class="w-full rounded-xl"
+                                        disabled
+                                    >
+                                        Rekomendasi Tim Saya
+                                    </x-button>
+                                @endif
+                            </div>
+                        @elseif (! $isOpen)
+                            <div class="rounded-xl bg-surface-canvas px-3.5 py-3 text-xs leading-relaxed text-ink-secondary">
+                                Pendaftaran kompetisi ini telah ditutup. Anda tetap dapat meninjau informasi lomba dan arsip tim yang terdaftar.
+                            </div>
+                        @endif
+
+                        <!-- Daftar Metadata Terstruktur -->
+                        <dl class="{{ ($isOpen && auth()->user()?->isStudent()) || ! $isOpen ? 'mt-5 border-t border-border-subtle pt-4' : '' }} space-y-3 text-xs">
+                            @if ($competition->location)
+                                <div class="flex items-start justify-between gap-3">
+                                    <dt class="text-ink-secondary">Lokasi</dt>
+                                    <dd class="text-right font-semibold text-ink-primary">{{ $competition->location }}</dd>
+                                </div>
+                            @endif
+
+                            <div class="flex items-start justify-between gap-3">
+                                <dt class="text-ink-secondary">Kategori</dt>
+                                <dd class="text-right font-semibold text-ink-primary">{{ $competition->competition_type }}</dd>
+                            </div>
+
+                            <div class="flex items-start justify-between gap-3">
+                                <dt class="text-ink-secondary">Tim Terbuka</dt>
+                                <dd class="text-right font-semibold tabular-nums text-brand-dark">
+                                    {{ $competition->open_teams_count }} terbuka
+                                    <span class="font-normal text-ink-secondary">({{ $competition->teams_count }} total)</span>
+                                </dd>
+                            </div>
+
+                            <div class="flex items-start justify-between gap-3">
+                                <dt class="text-ink-secondary">Verifikasi</dt>
+                                <dd class="text-right font-semibold {{ $competition->is_verified ? 'text-brand-primary' : 'text-ink-secondary' }}">
+                                    {{ $competition->is_verified ? 'Terverifikasi' : 'Menunggu Verifikasi' }}
+                                </dd>
+                            </div>
+                        </dl>
+                    </div>
+
+                    <!-- Footer Aksi Pengelola (Hanya Pemilik / Admin) -->
+                    @if ($canManage)
+                        <div class="flex items-center gap-2 border-t border-border-subtle bg-surface-canvas/80 px-5 py-3.5">
+                            @can('update', $competition)
+                                <x-button
+                                    :href="route('competitions.edit', $competition)"
+                                    variant="secondary"
+                                    size="xs"
+                                    class="h-8 flex-1"
+                                >
+                                    Edit Kompetisi
                                 </x-button>
-                            </x-slot:actions>
-                        @endif
-                    </x-empty-state>
-                </div>
-            @else
-                <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    @foreach ($teams as $team)
-                        <x-team-card
-                            :team="$team"
-                            :href="Route::has('teams.public.show') ? route('teams.public.show', $team) : null"
-                            action-label="Lihat Detail Tim"
-                        />
-                    @endforeach
-                </div>
+                            @endcan
 
-                @if ($teams->hasPages())
-                    <div class="pt-2">
-                        {{ $teams->links() }}
-                    </div>
-                @endif
-            @endif
-        </section>
+                            @can('delete', $competition)
+                                <x-button
+                                    type="button"
+                                    variant="danger"
+                                    size="xs"
+                                    class="h-8 flex-1"
+                                    @click="$dispatch('open-modal', 'delete-competition')"
+                                >
+                                    Hapus
+                                </x-button>
+                            @endcan
+                        </div>
+                    @endif
+                </section>
+
+                @can('delete', $competition)
+                    <x-confirm-modal
+                        name="delete-competition"
+                        title="Hapus Kompetisi Ini?"
+                        message="Kompetisi {{ $competition->name }} akan dihapus permanen dari katalog. Tindakan ini tidak dapat dibatalkan."
+                    >
+                        <form method="POST" action="{{ route('competitions.destroy', $competition) }}">
+                            @csrf
+                            @method('DELETE')
+                            <x-button type="submit" variant="danger" size="sm">
+                                Ya, Hapus Kompetisi
+                            </x-button>
+                        </form>
+                    </x-confirm-modal>
+                @endcan
+            </aside>
+        </div>
     </div>
 @endsection

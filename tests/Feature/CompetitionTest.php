@@ -44,12 +44,23 @@ class CompetitionTest extends TestCase
             'organizer' => 'Belmawa',
         ]);
 
-        // Default tab OPEN hanya memuat lomba OPEN
-        $this->actingAs($student)
+        // Default tab OPEN hanya memuat lomba OPEN, memakai label bersih tanpa (OPEN)/(CLOSED), tetap menyertakan dropdown kategori, dan tombol detail tanpa panah
+        $indexResponse = $this->actingAs($student)
             ->get(route('competitions.index'))
             ->assertOk()
             ->assertSee($openComp->name)
-            ->assertDontSee($closedComp->name);
+            ->assertDontSee($closedComp->name)
+            ->assertSee('Lomba Aktif')
+            ->assertSee('Arsip')
+            ->assertSee('Semua Kategori')
+            ->assertSee('Lihat Detail Lomba')
+            ->assertDontSee('Lomba Aktif (OPEN)')
+            ->assertDontSee('Arsip (CLOSED)');
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b[^>]*>\s*Lihat Detail Lomba\s*<\/a>/s',
+            (string) $indexResponse->getContent()
+        );
 
         // Tab CLOSED hanya memuat lomba CLOSED
         $this->actingAs($student)
@@ -385,15 +396,26 @@ class CompetitionTest extends TestCase
         $reqDesign->skills()->attach($figma->id);
         $teamDesignFull->interests()->attach($designInterest->id);
 
-        // Default show menampilkan Tim OPEN saja & bebas PII (SR-03)
+        // Default show menampilkan Tim OPEN saja, tata letak detail bersih tanpa (OPEN)/(CLOSED) maupun panah tombol kartu tim, serta bebas PII (SR-03)
         $response = $this->actingAs($viewer)
             ->get(route('competitions.show', $competition));
 
         $response->assertOk()
+            ->assertSee('Tentang Kompetisi')
+            ->assertSee('Daftar Tim Tersedia')
+            ->assertSee('Pendaftaran Terbuka')
+            ->assertDontSee('Pendaftaran Terbuka (OPEN)')
+            ->assertDontSee('Arsip (CLOSED)')
+            ->assertDontSee('Hanya Tim Terbuka (OPEN)')
             ->assertSee('Tim Garuda Backend')
             ->assertDontSee('Tim Pixel Full')
             ->assertDontSee('secret-leader@student.ac.id')
             ->assertDontSee('2399998888');
+
+        $this->assertMatchesRegularExpression(
+            '/<a\b[^>]*>\s*Lihat Detail Tim\s*<\/a>/s',
+            (string) $response->getContent()
+        );
 
         // Filter posisi + skill + minat + has_slot
         $this->actingAs($viewer)
