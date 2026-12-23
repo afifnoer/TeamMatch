@@ -499,4 +499,66 @@ class ProfileTest extends TestCase
         // 55% + 20% = 75%
         $this->assertSame(75, $profile->fresh()->profile_completion);
     }
+
+    public function test_profile_skills_and_interests_alpine_x_data_attributes_are_not_broken_by_unescaped_quotes(): void
+    {
+        $student = User::factory()->student()->create();
+        StudentProfile::factory()->create([
+            'user_id' => $student->id,
+            'profile_completion' => 30,
+        ]);
+
+        Skill::factory()->create(['name' => 'Laravel', 'category' => 'Backend']);
+        Interest::factory()->create(['name' => 'Web Development']);
+
+        $response = $this->actingAs($student)
+            ->get(route('student.profile.edit'))
+            ->assertOk();
+
+        $html = $response->getContent();
+        $this->assertIsString($html);
+
+        // Pastikan setiap atribut x-data="{...}" tertutup utuh dan tidak terpotong oleh tanda kutip ganda (")
+        preg_match_all('/x-data="([^"]*)"/s', $html, $matches);
+        $this->assertNotEmpty($matches[1]);
+
+        foreach ($matches[1] as $index => $xDataValue) {
+            $trimmed = trim($xDataValue);
+            if (str_starts_with($trimmed, '{')) {
+                $this->assertStringEndsWith(
+                    '}',
+                    $trimmed,
+                    "Atribut x-data ke-{$index} terpotong sebelum kurung kurawal penutup (kemungkinan ada kutip ganda tidak ter-escape)."
+                );
+            }
+        }
+
+        // Pastikan potongan JS Alpine untuk Keahlian dan Bidang Minat tidak bocor sebagai teks terlihat di DOM
+        $dom = new \DOMDocument();
+        libxml_use_internal_errors(true);
+        $dom->loadHTML('<?xml encoding="utf-8" ?>'.$html);
+        libxml_clear_errors();
+
+        $bodyText = $dom->getElementsByTagName('body')->item(0)?->textContent ?? '';
+        $this->assertStringNotContainsString('c.toLowerCase()', $bodyText);
+        $this->assertStringNotContainsString('this.customSkills', $bodyText);
+        $this->assertStringNotContainsString('this.customInterests', $bodyText);
+
+        // Pastikan tombol & form tambah keahlian/minat berada di bagian atas sebelum daftar katalog
+        $response
+            ->assertSee('+ Tambah Keahlian Baru')
+            ->assertSee('+ Tambah Minat Baru');
+
+        $customSkillPos = strpos($html, 'id="custom-skill-input"');
+        $skillCatalogPos = strpos($html, 'x-for="group in filteredGroups()"');
+        $this->assertNotFalse($customSkillPos);
+        $this->assertNotFalse($skillCatalogPos);
+        $this->assertLessThan($skillCatalogPos, $customSkillPos);
+
+        $customInterestPos = strpos($html, 'id="custom-interest-input"');
+        $interestCatalogPos = strpos($html, 'x-for="interest in filteredCatalog()"');
+        $this->assertNotFalse($customInterestPos);
+        $this->assertNotFalse($interestCatalogPos);
+        $this->assertLessThan($interestCatalogPos, $customInterestPos);
+    }
 }
