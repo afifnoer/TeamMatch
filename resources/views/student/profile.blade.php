@@ -925,7 +925,7 @@
                                     if (!this.isSelected(existingMaster.id)) {
                                         this.selectedIds = [...this.selectedIds, existingMaster.id];
                                     }
-                                    this.customFeedback = 'Keahlian "' + existingMaster.name + '" sudah ada di daftar dan langsung dipilih.';
+                                    this.customFeedback = 'Keahlian “' + existingMaster.name + '” sudah ada di daftar dan langsung dipilih.';
                                 } else if (!this.customSkills.some(c => c.toLowerCase() === clean.toLowerCase())) {
                                     if (this.customSkills.length >= 20) {
                                         this.customFeedback = 'Maksimal 20 keahlian tambahan dalam satu penyimpanan.';
@@ -1207,7 +1207,7 @@
                                     if (!this.isSelected(existingMaster.id)) {
                                         this.selectedIds = [...this.selectedIds, existingMaster.id];
                                     }
-                                    this.customFeedback = 'Bidang minat "' + existingMaster.name + '" sudah ada di daftar dan langsung dipilih.';
+                                    this.customFeedback = 'Bidang minat “' + existingMaster.name + '” sudah ada di daftar dan langsung dipilih.';
                                 } else if (!this.customInterests.some(c => c.toLowerCase() === clean.toLowerCase())) {
                                     if (this.customInterests.length >= 20) {
                                         this.customFeedback = 'Maksimal 20 bidang minat tambahan dalam satu penyimpanan.';
