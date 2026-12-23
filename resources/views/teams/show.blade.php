@@ -1023,21 +1023,29 @@
                                 @endif
                             </div>
 
+                            @php
+                                $teamShowDayOptions = collect($daysOfWeek)->map(static fn ($day): array => [
+                                    'value' => $day->value,
+                                    'label' => $day->label(),
+                                ])->values()->all();
+                            @endphp
+
                             <div class="mt-3 space-y-2.5">
                                 <template x-for="(slot, idx) in availabilities" :key="'edit-slot-' + idx">
                                     <div class="grid items-end gap-3 rounded-xl border border-border-subtle bg-surface-canvas/80 p-3 sm:grid-cols-12">
                                         <div class="sm:col-span-4">
                                             <label class="block text-[11px] font-semibold text-ink-secondary">Hari</label>
-                                            <select
-                                                :name="`availabilities[${idx}][day]`"
-                                                x-model="slot.day"
-                                                @disabled(! $canEditTeam)
-                                                class="mt-1 block w-full rounded-xl border border-border-subtle bg-white px-3 py-2 text-sm text-ink-primary"
-                                            >
-                                                @foreach ($daysOfWeek as $day)
-                                                    <option value="{{ $day->value }}">{{ $day->label() }}</option>
-                                                @endforeach
-                                            </select>
+                                            <x-select
+                                                name-expr="'availabilities[' + idx + '][day]'"
+                                                model="slot.day"
+                                                :options="$teamShowDayOptions"
+                                                value="MONDAY"
+                                                placeholder="Pilih hari"
+                                                :disabled="! $canEditTeam"
+                                                size="md-compact"
+                                                rounded="xl"
+                                                class="mt-1"
+                                            />
                                         </div>
                                         <div class="sm:col-span-3">
                                             <label class="block text-[11px] font-semibold text-ink-secondary">Mulai</label>
@@ -1309,25 +1317,41 @@
                                                     @csrf
                                                     <input type="hidden" name="receiver_id" value="{{ $cand->id }}">
 
+                                                    @php
+                                                        $inviteRequirementOptions = $openRequirementsForInvite->map(static fn ($invReq): array => [
+                                                            'value' => (string) $invReq->id,
+                                                            'label' => (string) $invReq->role_name,
+                                                            'badge' => 'Sisa '.max(0, $invReq->quota - (int) ($invReq->active_members_count ?? 0)).' slot',
+                                                            'badgeVariant' => 'success',
+                                                        ])->values()->all();
+
+                                                        if ($canInviteGeneral) {
+                                                            $inviteRequirementOptions[] = [
+                                                                'value' => '',
+                                                                'label' => 'Anggota Umum',
+                                                            ];
+                                                        }
+
+                                                        $hasSelectedInviteReq = $selectedCandidateRequirementId !== null
+                                                            && $openRequirementsForInvite->contains('id', $selectedCandidateRequirementId);
+                                                        $initialInviteReqId = $hasSelectedInviteReq
+                                                            ? (string) $selectedCandidateRequirementId
+                                                            : (string) ($inviteRequirementOptions[0]['value'] ?? '');
+                                                    @endphp
+
                                                     <div>
                                                         <label class="block text-xs font-semibold text-ink-primary">Posisi Target</label>
-                                                        <select
+                                                        <x-select
                                                             name="team_requirement_id"
-                                                            class="mt-1 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                                                            @if (! $canInviteGeneral) required @endif
-                                                        >
-                                                            @foreach ($openRequirementsForInvite as $invReq)
-                                                                <option
-                                                                    value="{{ $invReq->id }}"
-                                                                    @selected($selectedCandidateRequirementId === $invReq->id)
-                                                                >
-                                                                    {{ $invReq->role_name }} (Sisa {{ max(0, $invReq->quota - (int) ($invReq->active_members_count ?? 0)) }} slot)
-                                                                </option>
-                                                            @endforeach
-                                                            @if ($canInviteGeneral)
-                                                                <option value="">Anggota Umum</option>
-                                                            @endif
-                                                        </select>
+                                                            :options="$inviteRequirementOptions"
+                                                            :value="$initialInviteReqId"
+                                                            placeholder="Pilih posisi target"
+                                                            :required="! $canInviteGeneral"
+                                                            size="md-compact"
+                                                            rounded="xl"
+                                                            surface="canvas"
+                                                            class="mt-1"
+                                                        />
                                                     </div>
 
                                                     <div>
@@ -1835,17 +1859,29 @@
                                 placeholder="Cari nama / keahlian..."
                                 class="w-48 rounded-xl border border-border-subtle bg-white px-3 py-2 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint sm:w-56"
                             >
-                            <select
-                                name="prodi"
-                                class="rounded-xl border border-border-subtle bg-white px-3 py-2 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                            >
-                                <option value="">Semua Prodi</option>
-                                @foreach ($prodiOptions ?? [] as $prodiOption)
-                                    <option value="{{ $prodiOption }}" @selected(($advisorProdi ?? '') === $prodiOption)>
-                                        {{ $prodiOption }}
-                                    </option>
-                                @endforeach
-                            </select>
+                            @php
+                                $advisorProdiFilterOptions = array_merge(
+                                    [['value' => '', 'label' => 'Semua Prodi']],
+                                    array_map(static fn ($prodiOption): array => [
+                                        'value' => (string) $prodiOption,
+                                        'label' => (string) $prodiOption,
+                                    ], $prodiOptions ?? [])
+                                );
+                            @endphp
+                            <div class="w-44">
+                                <x-select
+                                    name="prodi"
+                                    :options="$advisorProdiFilterOptions"
+                                    :value="(string) ($advisorProdi ?? '')"
+                                    placeholder="Semua Prodi"
+                                    :searchable="true"
+                                    search-placeholder="Cari prodi..."
+                                    empty-text="Prodi tidak ditemukan."
+                                    size="sm"
+                                    rounded="xl"
+                                    aria-label="Filter Program Studi Dosen"
+                                />
+                            </div>
                             <x-button type="submit" variant="primary" size="sm">Cari</x-button>
                             @if (($advisorSearch ?? '') !== '' || ($advisorProdi ?? '') !== '')
                                 <a

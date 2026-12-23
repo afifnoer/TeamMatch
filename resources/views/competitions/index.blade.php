@@ -6,6 +6,13 @@
 @section('content')
     @php
         $hasFilters = $search !== '' || $selectedType !== '';
+        $typeFilterOptions = array_merge(
+            [['value' => '', 'label' => 'Semua Kategori']],
+            $competitionTypes->map(static fn ($typeOption): array => [
+                'value' => (string) $typeOption,
+                'label' => (string) $typeOption,
+            ])->values()->all()
+        );
     @endphp
 
     <div class="space-y-6">
@@ -86,21 +93,22 @@
                     @endif
                 </div>
 
-                <div class="sm:w-44">
+                <div class="sm:w-48">
                     <label for="type-filter" class="sr-only">Kategori lomba</label>
-                    <select
+                    <x-select
                         id="type-filter"
                         name="type"
-                        onchange="this.form.submit()"
-                        class="block h-9 w-full rounded-xl border border-border-subtle bg-white pl-3 text-xs font-medium text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                    >
-                        <option value="">Semua Kategori</option>
-                        @foreach ($competitionTypes as $typeOption)
-                            <option value="{{ $typeOption }}" @selected($selectedType === $typeOption)>
-                                {{ $typeOption }}
-                            </option>
-                        @endforeach
-                    </select>
+                        :options="$typeFilterOptions"
+                        :value="$selectedType"
+                        placeholder="Semua Kategori"
+                        :searchable="true"
+                        search-placeholder="Cari kategori..."
+                        empty-text="Kategori tidak ditemukan."
+                        :auto-submit="true"
+                        size="sm"
+                        rounded="xl"
+                        aria-label="Kategori lomba"
+                    />
                 </div>
 
                 @if ($hasFilters)

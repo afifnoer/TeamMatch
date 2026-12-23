@@ -43,6 +43,20 @@
             ],
         ]);
 
+        $competitionSelectOptions = $competitions->map(static fn ($comp): array => [
+            'value' => (string) $comp->id,
+            'label' => (string) $comp->name,
+            'description' => (string) $comp->organizer,
+            'badge' => in_array($comp->id, $joinedCompetitionIds, true) ? 'Sudah Tergabung' : '',
+            'badgeVariant' => 'warning',
+            'keywords' => (string) ($comp->competition_type ?? ''),
+        ])->values()->all();
+
+        $daySelectOptions = collect($daysOfWeek)->map(static fn ($day): array => [
+            'value' => $day->value,
+            'label' => $day->label(),
+        ])->values()->all();
+
         $skillsGrouped = $skills->groupBy(static fn ($s): string => $s->category ?: 'Lainnya');
         $rolePresets = [
             'Frontend Developer',
@@ -217,22 +231,21 @@
                                 <label for="competition_id" class="block text-xs font-semibold text-ink-primary">
                                     Kompetisi Tujuan <span class="text-red-600">*</span>
                                 </label>
-                                <select
+                                <x-select
                                     id="competition_id"
                                     name="competition_id"
-                                    x-model="competitionId"
-                                    required
-                                    class="mt-1.5 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3.5 py-2.5 text-sm text-ink-primary transition focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                                >
-                                    <option value="">-- Pilih kompetisi yang sedang terbuka --</option>
-                                    @foreach ($competitions as $competition)
-                                        @php $joined = in_array($competition->id, $joinedCompetitionIds, true); @endphp
-                                        <option value="{{ $competition->id }}" @selected((string) $competition->id === $initialCompetitionId)>
-                                            {{ $competition->name }} — {{ $competition->organizer }}
-                                            @if ($joined) (Sudah Tergabung di Tim Lain) @endif
-                                        </option>
-                                    @endforeach
-                                </select>
+                                    model="competitionId"
+                                    :options="$competitionSelectOptions"
+                                    :value="$initialCompetitionId"
+                                    placeholder="Pilih atau cari kompetisi yang sedang terbuka..."
+                                    :searchable="true"
+                                    search-placeholder="Cari nama lomba, penyelenggara, atau kategori..."
+                                    empty-text="Kompetisi tidak ditemukan."
+                                    :required="true"
+                                    :has-error="$errors->has('competition_id')"
+                                    surface="canvas"
+                                    class="mt-1.5"
+                                />
                                 @error('competition_id')
                                     <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                                 @enderror
@@ -448,15 +461,16 @@
                                 <div class="grid items-end gap-3 rounded-xl border border-border-subtle bg-surface-canvas/80 p-3.5 sm:grid-cols-12">
                                     <div class="sm:col-span-4">
                                         <label class="block text-[11px] font-semibold text-ink-secondary">Hari</label>
-                                        <select
-                                            :name="`availabilities[${index}][day]`"
-                                            x-model="slot.day"
-                                            class="mt-1 block w-full rounded-xl border border-border-subtle bg-white px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                                        >
-                                            @foreach ($daysOfWeek as $day)
-                                                <option value="{{ $day->value }}">{{ $day->label() }}</option>
-                                            @endforeach
-                                        </select>
+                                        <x-select
+                                            name-expr="'availabilities[' + index + '][day]'"
+                                            model="slot.day"
+                                            :options="$daySelectOptions"
+                                            value="MONDAY"
+                                            placeholder="Pilih hari"
+                                            size="md-compact"
+                                            rounded="xl"
+                                            class="mt-1"
+                                        />
                                     </div>
 
                                     <div class="sm:col-span-3">

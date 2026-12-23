@@ -22,7 +22,6 @@
     data-options="{{ json_encode($normalizedOptions, JSON_UNESCAPED_UNICODE) }}"
     data-initial="{{ $initialValue }}"
     data-placeholder="{{ $placeholder }}"
-    @click.outside="close()"
     @keydown.escape.window="if (open) close(true)"
     class="relative"
 >
@@ -100,18 +99,21 @@
         </span>
     </button>
 
-    {{-- Floating Searchable Command Popover --}}
-    <div
-        x-show="open"
-        x-cloak
-        x-transition:enter="transition ease-out duration-120"
-        x-transition:enter-start="opacity-0 -translate-y-1"
-        x-transition:enter-end="opacity-100 translate-y-0"
-        x-transition:leave="transition ease-in duration-90"
-        x-transition:leave-start="opacity-100 translate-y-0"
-        x-transition:leave-end="opacity-0 -translate-y-1"
-        class="absolute right-0 left-0 z-30 mt-1.5 overflow-hidden rounded-xl border border-border-subtle bg-white shadow-lg ring-1 ring-slate-900/5"
-    >
+    {{-- Teleported Searchable Command Popover --}}
+    <template x-teleport="body">
+        <div
+            x-ref="panel"
+            x-show="open"
+            x-cloak
+            :style="panelStyle"
+            x-transition:enter="transition ease-out duration-120"
+            x-transition:enter-start="opacity-0 scale-[0.98]"
+            x-transition:enter-end="opacity-100 scale-100"
+            x-transition:leave="transition ease-in duration-90"
+            x-transition:leave-start="opacity-100 scale-100"
+            x-transition:leave-end="opacity-0 scale-[0.98]"
+            class="overflow-hidden rounded-xl border border-border-subtle bg-white shadow-xl ring-1 ring-slate-900/5"
+        >
         {{-- Sticky Search Bar --}}
         <div class="flex items-center gap-2 border-b border-border-subtle px-3 py-2.5">
             <svg class="h-4 w-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -256,7 +258,8 @@
         >
             Tidak ada di daftar? Ketik langsung di atas untuk membuat kategori baru.
         </div>
-    </div>
+        </div>
+    </template>
 
     {{-- Client-side required error feedback --}}
     <p x-show="clientError" x-cloak x-text="clientError" class="mt-1 text-xs font-medium text-red-600"></p>

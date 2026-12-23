@@ -215,25 +215,32 @@
 
                         <!-- Informasi Akademik & Keahlian -->
                         <div class="space-y-4 border-t border-border-subtle pt-6">
+                            @php
+                                $lecturerProdiSelectOptions = $prodiOptions;
+                                if ($selectedProdi !== '' && ! in_array($selectedProdi, $lecturerProdiSelectOptions, true)) {
+                                    $lecturerProdiSelectOptions[] = $selectedProdi;
+                                }
+                            @endphp
                             <div>
                                 <label for="prodi" class="block text-xs font-semibold text-ink-primary">
                                     Program Studi <span class="text-red-600">*</span>
                                 </label>
-                                <select
+                                <x-select
                                     id="prodi"
                                     name="prodi"
-                                    x-model="prodi"
-                                    required
-                                    class="mt-1.5 block w-full rounded-lg border {{ $errors->has('prodi') ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : 'border-border-subtle focus:border-brand-primary focus:ring-brand-mint' }} bg-white px-3.5 py-2 text-sm text-ink-primary focus:outline-none focus:ring-2"
-                                >
-                                    <option value="">-- Pilih Program Studi --</option>
-                                    @foreach ($prodiOptions as $option)
-                                        <option value="{{ $option }}" @selected($selectedProdi === $option)>{{ $option }}</option>
-                                    @endforeach
-                                    @if ($selectedProdi !== '' && ! in_array($selectedProdi, $prodiOptions, true))
-                                        <option value="{{ $selectedProdi }}" selected>{{ $selectedProdi }}</option>
-                                    @endif
-                                </select>
+                                    model="prodi"
+                                    :options="$lecturerProdiSelectOptions"
+                                    :value="$selectedProdi"
+                                    placeholder="Pilih atau cari program studi..."
+                                    :searchable="true"
+                                    search-placeholder="Cari program studi..."
+                                    empty-text="Program studi tidak ditemukan."
+                                    :required="true"
+                                    :has-error="$errors->has('prodi')"
+                                    size="md-compact"
+                                    rounded="lg"
+                                    class="mt-1.5"
+                                />
                                 @error('prodi')
                                     <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
                                 @enderror

@@ -21,6 +21,9 @@ export default function competitionTypeCombobox() {
         search: '',
         highlightedIndex: 0,
         clientError: '',
+        panelStyle: '',
+        _onDocPointerDown: null,
+        _onViewportChange: null,
 
         init() {
             try {
@@ -35,6 +38,76 @@ export default function competitionTypeCombobox() {
             this.value = this.normalize(this.$el.dataset.initial || '');
             if (this.$el.dataset.placeholder) {
                 this.placeholder = this.$el.dataset.placeholder;
+            }
+
+            this._onDocPointerDown = (event) => {
+                if (!this.open) {
+                    return;
+                }
+                const root = this.$el;
+                const panel = this.$refs.panel;
+                if (root?.contains(event.target) || panel?.contains(event.target)) {
+                    return;
+                }
+                this.close(false);
+            };
+
+            this._onViewportChange = (event) => {
+                if (!this.open) {
+                    return;
+                }
+                const panel = this.$refs.panel;
+                if (event?.type === 'scroll' && panel && event.target instanceof Node && panel.contains(event.target)) {
+                    return;
+                }
+                this.updatePosition();
+            };
+
+            document.addEventListener('pointerdown', this._onDocPointerDown, true);
+            window.addEventListener('resize', this._onViewportChange, { passive: true });
+            window.addEventListener('scroll', this._onViewportChange, true);
+        },
+
+        destroy() {
+            if (this._onDocPointerDown) {
+                document.removeEventListener('pointerdown', this._onDocPointerDown, true);
+            }
+            if (this._onViewportChange) {
+                window.removeEventListener('resize', this._onViewportChange);
+                window.removeEventListener('scroll', this._onViewportChange, true);
+            }
+        },
+
+        updatePosition() {
+            const trigger = this.$refs.trigger;
+            if (!trigger) {
+                return;
+            }
+
+            const rect = trigger.getBoundingClientRect();
+            if (rect.width === 0 && rect.height === 0) {
+                this.close(false);
+                return;
+            }
+
+            if (rect.bottom < 0 || rect.top > window.innerHeight) {
+                this.close(false);
+                return;
+            }
+
+            const gap = 6;
+            const width = Math.min(Math.max(rect.width, 220), window.innerWidth - 16);
+            const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+            const spaceBelow = window.innerHeight - rect.bottom - gap;
+            const spaceAbove = rect.top - gap;
+            const flipUp = spaceBelow < 240 && spaceAbove > spaceBelow;
+
+            if (flipUp) {
+                const bottom = Math.max(8, window.innerHeight - rect.top + gap);
+                this.panelStyle = `position:fixed; left:${Math.round(left)}px; bottom:${Math.round(bottom)}px; width:${Math.round(width)}px; z-index:70;`;
+            } else {
+                const top = Math.max(8, rect.bottom + gap);
+                this.panelStyle = `position:fixed; left:${Math.round(left)}px; top:${Math.round(top)}px; width:${Math.round(width)}px; z-index:70;`;
             }
         },
 
@@ -131,7 +204,9 @@ export default function competitionTypeCombobox() {
         openPopover() {
             this.open = true;
             this.highlightedIndex = 0;
+            this.updatePosition();
             this.$nextTick(() => {
+                this.updatePosition();
                 this.$refs.searchInput?.focus();
             });
         },

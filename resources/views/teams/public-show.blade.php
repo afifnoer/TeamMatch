@@ -495,25 +495,38 @@
                 @if ($canSubmitJoinRequest)
                     <form method="POST" action="{{ route('join-requests.store', $team) }}" class="mt-4 space-y-4">
                         @csrf
+                        @php
+                            $joinRequirementOptions = collect($openRequirements)->map(static fn (array $reqItem): array => [
+                                'value' => (string) $reqItem['model']->id,
+                                'label' => (string) $reqItem['model']->role_name,
+                                'badge' => 'Tersisa '.$reqItem['remaining'].' slot',
+                                'badgeVariant' => 'success',
+                            ])->values()->all();
+
+                            if ($canApplyGeneral) {
+                                $joinRequirementOptions[] = [
+                                    'value' => '',
+                                    'label' => 'Anggota Umum (Tanpa Posisi Spesifik)',
+                                ];
+                            }
+
+                            $initialJoinRequirementId = (string) ($joinRequirementOptions[0]['value'] ?? '');
+                        @endphp
+
                         <div>
                             <label for="join-requirement-id" class="block text-xs font-semibold text-ink-primary">
                                 Posisi Target <span class="text-red-600">*</span>
                             </label>
-                            <select
+                            <x-select
                                 id="join-requirement-id"
                                 name="team_requirement_id"
-                                class="mt-1.5 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2.5 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                                @if (! $canApplyGeneral) required @endif
-                            >
-                                @foreach ($openRequirements as $reqItem)
-                                    <option value="{{ $reqItem['model']->id }}">
-                                        {{ $reqItem['model']->role_name }} (Tersisa {{ $reqItem['remaining'] }} slot)
-                                    </option>
-                                @endforeach
-                                @if ($canApplyGeneral)
-                                    <option value="">Anggota Umum (Tanpa Posisi Spesifik)</option>
-                                @endif
-                            </select>
+                                :options="$joinRequirementOptions"
+                                :value="$initialJoinRequirementId"
+                                placeholder="Pilih posisi target"
+                                :required="! $canApplyGeneral"
+                                surface="canvas"
+                                class="mt-1.5"
+                            />
                         </div>
 
                         <div>
