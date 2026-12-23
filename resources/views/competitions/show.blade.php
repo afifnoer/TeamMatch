@@ -115,28 +115,31 @@
                     <p class="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">{{ $competition->description }}</p>
 
                     @if ($competition->guide_url)
-                        <div class="mt-5 flex flex-col gap-3 rounded-xl border border-border-subtle bg-surface-canvas p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                        <a
+                            href="{{ $competition->guide_url }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="group mt-5 flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-canvas/70 px-3.5 py-2.5 transition-colors hover:border-brand-primary/50 hover:bg-brand-mint/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                        >
                             <div class="flex min-w-0 items-center gap-3">
-                                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-mint text-brand-dark">
-                                    <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-white text-brand-dark transition-colors group-hover:border-brand-light group-hover:bg-brand-mint/70">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
                                     </svg>
                                 </span>
                                 <div class="min-w-0">
-                                    <p class="text-xs font-bold text-ink-primary">Panduan Resmi Lomba</p>
+                                    <p class="text-xs font-semibold text-ink-primary">Panduan Resmi Lomba</p>
                                     <p class="truncate text-xs text-ink-secondary">{{ $guideHost ?: $competition->guide_url }}</p>
                                 </div>
                             </div>
-                            <a
-                                href="{{ $competition->guide_url }}"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border-subtle bg-white px-3 text-xs font-semibold text-brand-dark transition-colors hover:border-brand-primary hover:bg-brand-mint/50"
-                            >
-                                <span>Buka Panduan</span>
-                                <span aria-hidden="true">&#8599;</span>
-                            </a>
-                        </div>
+                            <span class="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-ink-secondary transition-colors group-hover:text-brand-dark">
+                                <span>Buka</span>
+                                <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path fill-rule="evenodd" d="M4.25 5.5a.75.75 0 0 0-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 0 0 .75-.75v-4a.75.75 0 0 1 1.5 0v4A2.25 2.25 0 0 1 12.75 17h-8.5A2.25 2.25 0 0 1 2 14.75v-8.5A2.25 2.25 0 0 1 4.25 4h5a.75.75 0 0 1 0 1.5h-5Z" clip-rule="evenodd" />
+                                    <path fill-rule="evenodd" d="M6.194 12.753a.75.75 0 0 0 1.06.053L16.5 4.44v2.81a.75.75 0 0 0 1.5 0v-4.5a.75.75 0 0 0-.75-.75h-4.5a.75.75 0 0 0 0 1.5h2.553l-9.056 8.194a.75.75 0 0 0-.053 1.06Z" clip-rule="evenodd" />
+                                </svg>
+                            </span>
+                        </a>
                     @endif
                 </section>
 

@@ -407,6 +407,7 @@ class CompetitionTest extends TestCase
             ->assertDontSee('Pendaftaran Terbuka (OPEN)')
             ->assertDontSee('Arsip (CLOSED)')
             ->assertDontSee('Hanya Tim Terbuka (OPEN)')
+            ->assertDontSee('&#8599;', false)
             ->assertSee('Tim Garuda Backend')
             ->assertDontSee('Tim Pixel Full')
             ->assertDontSee('secret-leader@student.ac.id')
