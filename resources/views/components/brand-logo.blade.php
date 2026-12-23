@@ -1,6 +1,7 @@
 @props([
     'variant' => 'default', // default | light
     'size' => 'md',         // sm | md | lg
+    'iconOnly' => false,
 ])
 
 @php
@@ -30,7 +31,9 @@
             <path d="M54.5 36.5C54.5 29.5 49.4 25 42.6 25C38.8 25 35.6 26.5 33.2 29V33.1C31.5 32.1 28.8 33.2 28.8 35.8C28.8 38.4 31.5 39.5 33.2 38.5V50L41.5 43.2C42.4 42.5 43.6 42.5 44.5 43.2L51.9 49.4C53.4 50.6 54.5 49.6 54.5 47.6V36.5Z" fill="#14532D"/>
         </svg>
     </span>
-    <span class="{{ $textClass }} font-extrabold tracking-tight leading-none">
-        <span class="{{ $isLight ? 'text-white' : 'text-brand-dark' }}">Team</span><span class="{{ $isLight ? 'text-brand-light' : 'text-brand-primary' }}">Match</span>
-    </span>
+    @unless ($iconOnly)
+        <span class="{{ $textClass }} font-extrabold tracking-tight leading-none whitespace-nowrap">
+            <span class="{{ $isLight ? 'text-white' : 'text-brand-dark' }}">Team</span><span class="{{ $isLight ? 'text-brand-light' : 'text-brand-primary' }}">Match</span>
+        </span>
+    @endunless
 </span>
