@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers\Student;
 
+use App\Enums\SkillLevel;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Student\SyncAvailabilitiesRequest;
 use App\Http\Requests\Student\SyncInterestsRequest;
 use App\Http\Requests\Student\SyncSkillsRequest;
 use App\Models\Availability;
+use App\Models\Interest;
+use App\Models\Skill;
 use App\Models\User;
 use App\Services\ProfileCompletionService;
+use App\Support\RecommendationCacheInvalidator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -23,22 +27,58 @@ class ProfileAttributeController extends Controller
         /** @var User $user */
         $user = $request->user();
         $skills = $request->validated('skills', []);
+        $customSkills = $request->validated('custom_skills', []);
 
-        DB::transaction(function () use ($user, $skills): void {
+        DB::transaction(function () use ($user, $skills, $customSkills): void {
+            $existingLevels = $user->skills()
+                ->get(['skills.id'])
+                ->mapWithKeys(static fn (Skill $skill): array => [
+                    (int) $skill->id => $skill->pivot->level instanceof SkillLevel
+                        ? $skill->pivot->level->value
+                        : (string) ($skill->pivot->level ?? SkillLevel::INTERMEDIATE->value),
+                ])
+                ->all();
+
             $syncPayload = [];
             foreach ($skills as $item) {
-                $syncPayload[(int) $item['skill_id']] = [
-                    'level' => $item['level'],
+                $skillId = (int) $item['skill_id'];
+                $level = ! empty($item['level'])
+                    ? (string) $item['level']
+                    : ($existingLevels[$skillId] ?? SkillLevel::INTERMEDIATE->value);
+
+                $syncPayload[$skillId] = [
+                    'level' => $level,
                 ];
+            }
+
+            foreach ($customSkills as $customName) {
+                $skill = Skill::query()
+                    ->whereRaw('LOWER(name) = ?', [mb_strtolower($customName)])
+                    ->first();
+
+                if ($skill === null) {
+                    $skill = Skill::query()->create([
+                        'name' => $customName,
+                        'category' => 'Lainnya',
+                    ]);
+                }
+
+                if (! array_key_exists((int) $skill->id, $syncPayload)) {
+                    $syncPayload[(int) $skill->id] = [
+                        'level' => $existingLevels[(int) $skill->id] ?? SkillLevel::INTERMEDIATE->value,
+                    ];
+                }
             }
 
             $user->skills()->sync($syncPayload);
         });
 
         $percentage = $this->completionService->recalculateAndSave($user);
+        RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         return redirect()
             ->route('student.profile.edit')
+            ->with('active_tab', 'skills')
             ->with('success', "Daftar keahlian berhasil disimpan! Kelengkapan profil Anda sekarang {$percentage}%.");
     }
 
@@ -46,16 +86,35 @@ class ProfileAttributeController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $interestIds = $request->validated('interest_ids', []);
+        $interestIds = array_map('intval', $request->validated('interest_ids', []));
+        $customInterests = $request->validated('custom_interests', []);
 
-        DB::transaction(function () use ($user, $interestIds): void {
-            $user->interests()->sync(array_map('intval', $interestIds));
+        DB::transaction(function () use ($user, $interestIds, $customInterests): void {
+            $mergedIds = $interestIds;
+
+            foreach ($customInterests as $customName) {
+                $interest = Interest::query()
+                    ->whereRaw('LOWER(name) = ?', [mb_strtolower($customName)])
+                    ->first();
+
+                if ($interest === null) {
+                    $interest = Interest::query()->create([
+                        'name' => $customName,
+                    ]);
+                }
+
+                $mergedIds[] = (int) $interest->id;
+            }
+
+            $user->interests()->sync(array_values(array_unique($mergedIds)));
         });
 
         $percentage = $this->completionService->recalculateAndSave($user);
+        RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         return redirect()
             ->route('student.profile.edit')
+            ->with('active_tab', 'interests')
             ->with('success', "Bidang minat berhasil disimpan! Kelengkapan profil Anda sekarang {$percentage}%.");
     }
 
@@ -81,9 +140,11 @@ class ProfileAttributeController extends Controller
         });
 
         $percentage = $this->completionService->recalculateAndSave($user);
+        RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         return redirect()
             ->route('student.profile.edit')
+            ->with('active_tab', 'schedule')
             ->with('success', "Jadwal ketersediaan berhasil disimpan! Kelengkapan profil Anda sekarang {$percentage}%.");
     }
 }

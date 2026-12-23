@@ -2,6 +2,15 @@
 
 namespace App\Providers;
 
+use App\Contracts\RecommendationEngineInterface;
+use App\Models\Competition;
+use App\Models\Interest;
+use App\Models\Skill;
+use App\Models\Team;
+use App\Models\TeamMember;
+use App\Models\User;
+use App\Observers\AuditActivityObserver;
+use App\Services\RuleBasedRecommendationService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -14,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(RecommendationEngineInterface::class, RuleBasedRecommendationService::class);
     }
 
     /**
@@ -34,5 +43,13 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(60)->by($identifier);
         });
+
+        // TASK-051: Audit trail observer pada model domain kritikal (NFR-06)
+        Competition::observe(AuditActivityObserver::class);
+        Team::observe(AuditActivityObserver::class);
+        TeamMember::observe(AuditActivityObserver::class);
+        User::observe(AuditActivityObserver::class);
+        Skill::observe(AuditActivityObserver::class);
+        Interest::observe(AuditActivityObserver::class);
     }
 }

@@ -7,13 +7,23 @@
     <title>@yield('title', 'Dashboard — TeamMatch')</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/favicon.svg') }}">
     <link rel="alternate icon" type="image/png" href="{{ asset('images/logo-teammatch.png') }}">
+    <script>
+        try {
+            if (localStorage.getItem('teammatch.sidebar.collapsed') === '1') {
+                document.documentElement.classList.add('sidebar-is-collapsed');
+            }
+        } catch (e) {}
+    </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-surface-canvas font-sans text-ink-primary antialiased selection:bg-brand-mint selection:text-brand-dark">
     @php
         use App\Enums\RequestStatus;
         use App\Enums\UserRole;
+        use App\Models\AdvisorRequest;
+        use App\Models\ConversationMember;
         use App\Models\Invitation;
+        use App\Models\Message;
         use App\Support\DateTimeHelper;
         use Illuminate\Support\Facades\Route;
 
@@ -47,31 +57,118 @@
                 ->count()
             : 0;
 
-        $sidebarItems = match ($role) {
+        $pendingAdvisorRequestsBadge = ($authUser && $role === UserRole::LECTURER)
+            ? AdvisorRequest::query()
+                ->where('lecturer_id', $authUser->id)
+                ->where('status', RequestStatus::PENDING->value)
+                ->where('expires_at', '>', now())
+                ->count()
+            : 0;
+
+        $unreadChatBadge = 0;
+        if ($authUser && in_array($role, [UserRole::STUDENT, UserRole::LECTURER], true)) {
+            $convMemberships = ConversationMember::query()
+                ->where('user_id', $authUser->id)
+                ->get(['conversation_id', 'last_read_at']);
+
+            if ($convMemberships->isNotEmpty()) {
+                $unreadChatBadge = Message::query()
+                    ->where('sender_id', '!=', $authUser->id)
+                    ->where(static function ($query) use ($convMemberships): void {
+                        foreach ($convMemberships as $cm) {
+                            $query->orWhere(static function ($sub) use ($cm): void {
+                                $sub->where('conversation_id', $cm->conversation_id);
+                                if ($cm->last_read_at !== null) {
+                                    $sub->where('created_at', '>', $cm->last_read_at);
+                                }
+                            });
+                        }
+                    })
+                    ->count();
+            }
+        }
+
+        $initialTopbarNotifications = $recentNotifications->map(static function ($notif): array {
+            $url = is_array($notif->data) && isset($notif->data['url']) && is_string($notif->data['url'])
+                ? $notif->data['url']
+                : null;
+
+            return [
+                'id' => (int) $notif->id,
+                'title' => (string) $notif->title,
+                'message' => (string) $notif->message,
+                'unread' => $notif->read_at === null,
+                'url' => ($url !== null && str_starts_with($url, '/')) ? $url : null,
+                'read_url' => Route::has('notifications.read') ? route('notifications.read', $notif) : '#',
+                'created_at_human' => DateTimeHelper::formatDateTimeWib($notif->created_at),
+            ];
+        })->values()->all();
+
+        $sidebarGroups = match ($role) {
             UserRole::STUDENT => [
-                ['key' => 'dashboard', 'label' => 'Dashboard', 'route' => 'student.dashboard', 'active' => 'student.dashboard', 'icon' => 'home', 'badge' => null],
-                ['key' => 'competitions', 'label' => 'Kompetisi', 'route' => 'competitions.index', 'active' => 'competitions.*', 'icon' => 'trophy', 'badge' => null],
-                ['key' => 'explore', 'label' => 'Cari Tim', 'route' => 'teams.explore', 'active' => 'teams.explore', 'icon' => 'search', 'badge' => null],
-                ['key' => 'my-teams', 'label' => 'Tim Saya', 'route' => 'teams.my', 'active' => 'teams.*', 'icon' => 'users', 'badge' => null],
-                ['key' => 'recruitment', 'label' => 'Rekrutmen', 'route' => 'recruitment.index', 'active' => 'recruitment.*', 'icon' => 'inbox', 'badge' => $pendingInvitationsBadge],
-                ['key' => 'chat', 'label' => 'Chat Tim', 'route' => 'chat.index', 'active' => 'chat.*', 'icon' => 'chat', 'badge' => 0],
-                ['key' => 'profile', 'label' => 'Profil Saya', 'route' => 'student.profile.edit', 'active' => 'student.profile.*', 'icon' => 'user', 'badge' => null],
+                [
+                    'heading' => 'Utama',
+                    'items' => [
+                        ['key' => 'dashboard', 'label' => 'Dashboard', 'route' => 'student.dashboard', 'active' => 'student.dashboard', 'icon' => 'home', 'badge' => null],
+                        ['key' => 'competitions', 'label' => 'Kompetisi', 'route' => 'competitions.index', 'active' => 'competitions.*', 'icon' => 'trophy', 'badge' => null],
+                        ['key' => 'explore', 'label' => 'Cari Tim', 'route' => 'teams.explore', 'active' => 'teams.explore', 'icon' => 'search', 'badge' => null],
+                    ],
+                ],
+                [
+                    'heading' => 'Kolaborasi',
+                    'items' => [
+                        ['key' => 'my-teams', 'label' => 'Tim Saya', 'route' => 'teams.my', 'active' => 'teams.*', 'icon' => 'users', 'badge' => null],
+                        ['key' => 'recruitment', 'label' => 'Rekrutmen', 'route' => 'recruitment.index', 'active' => 'recruitment.*', 'icon' => 'inbox', 'badge' => $pendingInvitationsBadge],
+                        ['key' => 'chat', 'label' => 'Chat Tim', 'route' => 'chat.index', 'active' => 'chat.*', 'icon' => 'chat', 'badge' => $unreadChatBadge],
+                    ],
+                ],
+                [
+                    'heading' => 'Akun',
+                    'items' => [
+                        ['key' => 'profile', 'label' => 'Profil Saya', 'route' => 'student.profile.edit', 'active' => 'student.profile.*', 'icon' => 'user', 'badge' => null],
+                    ],
+                ],
             ],
             UserRole::LECTURER => [
-                ['key' => 'dashboard', 'label' => 'Dashboard', 'route' => 'lecturer.dashboard', 'active' => 'lecturer.dashboard', 'icon' => 'home', 'badge' => null],
-                ['key' => 'requests', 'label' => 'Pengajuan Bimbingan', 'route' => 'lecturer.requests.index', 'active' => 'lecturer.requests.*', 'icon' => 'inbox', 'badge' => 0],
-                ['key' => 'teams', 'label' => 'Tim Bimbingan', 'route' => 'lecturer.teams.index', 'active' => 'lecturer.teams.*', 'icon' => 'users', 'badge' => null],
-                ['key' => 'chat', 'label' => 'Chat Tim', 'route' => 'chat.index', 'active' => 'chat.*', 'icon' => 'chat', 'badge' => 0],
-                ['key' => 'competitions', 'label' => 'Kompetisi', 'route' => 'competitions.index', 'active' => 'competitions.*', 'icon' => 'trophy', 'badge' => null],
-                ['key' => 'profile', 'label' => 'Profil Dosen', 'route' => 'lecturer.profile.edit', 'active' => 'lecturer.profile.*', 'icon' => 'user', 'badge' => null],
+                [
+                    'heading' => 'Utama',
+                    'items' => [
+                        ['key' => 'dashboard', 'label' => 'Dashboard', 'route' => 'lecturer.dashboard', 'active' => 'lecturer.dashboard', 'icon' => 'home', 'badge' => null],
+                        ['key' => 'requests', 'label' => 'Pengajuan Bimbingan', 'route' => 'lecturer.requests.index', 'active' => 'lecturer.requests.*', 'icon' => 'inbox', 'badge' => $pendingAdvisorRequestsBadge],
+                        ['key' => 'teams', 'label' => 'Tim Bimbingan', 'route' => 'lecturer.teams.index', 'active' => 'lecturer.teams.*', 'icon' => 'users', 'badge' => null],
+                    ],
+                ],
+                [
+                    'heading' => 'Komunikasi & Akun',
+                    'items' => [
+                        ['key' => 'chat', 'label' => 'Chat Tim', 'route' => 'chat.index', 'active' => 'chat.*', 'icon' => 'chat', 'badge' => $unreadChatBadge],
+                        ['key' => 'competitions', 'label' => 'Kompetisi', 'route' => 'competitions.index', 'active' => 'competitions.*', 'icon' => 'trophy', 'badge' => null],
+                        ['key' => 'profile', 'label' => 'Profil Dosen', 'route' => 'lecturer.profile.edit', 'active' => 'lecturer.profile.*', 'icon' => 'user', 'badge' => null],
+                    ],
+                ],
             ],
             UserRole::ADMIN => [
-                ['key' => 'dashboard', 'label' => 'Dashboard & Laporan', 'route' => 'admin.dashboard', 'active' => 'admin.dashboard', 'icon' => 'home', 'badge' => null],
-                ['key' => 'competitions', 'label' => 'Manajemen Kompetisi', 'route' => 'admin.competitions.index', 'active' => 'admin.competitions.*', 'icon' => 'trophy', 'badge' => null],
-                ['key' => 'teams', 'label' => 'Pengawasan Tim', 'route' => 'admin.teams.index', 'active' => 'admin.teams.*', 'icon' => 'users', 'badge' => null],
-                ['key' => 'users', 'label' => 'Manajemen Pengguna', 'route' => 'admin.users.index', 'active' => 'admin.users.*', 'icon' => 'user-group', 'badge' => null],
-                ['key' => 'master', 'label' => 'Data Master', 'route' => 'admin.master.index', 'active' => 'admin.master.*', 'icon' => 'layers', 'badge' => null],
-                ['key' => 'logs', 'label' => 'Riwayat Aktivitas', 'route' => 'admin.activity-logs.index', 'active' => 'admin.activity-logs.*', 'icon' => 'shield', 'badge' => null],
+                [
+                    'heading' => 'Ringkasan',
+                    'items' => [
+                        ['key' => 'dashboard', 'label' => 'Dashboard & Laporan', 'route' => 'admin.dashboard', 'active' => 'admin.dashboard', 'icon' => 'home', 'badge' => null],
+                    ],
+                ],
+                [
+                    'heading' => 'Operasional',
+                    'items' => [
+                        ['key' => 'competitions', 'label' => 'Manajemen Kompetisi', 'route' => 'admin.competitions.index', 'active' => 'admin.competitions.*', 'icon' => 'trophy', 'badge' => null],
+                        ['key' => 'teams', 'label' => 'Pengawasan Tim', 'route' => 'admin.teams.index', 'active' => 'admin.teams.*', 'icon' => 'users', 'badge' => null],
+                        ['key' => 'users', 'label' => 'Manajemen Pengguna', 'route' => 'admin.users.index', 'active' => 'admin.users.*', 'icon' => 'user-group', 'badge' => null],
+                    ],
+                ],
+                [
+                    'heading' => 'Sistem',
+                    'items' => [
+                        ['key' => 'master', 'label' => 'Data Master', 'route' => 'admin.master.index', 'active' => 'admin.master.*', 'icon' => 'layers', 'badge' => null],
+                        ['key' => 'logs', 'label' => 'Riwayat Aktivitas', 'route' => 'admin.activity-logs.index', 'active' => 'admin.activity-logs.*', 'icon' => 'shield', 'badge' => null],
+                    ],
+                ],
             ],
         };
 
@@ -110,124 +207,330 @@
             ->take(2)
             ->map(fn (string $part) => strtoupper(mb_substr($part, 0, 1)))
             ->implode('');
+
+        $clampedProfileCompletion = min(100, max(0, $profileCompletion));
+        $profileRingRadius = 16;
+        $profileRingCircumference = round(2 * M_PI * $profileRingRadius, 2);
+        $profileRingOffset = round($profileRingCircumference * (1 - ($clampedProfileCompletion / 100)), 2);
+        $isProfileReady = $profileCompletion >= $minProfileCompletion;
     @endphp
 
-    <div x-data="{ mobileDrawerOpen: false }" class="flex min-h-screen">
-        <!-- Desktop Left Sidebar (w-64, DESIGN §4.2) -->
+    <div
+        x-data="{
+            mobileDrawerOpen: false,
+            sidebarCollapsed: document.documentElement.classList.contains('sidebar-is-collapsed'),
+            tooltip: { show: false, label: '', badge: null, top: 0, left: 88 },
+            toggleSidebar() {
+                this.sidebarCollapsed = !this.sidebarCollapsed;
+                this.hideTooltip();
+                document.documentElement.classList.toggle('sidebar-is-collapsed', this.sidebarCollapsed);
+                try {
+                    localStorage.setItem('teammatch.sidebar.collapsed', this.sidebarCollapsed ? '1' : '0');
+                } catch (e) {}
+            },
+            showTooltip(event, label, badge = null) {
+                if (!this.sidebarCollapsed) return;
+                const rect = event.currentTarget.getBoundingClientRect();
+                this.tooltip = {
+                    show: true,
+                    label: label,
+                    badge: badge,
+                    top: rect.top + (rect.height / 2),
+                    left: rect.right + 14,
+                };
+            },
+            hideTooltip() {
+                this.tooltip.show = false;
+            },
+            handleShortcut(event) {
+                if (window.innerWidth < 768) return;
+                const tag = event.target?.tagName;
+                const isEditable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable;
+                if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') {
+                    event.preventDefault();
+                    this.toggleSidebar();
+                    return;
+                }
+                if (!isEditable && !event.ctrlKey && !event.metaKey && !event.altKey && event.key === '[') {
+                    event.preventDefault();
+                    this.toggleSidebar();
+                }
+            },
+        }"
+        @keydown.window="handleShortcut($event)"
+        class="flex min-h-screen"
+    >
+        <!-- Desktop Left Sidebar (Deep Forest Green, collapsible 256px <-> 76px) -->
         <aside
-            class="hidden w-64 shrink-0 flex-col border-r border-border-subtle bg-white md:sticky md:top-0 md:flex md:h-screen"
+            data-desktop-sidebar
+            :class="sidebarCollapsed ? 'w-[76px]' : 'w-64'"
+            class="sidebar-surface relative hidden w-64 shrink-0 flex-col border-r border-[#0B331B] text-white transition-[width] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] md:sticky md:top-0 md:flex md:h-screen"
             aria-label="Navigasi Sidebar"
         >
-            <!-- Logo & Role Header -->
-            <div class="border-b border-border-subtle px-5 py-4">
+            <!-- Subtle Micro-Dot Texture Overlay -->
+            <div class="sidebar-dots pointer-events-none absolute inset-0 overflow-hidden opacity-75" aria-hidden="true"></div>
+
+            <!-- Logo Header: h-16 matches Topbar exactly -->
+            <div
+                :class="sidebarCollapsed ? 'justify-center px-0' : 'px-5'"
+                class="relative z-10 flex h-16 shrink-0 items-center border-b border-white/10 px-5 transition-all"
+            >
                 <a
                     href="{{ route('dashboard') }}"
-                    class="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+                    @mouseenter="showTooltip($event, 'TeamMatch — Dashboard')"
+                    @mouseleave="hideTooltip()"
+                    @focus="showTooltip($event, 'TeamMatch — Dashboard')"
+                    @blur="hideTooltip()"
+                    class="inline-flex shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light focus-visible:ring-offset-2 focus-visible:ring-offset-brand-dark"
                 >
-                    <x-brand-logo />
-                </a>
-                <div class="mt-2">
-                    <span class="inline-flex items-center rounded-full bg-brand-mint px-2.5 py-0.5 text-[11px] font-semibold text-brand-dark">
-                        {{ $roleLabel }}
+                    <span data-sidebar-expanded-only x-show="!sidebarCollapsed">
+                        <x-brand-logo variant="light" size="sm" />
                     </span>
-                </div>
+                    <span x-show="sidebarCollapsed" x-cloak>
+                        <x-brand-logo variant="light" size="sm" :icon-only="true" />
+                    </span>
+                </a>
             </div>
 
-            <!-- Menu List -->
-            <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Menu Utama">
-                @foreach ($sidebarItems as $item)
-                    @php
-                        $routeExists = Route::has($item['route']);
-                        $href = $routeExists ? route($item['route']) : '#';
-                        $isActive = $routeExists && request()->routeIs($item['active']) && ! ($item['key'] === 'my-teams' && request()->routeIs(['teams.explore', 'teams.public.show']));
-                    @endphp
-                    <a
-                        href="{{ $href }}"
-                        @if (! $routeExists) aria-disabled="true" title="Tersedia pada fase berikutnya" @endif
-                        class="group flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary {{ $isActive ? 'bg-brand-primary font-semibold text-white shadow-xs' : ($routeExists ? 'font-medium text-ink-secondary hover:bg-surface-canvas hover:text-ink-primary' : 'font-medium text-slate-400 hover:bg-surface-canvas/70') }}"
-                    >
-                        <span class="flex items-center gap-3">
-                            @switch($item['icon'])
-                                @case('home')
-                                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955a1.126 1.126 0 0 1 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg>
-                                    @break
-                                @case('trophy')
-                                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 0 1 3 3h-15a3 3 0 0 1 3-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 0 1-.982-3.172M9.497 14.25a7.454 7.454 0 0 0 .981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 0 0 7.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 0 0 2.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 0 1 2.916.52 6.003 6.003 0 0 1-5.395 4.972m0 0a6.726 6.726 0 0 1-2.749 1.35m0 0a6.772 6.772 0 0 1-3.044 0" /></svg>
-                                    @break
-                                @case('search')
-                                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
-                                    @break
-                                @case('users')
-                                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" /></svg>
-                                    @break
-                                @case('inbox')
-                                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 13.5h3.86a2.25 2.25 0 0 1 2.012 1.244l.256.512a2.25 2.25 0 0 0 2.013 1.244h3.218a2.25 2.25 0 0 0 2.013-1.244l.256-.512a2.25 2.25 0 0 1 2.013-1.244h3.859m-19.5.338V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18v-4.162c0-.224-.034-.447-.1-.661L19.24 5.338a2.25 2.25 0 0 0-2.15-1.588H6.911a2.25 2.25 0 0 0-2.15 1.588L2.35 13.177a2.25 2.25 0 0 0-.1.661Z" /></svg>
-                                    @break
-                                @case('chat')
-                                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 0 1-.825-.242m9.345-8.334a2.126 2.126 0 0 0-.476-.095 48.64 48.64 0 0 0-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0 0 11.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155" /></svg>
-                                    @break
-                                @case('user')
-                                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" /></svg>
-                                    @break
-                                @case('user-group')
-                                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" /></svg>
-                                    @break
-                                @case('layers')
-                                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6.429 9.75 2.25 12l4.179 2.25m0-4.5 5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L21.75 12l-4.179 2.25m0 0 4.179 2.25L12 21.75 2.25 16.5l4.179-2.25m11.142 0-5.571 3-5.571-3" /></svg>
-                                    @break
-                                @case('shield')
-                                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" /></svg>
-                                    @break
-                            @endswitch
-                            <span>{{ $item['label'] }}</span>
-                        </span>
-
-                        @if ($item['badge'] !== null && $item['badge'] > 0)
-                            <span class="rounded-full px-2 py-0.5 text-[11px] font-bold {{ $isActive ? 'bg-white/20 text-white' : 'bg-brand-mint text-brand-dark' }}">
-                                {{ $item['badge'] }}
-                            </span>
+            <!-- Grouped Menu List -->
+            <nav
+                @scroll="hideTooltip()"
+                class="scrollbar-sidebar relative z-10 flex-1 space-y-5 overflow-y-auto px-3 py-4"
+                aria-label="Menu Utama"
+            >
+                @foreach ($sidebarGroups as $group)
+                    <div>
+                        <p
+                            data-sidebar-expanded-only
+                            x-show="!sidebarCollapsed"
+                            class="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-brand-light/60"
+                        >
+                            {{ $group['heading'] }}
+                        </p>
+                        @if (! $loop->first)
+                            <div
+                                x-show="sidebarCollapsed"
+                                x-cloak
+                                class="mx-auto mb-2.5 h-px w-7 bg-white/15"
+                                aria-hidden="true"
+                            ></div>
                         @endif
-                    </a>
+
+                        <div class="space-y-1">
+                            @foreach ($group['items'] as $item)
+                                @php
+                                    $routeExists = Route::has($item['route']);
+                                    $href = $routeExists ? route($item['route']) : '#';
+                                    $isActive = $routeExists && request()->routeIs($item['active']) && ! ($item['key'] === 'my-teams' && request()->routeIs(['teams.explore', 'teams.public.show']));
+                                    $badgeCount = ($item['badge'] !== null && $item['badge'] > 0) ? (int) $item['badge'] : null;
+                                @endphp
+                                <a
+                                    href="{{ $href }}"
+                                    @if (! $routeExists) aria-disabled="true" title="Tersedia pada fase berikutnya" @endif
+                                    @if ($isActive) aria-current="page" @endif
+                                    @mouseenter="showTooltip($event, @js($item['label']), {{ $badgeCount ?? 'null' }})"
+                                    @mouseleave="hideTooltip()"
+                                    @focus="showTooltip($event, @js($item['label']), {{ $badgeCount ?? 'null' }})"
+                                    @blur="hideTooltip()"
+                                    :class="sidebarCollapsed
+                                        ? 'mx-auto h-10 w-10 justify-center px-0'
+                                        : 'w-full justify-between gap-2.5 px-3 py-2 {{ $isActive ? 'before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-full before:bg-brand-light' : '' }}'"
+                                    class="group relative flex items-center rounded-xl text-[13.5px] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light focus-visible:ring-offset-2 focus-visible:ring-offset-brand-dark {{ $isActive ? 'bg-brand-primary font-semibold text-white shadow-xs ring-1 ring-inset ring-white/15' : ($routeExists ? 'font-medium text-emerald-50/85 hover:bg-white/[0.09] hover:text-white active:scale-[0.99]' : 'font-medium text-emerald-200/40') }}"
+                                >
+                                    <span class="flex min-w-0 items-center" :class="sidebarCollapsed ? '' : 'gap-2.5'">
+                                        <x-nav-icon
+                                            :name="$item['icon']"
+                                            class="transition-colors duration-150 {{ $isActive ? 'text-white' : 'text-brand-light/75 group-hover:text-brand-light' }}"
+                                        />
+                                        <span data-sidebar-expanded-only x-show="!sidebarCollapsed" class="truncate">
+                                            {{ $item['label'] }}
+                                        </span>
+                                    </span>
+
+                                    @if ($badgeCount !== null)
+                                        <span
+                                            data-sidebar-expanded-only
+                                            x-show="!sidebarCollapsed"
+                                            class="rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums {{ $isActive ? 'bg-white text-brand-dark' : 'bg-brand-light text-brand-dark' }}"
+                                        >
+                                            {{ $badgeCount }}
+                                        </span>
+                                        <span
+                                            x-show="sidebarCollapsed"
+                                            x-cloak
+                                            class="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none tabular-nums shadow-xs {{ $isActive ? 'bg-white text-brand-dark' : 'bg-brand-light text-brand-dark' }}"
+                                        >
+                                            {{ $badgeCount > 99 ? '99+' : $badgeCount }}
+                                        </span>
+                                    @endif
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
                 @endforeach
             </nav>
 
-            <!-- Student Profile Completion Mini Card (DESIGN §4.2) -->
+            <!-- Adaptive Sidebar Footer -->
             @if ($role === UserRole::STUDENT)
-                <div class="border-t border-border-subtle p-4">
+                @php
+                    $profileTooltipText = 'Kelengkapan Profil: '.$profileCompletion.'% ('.($isProfileReady ? 'Siap Tanding' : 'Lengkapi minimal '.$minProfileCompletion.'%').')';
+                @endphp
+                <div class="relative z-10 border-t border-white/10 p-3">
+                    <!-- Expanded Student Profile Card -->
                     <a
+                        data-sidebar-expanded-only
+                        x-show="!sidebarCollapsed"
                         href="{{ Route::has('student.profile.edit') ? route('student.profile.edit') : '#' }}"
-                        class="block rounded-2xl border {{ $profileCompletion >= $minProfileCompletion ? 'border-brand-light bg-brand-mint/45 hover:bg-brand-mint/70' : 'border-amber-200 bg-amber-50/80 hover:bg-amber-100/70' }} p-3.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                        class="group block rounded-xl border p-3 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light focus-visible:ring-offset-2 focus-visible:ring-offset-brand-dark {{ $isProfileReady ? 'border-white/15 bg-white/[0.08] hover:border-brand-light/35 hover:bg-white/[0.12]' : 'border-amber-400/45 bg-amber-500/15 hover:border-amber-300/65 hover:bg-amber-500/20' }}"
                     >
                         <div class="flex items-center justify-between text-xs font-semibold">
-                            <span class="{{ $profileCompletion >= $minProfileCompletion ? 'text-brand-dark' : 'text-amber-800' }}">
+                            <span class="{{ $isProfileReady ? 'text-white' : 'text-amber-100' }}">
                                 Kelengkapan Profil
                             </span>
-                            <span class="tabular-nums {{ $profileCompletion >= $minProfileCompletion ? 'text-brand-dark' : 'text-amber-700' }}">
+                            <span class="tabular-nums {{ $isProfileReady ? 'text-emerald-300' : 'text-amber-200' }}">
                                 {{ $profileCompletion }}%
                             </span>
                         </div>
-                        <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/90">
+                        <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/25">
                             <div
-                                class="h-full rounded-full transition-all {{ $profileCompletion >= $minProfileCompletion ? 'bg-brand-primary' : 'bg-amber-500' }}"
-                                style="width: {{ min(100, max(0, $profileCompletion)) }}%"
+                                class="h-full rounded-full transition-all duration-300 {{ $isProfileReady ? 'bg-emerald-400' : 'bg-amber-400' }}"
+                                style="width: {{ $clampedProfileCompletion }}%"
                             ></div>
                         </div>
-                        <p class="mt-2 text-[11px] leading-snug {{ $profileCompletion >= $minProfileCompletion ? 'text-brand-dark/80' : 'text-amber-800/90' }}">
-                            @if ($profileCompletion >= $minProfileCompletion)
-                                Profil siap untuk membuat &amp; bergabung tim.
-                            @else
-                                Minimal {{ $minProfileCompletion }}% agar bisa buat tim &amp; melamar.
-                            @endif
-                        </p>
+                        <div class="mt-2 flex items-center justify-between gap-2">
+                            <p class="text-[11px] leading-snug {{ $isProfileReady ? 'text-brand-mint/80' : 'text-amber-100/90' }}">
+                                @if ($isProfileReady)
+                                    Profil siap untuk membuat &amp; bergabung tim.
+                                @else
+                                    Lengkapi hingga {{ $minProfileCompletion }}% agar bisa bergabung tim.
+                                @endif
+                            </p>
+                            <span class="shrink-0 text-xs text-brand-light transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true">&rarr;</span>
+                        </div>
                     </a>
+
+                    <!-- Collapsed Student Circular Progress Ring -->
+                    <a
+                        x-show="sidebarCollapsed"
+                        x-cloak
+                        href="{{ Route::has('student.profile.edit') ? route('student.profile.edit') : '#' }}"
+                        aria-label="{{ $profileTooltipText }}"
+                        @mouseenter="showTooltip($event, @js($profileTooltipText))"
+                        @mouseleave="hideTooltip()"
+                        @focus="showTooltip($event, @js($profileTooltipText))"
+                        @blur="hideTooltip()"
+                        class="mx-auto flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
+                    >
+                        <div class="relative flex h-10 w-10 items-center justify-center">
+                            <svg class="h-10 w-10 -rotate-90" viewBox="0 0 40 40" aria-hidden="true">
+                                <circle cx="20" cy="20" r="{{ $profileRingRadius }}" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="3.2" />
+                                <circle
+                                    cx="20"
+                                    cy="20"
+                                    r="{{ $profileRingRadius }}"
+                                    fill="none"
+                                    stroke="{{ $isProfileReady ? '#4ADE80' : '#FBBF24' }}"
+                                    stroke-width="3.2"
+                                    stroke-linecap="round"
+                                    stroke-dasharray="{{ $profileRingCircumference }}"
+                                    stroke-dashoffset="{{ $profileRingOffset }}"
+                                />
+                            </svg>
+                            <span class="absolute text-[10px] font-bold tabular-nums text-white">
+                                {{ $profileCompletion }}%
+                            </span>
+                        </div>
+                    </a>
+                </div>
+            @else
+                @php
+                    $userFooterTooltip = ($authUser?->name ?? 'Pengguna').' · '.$roleLabel;
+                @endphp
+                <div class="relative z-10 border-t border-white/10 p-3">
+                    @if ($profileRoute)
+                        <a
+                            data-sidebar-expanded-only
+                            x-show="!sidebarCollapsed"
+                            href="{{ $profileRoute }}"
+                            class="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.06] px-2.5 py-2 transition-colors hover:border-brand-light/30 hover:bg-white/[0.11] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
+                        >
+                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-light text-xs font-bold text-brand-dark">
+                                {{ $initials }}
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate text-xs font-semibold text-white">{{ $authUser?->name }}</p>
+                                <p class="truncate text-[11px] text-brand-mint/70">{{ $authUser?->email }}</p>
+                            </div>
+                        </a>
+                        <a
+                            x-show="sidebarCollapsed"
+                            x-cloak
+                            href="{{ $profileRoute }}"
+                            aria-label="{{ $userFooterTooltip }}"
+                            @mouseenter="showTooltip($event, @js($userFooterTooltip))"
+                            @mouseleave="hideTooltip()"
+                            @focus="showTooltip($event, @js($userFooterTooltip))"
+                            @blur="hideTooltip()"
+                            class="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-brand-light text-xs font-bold text-brand-dark shadow-xs transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
+                        >
+                            {{ $initials }}
+                        </a>
+                    @else
+                        <div
+                            data-sidebar-expanded-only
+                            x-show="!sidebarCollapsed"
+                            class="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.06] px-2.5 py-2"
+                        >
+                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-light text-xs font-bold text-brand-dark">
+                                {{ $initials }}
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate text-xs font-semibold text-white">{{ $authUser?->name }}</p>
+                                <p class="truncate text-[11px] text-brand-mint/70">{{ $authUser?->email }}</p>
+                            </div>
+                        </div>
+                        <div
+                            x-show="sidebarCollapsed"
+                            x-cloak
+                            @mouseenter="showTooltip($event, @js($userFooterTooltip))"
+                            @mouseleave="hideTooltip()"
+                            class="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-brand-light text-xs font-bold text-brand-dark shadow-xs"
+                        >
+                            {{ $initials }}
+                        </div>
+                    @endif
                 </div>
             @endif
         </aside>
 
-        <!-- Mobile Slide-Over Drawer (Primary for Admin; Extra menu for Student/Lecturer) -->
+        <!-- Floating Tooltip for Collapsed Mini Sidebar (Rendered Outside Scroll Container) -->
+        <div
+            x-show="sidebarCollapsed && tooltip.show"
+            x-cloak
+            x-transition:enter="transition ease-out duration-100"
+            x-transition:enter-start="opacity-0 -translate-x-1"
+            x-transition:enter-end="opacity-100 translate-x-0"
+            x-transition:leave="transition ease-in duration-75"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            :style="`top: ${tooltip.top}px; left: ${tooltip.left}px; transform: translateY(-50%);`"
+            class="pointer-events-none fixed z-50 hidden items-center gap-2 rounded-lg border border-white/15 bg-[#0B2E19] px-3 py-1.5 text-xs font-semibold text-white shadow-xl md:inline-flex"
+            role="tooltip"
+        >
+            <span class="absolute -left-1.5 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rotate-45 border-b border-l border-white/15 bg-[#0B2E19]" aria-hidden="true"></span>
+            <span x-text="tooltip.label" class="whitespace-nowrap"></span>
+            <span
+                x-show="tooltip.badge !== null && tooltip.badge > 0"
+                x-text="tooltip.badge"
+                class="rounded-full bg-brand-light px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums text-brand-dark"
+            ></span>
+        </div>
+
+        <!-- Mobile Slide-Over Drawer (Deep Forest Green, Matching Desktop Sidebar) -->
         <div
             x-show="mobileDrawerOpen"
             x-cloak
+            @keydown.escape.window="mobileDrawerOpen = false"
             class="fixed inset-0 z-50 flex md:hidden"
             role="dialog"
             aria-modal="true"
@@ -235,9 +538,14 @@
         >
             <div
                 x-show="mobileDrawerOpen"
-                x-transition.opacity
+                x-transition:enter="transition ease-out duration-150"
+                x-transition:enter-start="opacity-0"
+                x-transition:enter-end="opacity-100"
+                x-transition:leave="transition ease-in duration-100"
+                x-transition:leave-start="opacity-100"
+                x-transition:leave-end="opacity-0"
                 @click="mobileDrawerOpen = false"
-                class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+                class="fixed inset-0 bg-slate-950/50 backdrop-blur-[1px]"
             ></div>
 
             <div
@@ -248,20 +556,23 @@
                 x-transition:leave="transition ease-in duration-150"
                 x-transition:leave-start="translate-x-0"
                 x-transition:leave-end="-translate-x-full"
-                class="relative flex w-72 max-w-[82vw] flex-col bg-white shadow-xl"
+                class="sidebar-surface relative flex w-72 max-w-[82vw] flex-col text-white shadow-2xl"
             >
-                <div class="flex items-center justify-between border-b border-border-subtle px-4 py-4">
-                    <div>
-                        <x-brand-logo />
-                        <span class="mt-1.5 inline-flex items-center rounded-full bg-brand-mint px-2.5 py-0.5 text-[11px] font-semibold text-brand-dark">
-                            {{ $roleLabel }}
-                        </span>
-                    </div>
+                <div class="sidebar-dots pointer-events-none absolute inset-0 overflow-hidden opacity-75" aria-hidden="true"></div>
+
+                <div class="relative z-10 flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-4">
+                    <a
+                        href="{{ route('dashboard') }}"
+                        @click="mobileDrawerOpen = false"
+                        class="inline-flex rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
+                    >
+                        <x-brand-logo variant="light" size="sm" />
+                    </a>
                     <button
                         type="button"
                         @click="mobileDrawerOpen = false"
                         aria-label="Tutup menu"
-                        class="rounded-xl p-2 text-ink-secondary hover:bg-surface-canvas hover:text-ink-primary"
+                        class="cursor-pointer rounded-lg p-1.5 text-brand-mint transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
                     >
                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
@@ -269,81 +580,202 @@
                     </button>
                 </div>
 
-                <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-                    @foreach ($sidebarItems as $item)
-                        @php
-                            $routeExists = Route::has($item['route']);
-                            $href = $routeExists ? route($item['route']) : '#';
-                            $isActive = $routeExists && request()->routeIs($item['active']) && ! ($item['key'] === 'my-teams' && request()->routeIs(['teams.explore', 'teams.public.show']));
-                        @endphp
-                        <a
-                            href="{{ $href }}"
-                            @click="mobileDrawerOpen = false"
-                            class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition {{ $isActive ? 'bg-brand-primary font-semibold text-white' : ($routeExists ? 'font-medium text-ink-secondary hover:bg-surface-canvas hover:text-ink-primary' : 'font-medium text-slate-400') }}"
-                        >
-                            <span>{{ $item['label'] }}</span>
-                        </a>
+                <nav class="scrollbar-sidebar relative z-10 flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Menu Mobile">
+                    @foreach ($sidebarGroups as $group)
+                        <div>
+                            <p class="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-brand-light/60">
+                                {{ $group['heading'] }}
+                            </p>
+                            <div class="space-y-1">
+                                @foreach ($group['items'] as $item)
+                                    @php
+                                        $routeExists = Route::has($item['route']);
+                                        $href = $routeExists ? route($item['route']) : '#';
+                                        $isActive = $routeExists && request()->routeIs($item['active']) && ! ($item['key'] === 'my-teams' && request()->routeIs(['teams.explore', 'teams.public.show']));
+                                    @endphp
+                                    <a
+                                        href="{{ $href }}"
+                                        @click="mobileDrawerOpen = false"
+                                        @if ($isActive) aria-current="page" @endif
+                                        class="relative flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light {{ $isActive ? 'bg-brand-primary font-semibold text-white shadow-xs ring-1 ring-inset ring-white/15 before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-full before:bg-brand-light' : ($routeExists ? 'font-medium text-emerald-50/85 hover:bg-white/[0.09] hover:text-white' : 'font-medium text-emerald-200/40') }}"
+                                    >
+                                        <span class="flex min-w-0 items-center gap-2.5">
+                                            <x-nav-icon
+                                                :name="$item['icon']"
+                                                class="{{ $isActive ? 'text-white' : 'text-brand-light/75' }}"
+                                            />
+                                            <span class="truncate">{{ $item['label'] }}</span>
+                                        </span>
+                                        @if ($item['badge'] !== null && $item['badge'] > 0)
+                                            <span class="rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums {{ $isActive ? 'bg-white text-brand-dark' : 'bg-brand-light text-brand-dark' }}">
+                                                {{ $item['badge'] }}
+                                            </span>
+                                        @endif
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
                     @endforeach
                 </nav>
+
+                <div class="relative z-10 border-t border-white/10 p-3">
+                    @if ($role === UserRole::STUDENT)
+                        <a
+                            href="{{ Route::has('student.profile.edit') ? route('student.profile.edit') : '#' }}"
+                            @click="mobileDrawerOpen = false"
+                            class="block rounded-xl border p-3 transition-colors {{ $isProfileReady ? 'border-white/15 bg-white/[0.08] hover:bg-white/[0.12]' : 'border-amber-400/45 bg-amber-500/15 hover:bg-amber-500/20' }}"
+                        >
+                            <div class="flex items-center justify-between text-xs font-semibold">
+                                <span class="{{ $isProfileReady ? 'text-white' : 'text-amber-100' }}">Kelengkapan Profil</span>
+                                <span class="tabular-nums {{ $isProfileReady ? 'text-emerald-300' : 'text-amber-200' }}">{{ $profileCompletion }}%</span>
+                            </div>
+                            <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/25">
+                                <div
+                                    class="h-full rounded-full {{ $isProfileReady ? 'bg-emerald-400' : 'bg-amber-400' }}"
+                                    style="width: {{ $clampedProfileCompletion }}%"
+                                ></div>
+                            </div>
+                        </a>
+                    @else
+                        <div class="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.06] px-2.5 py-2">
+                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-light text-xs font-bold text-brand-dark">
+                                {{ $initials }}
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate text-xs font-semibold text-white">{{ $authUser?->name }}</p>
+                                <p class="truncate text-[11px] text-brand-mint/70">{{ $authUser?->email }}</p>
+                            </div>
+                        </div>
+                    @endif
+                </div>
             </div>
         </div>
 
         <!-- Main Column -->
         <div class="flex min-w-0 flex-1 flex-col">
-            <!-- Topbar (h-16, DESIGN §4.2) -->
-            <header class="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border-subtle bg-white/95 px-4 backdrop-blur-md sm:px-6">
-                <div class="flex min-w-0 items-center gap-3">
+            <!-- Solid Clean Topbar (h-16, aligned with Sidebar) -->
+            <header class="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border-subtle bg-white px-4 sm:px-6">
+                <div class="flex min-w-0 flex-1 items-center gap-3">
+                    <!-- Mobile Drawer Trigger -->
                     <button
                         type="button"
                         @click="mobileDrawerOpen = true"
                         aria-label="Buka menu navigasi"
-                        class="inline-flex items-center justify-center rounded-xl border border-border-subtle p-2 text-ink-secondary transition hover:bg-surface-canvas hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary md:hidden"
+                        class="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-white text-ink-secondary transition-colors hover:bg-slate-50 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary md:hidden"
                     >
                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
                         </svg>
                     </button>
 
-                    <div class="truncate text-sm font-semibold text-ink-primary sm:text-base">
-                        @yield('breadcrumb', 'Dashboard')
+                    <!-- Desktop Sidebar Rail Trigger (Integrated PanelLeft Toggle) -->
+                    <button
+                        type="button"
+                        @click="toggleSidebar()"
+                        :aria-expanded="(!sidebarCollapsed).toString()"
+                        :aria-label="sidebarCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'"
+                        :title="sidebarCollapsed ? 'Perluas sidebar (Ctrl+B)' : 'Ciutkan sidebar (Ctrl+B)'"
+                        class="hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-secondary transition-colors duration-150 hover:bg-slate-100 hover:text-brand-dark active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary md:inline-flex"
+                    >
+                        <svg x-show="!sidebarCollapsed" class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                            <path d="M9 4v16" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m15.5 9.5-2.5 2.5 2.5 2.5" />
+                        </svg>
+                        <svg x-show="sidebarCollapsed" x-cloak class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                            <path d="M9 4v16" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m13.5 9.5 2.5 2.5-2.5 2.5" />
+                        </svg>
+                    </button>
+
+                    <span class="hidden h-4 w-px shrink-0 bg-border-subtle md:block" aria-hidden="true"></span>
+
+                    <div class="min-w-0 flex-1">
+                        @hasSection('breadcrumbs')
+                            @yield('breadcrumbs')
+                        @else
+                            <x-breadcrumb :fallback="trim($__env->yieldContent('breadcrumb', 'Dashboard'))" />
+                        @endif
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2 sm:gap-3">
-                    <!-- Notification Dropdown -->
-                    <div x-data="{ open: false }" class="relative">
+                <div class="flex shrink-0 items-center gap-2">
+                    <!-- Notification Dropdown (Real-Time Reverb private-user.{id}) -->
+                    <div
+                        x-data="{
+                            open: false,
+                            userId: {{ (int) ($authUser?->id ?? 0) }},
+                            unreadCount: {{ (int) $unreadNotificationsCount }},
+                            items: @js($initialTopbarNotifications),
+                            init() {
+                                if (window.Echo && this.userId > 0) {
+                                    window.Echo.private('user.' + this.userId)
+                                        .listen('NotificationCreated', (event) => {
+                                            if (typeof event?.unread_count === 'number') {
+                                                this.unreadCount = event.unread_count;
+                                            } else {
+                                                this.unreadCount += 1;
+                                            }
+                                            if (!event?.id) return;
+                                            const safeUrl = (typeof event.url === 'string' && event.url.startsWith('/')) ? event.url : null;
+                                            const newItem = {
+                                                id: event.id,
+                                                title: event.title ?? 'Notifikasi Baru',
+                                                message: event.message ?? '',
+                                                unread: true,
+                                                url: safeUrl,
+                                                read_url: '/notifications/' + event.id + '/read',
+                                                created_at_human: event.created_at_human ?? 'Baru saja',
+                                            };
+                                            this.items = [newItem, ...this.items.filter(i => Number(i.id) !== Number(event.id))].slice(0, 5);
+                                        });
+                                }
+                            }
+                        }"
+                        class="relative"
+                    >
                         <button
                             type="button"
                             @click="open = !open"
                             @click.outside="open = false"
                             aria-label="Notifikasi"
-                            class="relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-border-subtle bg-white text-ink-secondary transition hover:bg-surface-canvas hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                            class="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-white text-ink-secondary transition-colors hover:bg-slate-50 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                         >
-                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
                             </svg>
-                            @if ($unreadNotificationsCount > 0)
-                                <span class="absolute top-2 right-2 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white"></span>
-                            @endif
+                            <span
+                                x-show="unreadCount > 0"
+                                x-cloak
+                                class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white"
+                            ></span>
                         </button>
 
                         <div
                             x-show="open"
                             x-cloak
-                            x-transition
-                            class="absolute right-0 mt-2 w-80 max-w-[90vw] overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-lg"
+                            x-transition:enter="transition ease-out duration-150"
+                            x-transition:enter-start="opacity-0 scale-95"
+                            x-transition:enter-end="opacity-100 scale-100"
+                            x-transition:leave="transition ease-in duration-100"
+                            x-transition:leave-start="opacity-100 scale-100"
+                            x-transition:leave-end="opacity-0 scale-95"
+                            class="absolute right-0 mt-2 w-80 max-w-[90vw] origin-top-right overflow-hidden rounded-xl border border-border-subtle bg-white shadow-lg"
                         >
                             <div class="flex items-center justify-between border-b border-border-subtle px-4 py-3">
                                 <div class="flex items-center gap-2">
-                                    <h2 class="text-sm font-bold text-ink-primary">Notifikasi</h2>
-                                    @if ($unreadNotificationsCount > 0)
-                                        <span class="rounded-full bg-brand-mint px-2 py-0.5 text-[10px] font-bold tabular-nums text-brand-dark">
-                                            {{ $unreadNotificationsCount }} baru
-                                        </span>
-                                    @endif
+                                    <h2 class="text-xs font-bold text-ink-primary">Notifikasi</h2>
+                                    <span
+                                        x-show="unreadCount > 0"
+                                        x-cloak
+                                        class="rounded-full bg-brand-mint px-2 py-0.5 text-[10px] font-bold tabular-nums text-brand-dark"
+                                    >
+                                        <span x-text="unreadCount"></span> baru
+                                    </span>
                                 </div>
-                                @if ($unreadNotificationsCount > 0 && Route::has('notifications.read-all'))
-                                    <form method="POST" action="{{ route('notifications.read-all') }}">
+                                @if (Route::has('notifications.read-all'))
+                                    <form x-show="unreadCount > 0" x-cloak method="POST" action="{{ route('notifications.read-all') }}">
                                         @csrf
                                         <button type="submit" class="cursor-pointer text-[11px] font-semibold text-brand-dark hover:underline">
                                             Tandai semua
@@ -352,43 +784,35 @@
                                 @endif
                             </div>
 
-                            @if ($recentNotifications->isEmpty())
-                                <div class="px-4 py-7 text-center text-xs text-ink-secondary">
-                                    Belum ada notifikasi baru saat ini.
-                                </div>
-                            @else
-                                <div class="max-h-80 divide-y divide-border-subtle overflow-y-auto">
-                                    @foreach ($recentNotifications as $notif)
-                                        @php
-                                            $notifUnread = $notif->read_at === null;
-                                            $notifUrl = is_array($notif->data) ? ($notif->data['url'] ?? null) : null;
-                                        @endphp
-                                        <div class="px-4 py-3 transition hover:bg-surface-canvas {{ $notifUnread ? 'bg-brand-mint/20' : 'bg-white' }}">
-                                            <form method="POST" action="{{ Route::has('notifications.read') ? route('notifications.read', $notif) : '#' }}">
-                                                @csrf
-                                                @if (is_string($notifUrl) && str_starts_with($notifUrl, '/'))
-                                                    <input type="hidden" name="follow" value="1">
-                                                @endif
-                                                <button type="submit" class="w-full cursor-pointer text-left">
-                                                    <div class="flex items-start gap-2">
-                                                        <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full {{ $notifUnread ? 'bg-brand-primary' : 'bg-slate-200' }}"></span>
-                                                        <div class="min-w-0 flex-1">
-                                                            <p class="truncate text-xs font-bold text-ink-primary">{{ $notif->title }}</p>
-                                                            <p class="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-ink-secondary">{{ $notif->message }}</p>
-                                                            <p class="mt-1 text-[10px] font-medium tabular-nums text-ink-secondary">
-                                                                {{ DateTimeHelper::formatDateTimeWib($notif->created_at) }}
-                                                            </p>
-                                                        </div>
+                            <div x-show="items.length === 0" class="px-4 py-8 text-center text-xs text-ink-secondary">
+                                Belum ada notifikasi baru saat ini.
+                            </div>
+
+                            <div x-show="items.length > 0" class="max-h-80 divide-y divide-border-subtle overflow-y-auto">
+                                <template x-for="notif in items" :key="notif.id">
+                                    <div class="px-4 py-3 transition-colors hover:bg-slate-50" :class="notif.unread ? 'bg-brand-mint/20' : 'bg-white'">
+                                        <form method="POST" :action="notif.read_url">
+                                            @csrf
+                                            <template x-if="notif.url">
+                                                <input type="hidden" name="follow" value="1">
+                                            </template>
+                                            <button type="submit" class="w-full cursor-pointer text-left">
+                                                <div class="flex items-start gap-2.5">
+                                                    <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" :class="notif.unread ? 'bg-brand-primary' : 'bg-slate-300'"></span>
+                                                    <div class="min-w-0 flex-1">
+                                                        <p class="truncate text-xs font-semibold text-ink-primary" x-text="notif.title"></p>
+                                                        <p class="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-ink-secondary" x-text="notif.message"></p>
+                                                        <p class="mt-1 text-[10px] font-medium tabular-nums text-slate-400" x-text="notif.created_at_human"></p>
                                                     </div>
-                                                </button>
-                                            </form>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            @endif
+                                                </div>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </template>
+                            </div>
 
                             @if (Route::has('notifications.index'))
-                                <div class="border-t border-border-subtle bg-surface-canvas/70 px-4 py-2.5 text-center">
+                                <div class="border-t border-border-subtle bg-slate-50/75 px-4 py-2.5 text-center">
                                     <a href="{{ route('notifications.index') }}" class="text-xs font-semibold text-brand-dark hover:underline">
                                         Lihat Semua Notifikasi &rarr;
                                     </a>
@@ -403,23 +827,23 @@
                             type="button"
                             @click="open = !open"
                             @click.outside="open = false"
-                            class="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border border-border-subtle bg-white py-1.5 pr-3 pl-1.5 text-left transition hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                            class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-border-subtle bg-white py-1 pr-2.5 pl-1.5 text-left transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                         >
                             @if ($studentAvatarUrl)
                                 <img
                                     src="{{ $studentAvatarUrl }}"
                                     alt="{{ $authUser?->name }}"
-                                    class="h-7 w-7 rounded-lg object-cover"
+                                    class="h-6 w-6 rounded-md object-cover"
                                 >
                             @else
-                                <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-mint text-xs font-bold text-brand-dark">
+                                <span class="flex h-6 w-6 items-center justify-center rounded-md bg-brand-mint text-[11px] font-bold text-brand-dark">
                                     {{ $initials }}
                                 </span>
                             @endif
-                            <span class="hidden max-w-[140px] truncate text-xs font-semibold text-ink-primary sm:block">
+                            <span class="hidden max-w-[160px] truncate text-xs font-semibold text-ink-primary sm:block lg:max-w-[220px]">
                                 {{ $authUser?->name }}
                             </span>
-                            <svg class="h-4 w-4 text-ink-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <svg class="h-3.5 w-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
                             </svg>
                         </button>
@@ -427,11 +851,16 @@
                         <div
                             x-show="open"
                             x-cloak
-                            x-transition
-                            class="absolute right-0 mt-2 w-56 rounded-2xl border border-border-subtle bg-white p-1.5 shadow-lg"
+                            x-transition:enter="transition ease-out duration-150"
+                            x-transition:enter-start="opacity-0 scale-95"
+                            x-transition:enter-end="opacity-100 scale-100"
+                            x-transition:leave="transition ease-in duration-100"
+                            x-transition:leave-start="opacity-100 scale-100"
+                            x-transition:leave-end="opacity-0 scale-95"
+                            class="absolute right-0 mt-2 w-56 origin-top-right rounded-xl border border-border-subtle bg-white p-1.5 shadow-lg"
                         >
                             <div class="border-b border-border-subtle px-3 py-2">
-                                <p class="truncate text-xs font-bold text-ink-primary">{{ $authUser?->name }}</p>
+                                <p class="truncate text-xs font-semibold text-ink-primary">{{ $authUser?->name }}</p>
                                 <p class="truncate text-[11px] text-ink-secondary">{{ $authUser?->email }}</p>
                             </div>
 
@@ -439,14 +868,14 @@
                                 @if ($profileRoute)
                                     <a
                                         href="{{ $profileRoute }}"
-                                        class="block rounded-xl px-3 py-2 text-xs font-semibold text-ink-primary transition hover:bg-surface-canvas"
+                                        class="block rounded-lg px-3 py-2 text-xs font-medium text-ink-primary transition-colors hover:bg-slate-50"
                                     >
                                         {{ $profileMenuLabel }}
                                     </a>
                                 @endif
                                 <a
                                     href="{{ route('landing') }}"
-                                    class="block rounded-xl px-3 py-2 text-xs font-semibold text-ink-primary transition hover:bg-surface-canvas"
+                                    class="block rounded-lg px-3 py-2 text-xs font-medium text-ink-primary transition-colors hover:bg-slate-50"
                                 >
                                     Kembali ke Landing Page
                                 </a>
@@ -457,7 +886,7 @@
                                     @csrf
                                     <button
                                         type="submit"
-                                        class="w-full cursor-pointer rounded-xl px-3 py-2 text-left text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                                        class="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"
                                     >
                                         Keluar
                                     </button>
@@ -473,30 +902,34 @@
 
             <!-- Page Body -->
             <main class="min-w-0 flex-1 overflow-x-clip px-4 py-6 sm:px-6 lg:px-8 {{ count($mobileBottomItems) > 0 ? 'pb-24 md:pb-8' : '' }}">
-                <div class="mx-auto max-w-6xl">
+                <div class="mx-auto max-w-7xl">
                     @yield('content')
                 </div>
             </main>
         </div>
     </div>
 
-    <!-- Mobile Bottom Navigation Bar (Student & Lecturer, DESIGN §4.2) -->
+    <!-- Mobile Bottom Navigation Bar (Student & Lecturer) -->
     @if (count($mobileBottomItems) > 0)
         <nav
             aria-label="Navigasi Bawah Mobile"
-            class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border-subtle bg-white px-1 py-1.5 md:hidden"
+            class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border-subtle bg-white px-1 py-1 md:hidden"
         >
             @foreach ($mobileBottomItems as $item)
                 @php
                     $routeExists = Route::has($item['route']);
                     $href = $routeExists ? route($item['route']) : '#';
-                    $isActive = $routeExists && request()->routeIs($item['active']);
+                    $isActive = $routeExists && request()->routeIs($item['active']) && ! ($item['route'] === 'teams.my' && request()->routeIs(['teams.explore', 'teams.public.show']));
                 @endphp
                 <a
                     href="{{ $href }}"
-                    class="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] font-semibold transition {{ $isActive ? 'text-brand-primary' : ($routeExists ? 'text-ink-secondary' : 'text-slate-400') }}"
+                    @if ($isActive) aria-current="page" @endif
+                    class="flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-lg px-1 py-1 text-[11px] transition-colors {{ $isActive ? 'bg-brand-mint/60 font-semibold text-brand-dark' : ($routeExists ? 'font-medium text-ink-secondary hover:text-ink-primary' : 'font-medium text-slate-400') }}"
                 >
-                    <span class="h-1.5 w-1.5 rounded-full {{ $isActive ? 'bg-brand-primary' : 'bg-transparent' }}"></span>
+                    <x-nav-icon
+                        :name="$item['icon']"
+                        class="h-5 w-5 {{ $isActive ? 'text-brand-primary' : '' }}"
+                    />
                     <span class="truncate">{{ $item['label'] }}</span>
                 </a>
             @endforeach

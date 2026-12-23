@@ -5,7 +5,7 @@
 | **Project** | TeamMatch — Platform Pencarian & Rekomendasi Tim Kompetisi Mahasiswa (Laravel 13 Full-Stack Blade) |
 | **Acuan Dokumen** | [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) • [PRD](./PRD_TeamMatch.md) • [SRS](./SRS_TeamMatch.md) • [ARCHITECTURE](./ARCHITECTURE_TeamMatch.md) • [ROUTES_CONTRACT](./ROUTES_CONTRACT_TeamMatch.md) • [DESIGN](./DESIGN_TeamMatch.md) |
 | **Total Task** | **60 Task** (12 Fase: Fase 0 – Fase 11) |
-| **Status Progres** | **36 `DONE`**, **24 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 6** selesai & terverifikasi) |
+| **Status Progres** | **57 `DONE`**, **3 `NOT STARTED`** (Seluruh **Fase 0** – **Fase 10** selesai & terverifikasi) |
 
 > **Catatan Keputusan Arsitektur:** Seluruh 20 keputusan (`DEC-01`–`DEC-20`) di [IMPLEMENTATION_PLAN_TeamMatch.md](./IMPLEMENTATION_PLAN_TeamMatch.md) telah **disetujui (`APPROVED`)** dan menjadi acuan baku dalam setiap task di bawah ini.
 
@@ -981,7 +981,7 @@
 ## Fase 7 — Mesin Rekomendasi Dua Arah (*Rule-Based* 5 Parameter)
 
 #### TASK-037 — Penyelarasan `RecommendationEngineInterface` & Implementasi `RuleBasedRecommendationService`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 7 — Mesin Rekomendasi Dua Arah (*Rule-Based* 5 Parameter)
 - Dependencies: TASK-009, TASK-027
@@ -1004,16 +1004,16 @@
   - Generate `breakdown` (5 angka) dan `reasons[]` deterministik yang tidak kosong (`AC-10.3`).
 
 **Acceptance Criteria:**
-- [ ] Seluruh bobot dan skor netral dibaca dari `config('teammatch.recommendation.*')` tanpa hardcode (`NFR-05`).
-- [ ] Setiap item hasil selalu memiliki `score` (`0–100`, 2 desimal), `breakdown` (5 parameter), dan `reasons[]` tidak kosong (`AC-10.3`).
-- [ ] Kompetisi `CLOSED` tidak menghasilkan rekomendasi baru; tim `FULL`/`CLOSED` tidak muncul di Mode A (`AC-10.2`); mahasiswa `NOT_AVAILABLE` atau sudah aktif di tim lain pada lomba sama tidak muncul di Mode B (`AC-10.1`).
+- [x] Seluruh bobot dan skor netral dibaca dari `config('teammatch.recommendation.*')` tanpa hardcode (`NFR-05`).
+- [x] Setiap item hasil selalu memiliki `score` (`0–100`, 2 desimal), `breakdown` (5 parameter), dan `reasons[]` tidak kosong (`AC-10.3`).
+- [x] Kompetisi `CLOSED` tidak menghasilkan rekomendasi baru; tim `FULL`/`CLOSED` tidak muncul di Mode A (`AC-10.2`); mahasiswa `NOT_AVAILABLE` atau sudah aktif di tim lain pada lomba sama tidak muncul di Mode B (`AC-10.1`).
 
 **Verification:** Jalankan Unit Test perhitungan 5 parameter di `TASK-041`.
 
 ---
 
 #### TASK-038 — Optimasi Anti-N+1, Caching Versioned/Redis (TTL 5 mnt) + Invalidation, & `PersistRecommendationHistoryJob`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 7 — Mesin Rekomendasi Dua Arah (*Rule-Based* 5 Parameter)
 - Dependencies: TASK-037
@@ -1027,16 +1027,16 @@
 - Buat `app/Jobs/PersistRecommendationHistoryJob.php` untuk bulk-insert hasil ke tabel `recommendations` secara async (`mode = 'rule_based'`, `algorithm_version` dari config).
 
 **Acceptance Criteria:**
-- [ ] Total SQL query per panggilan rekomendasi (saat cache miss) konstan `<= 6–8 query` meski jumlah tim/kandidat bertambah (bebas N+1).
-- [ ] Cache hit mengembalikan hasil tanpa query ulang dan otomatis ter-invalidasi saat profil mahasiswa atau kebutuhan tim diubah.
-- [ ] `PersistRecommendationHistoryJob` ter-dispatch dan menyimpan record lengkap (`score`, `breakdown`, `explanation`, `algorithm_version`) ke tabel `recommendations`.
+- [x] Total SQL query per panggilan rekomendasi (saat cache miss) konstan `<= 6–8 query` meski jumlah tim/kandidat bertambah (bebas N+1).
+- [x] Cache hit mengembalikan hasil tanpa query ulang dan otomatis ter-invalidasi saat profil mahasiswa atau kebutuhan tim diubah.
+- [x] `PersistRecommendationHistoryJob` ter-dispatch dan menyimpan record lengkap (`score`, `breakdown`, `explanation`, `algorithm_version`) ke tabel `recommendations`.
 
 **Verification:** Uji jumlah query (`DB::enableQueryLog()`), cache invalidation, dan `Queue::fake()` di `TASK-041`.
 
 ---
 
 #### TASK-039 — UI & Controller `Cari Tim` (Mode A + Semua Tim Filter/Pagination) & Integrasi Tab 3 `Cari Kandidat` (Mode B)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 7 — Mesin Rekomendasi Dua Arah (*Rule-Based* 5 Parameter)
 - Dependencies: TASK-030, TASK-035, TASK-037, TASK-038
@@ -1052,17 +1052,17 @@
 - Daftarkan route `teams.explore` di `routes/web.php` (`ROUTES_CONTRACT` §2.6).
 
 **Acceptance Criteria:**
-- [ ] Mahasiswa dapat melihat rekomendasi tim (Mode A) per lomba `OPEN` lengkap dengan persentase kecocokan dan alasan `✓`.
-- [ ] Tab `Semua Tim` mendukung seluruh parameter filter `SRS-FR-06` dan tidak menampilkan tim `CLOSED` secara default (`AC-06.1`).
-- [ ] Ketua Tim pada Tab 3 (`Cari Kandidat`) dapat menyaring kandidat per posisi FE/BE dan langsung mengirim undangan (`Invitation`).
-- [ ] Tidak ada `nim` atau `email` kandidat yang tampil pada daftar Mode B (`SR-03`).
+- [x] Mahasiswa dapat melihat rekomendasi tim (Mode A) per lomba `OPEN` lengkap dengan persentase kecocokan dan alasan `✓`.
+- [x] Tab `Semua Tim` mendukung seluruh parameter filter `SRS-FR-06` dan tidak menampilkan tim `CLOSED` secara default (`AC-06.1`).
+- [x] Ketua Tim pada Tab 3 (`Cari Kandidat`) dapat menyaring kandidat per posisi FE/BE dan langsung mengirim undangan (`Invitation`).
+- [x] Tidak ada `nim` atau `email` kandidat yang tampil pada daftar Mode B (`SR-03`).
 
 **Verification:** Uji Mode A di `/teams/explore` dan Mode B + kirim undangan dari Tab 3 `/teams/{team}?tab=candidates`.
 
 ---
 
 #### TASK-040 — Integrasi Widget Rekomendasi Teratas & Kompetisi Segera Tutup pada Dashboard Mahasiswa
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P2
 - Phase: Fase 7 — Mesin Rekomendasi Dua Arah (*Rule-Based* 5 Parameter)
 - Dependencies: TASK-016, TASK-039
@@ -1075,15 +1075,15 @@
   - Grid kanan: maks. 3 Kompetisi `OPEN` dengan `registration_end` terdekat + ringkasan jumlah tim aktif, undangan masuk, dan lamaran pending.
 
 **Acceptance Criteria:**
-- [ ] Dashboard Mahasiswa menampilkan data nyata (bukan placeholder) dan memiliki empty state bersih bila belum ada lomba/rekomendasi.
-- [ ] Banner peringatan amber tetap muncul jika `profile_completion < 70%`.
+- [x] Dashboard Mahasiswa menampilkan data nyata (bukan placeholder) dan memiliki empty state bersih bila belum ada lomba/rekomendasi.
+- [x] Banner peringatan amber tetap muncul jika `profile_completion < 70%`.
 
 **Verification:** Login sebagai mahasiswa profil `< 70%` dan `>= 70%` lalu verifikasi isi `/student/dashboard`.
 
 ---
 
 #### TASK-041 — Unit, Feature & Anti-N+1 Performance Test Mesin Rekomendasi Mode A & Mode B
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 7 — Mesin Rekomendasi Dua Arah (*Rule-Based* 5 Parameter)
 - Dependencies: TASK-037, TASK-038, TASK-039
@@ -1100,8 +1100,8 @@
   - Uji Anti-N+1 (`DB::enableQueryLog()` konstan) dan cache invalidation saat profil/tim diupdate.
 
 **Acceptance Criteria:**
-- [ ] Seluruh kasus matematis 5 parameter & edge case lulus dengan presisi 2 desimal.
-- [ ] Jumlah query rekomendasi terbukti konstan (bebas N+1) dan cache invalidation bekerja otomatis.
+- [x] Seluruh kasus matematis 5 parameter & edge case lulus dengan presisi 2 desimal.
+- [x] Jumlah query rekomendasi terbukti konstan (bebas N+1) dan cache invalidation bekerja otomatis.
 
 **Verification:** Jalankan `php artisan test tests/Unit/Services/RuleBasedRecommendationServiceTest.php tests/Feature/RecommendationTest.php`.
 
@@ -1110,7 +1110,7 @@
 ## Fase 8 — Direktori & Pengajuan Dosen Pembimbing + Portal Dosen
 
 #### TASK-042 — Implementasi `AdvisorService` (`BR-17`–`BR-21`: Guard `min_members`, Lock Accept, Auto-Join Chat, Detach/Resign)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 8 — Direktori & Pengajuan Dosen Pembimbing + Portal Dosen
 - Dependencies: TASK-027, TASK-032
@@ -1128,17 +1128,17 @@
   - `resignByLecturer(Team $team, User $lecturer, ?string $reason)`: saat `OPEN` alasan opsional; saat `CLOSED` **wajib** `reason` (mundur darurat `BR-21`); tolak jika tim sudah `COMPLETED`; kosongkan `advisor_id`, keluarkan dari `conversation_members`, notifikasi ketua & anggota.
 
 **Acceptance Criteria:**
-- [ ] Pengajuan ditolak jika `active_members < min_members` (`AC-09.1`), sudah ada pembimbing aktif, atau masih ada 1 pengajuan `PENDING` (`AC-09.2`).
-- [ ] Saat diterima, dosen resmi tercatat di `teams.advisor_id` dan otomatis masuk `conversation_members` (`BR-20`).
-- [ ] Satu dosen dapat menjadi pembimbing aktif di banyak tim sekaligus (`AC-09.3`, `BR-19`).
-- [ ] Mundur dosen saat lomba `CLOSED` mewajibkan `reason` (`BR-21`).
+- [x] Pengajuan ditolak jika `active_members < min_members` (`AC-09.1`), sudah ada pembimbing aktif, atau masih ada 1 pengajuan `PENDING` (`AC-09.2`).
+- [x] Saat diterima, dosen resmi tercatat di `teams.advisor_id` dan otomatis masuk `conversation_members` (`BR-20`).
+- [x] Satu dosen dapat menjadi pembimbing aktif di banyak tim sekaligus (`AC-09.3`, `BR-19`).
+- [x] Mundur dosen saat lomba `CLOSED` mewajibkan `reason` (`BR-21`).
 
 **Verification:** Uji seluruh metode `AdvisorService` melalui Feature Test di `TASK-045`.
 
 ---
 
 #### TASK-043 — `AdvisorRequestPolicy`, FormRequests, `AdvisorRequestController` & Integrasi Tab 5 `Dosen Pembimbing`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 8 — Direktori & Pengajuan Dosen Pembimbing + Portal Dosen
 - Dependencies: TASK-029, TASK-042
@@ -1155,15 +1155,15 @@
 - Daftarkan 6 route `AdvisorRequestController` di `routes/web.php` (`ROUTES_CONTRACT` §2.9).
 
 **Acceptance Criteria:**
-- [ ] Ketua Tim dapat mencari dosen, mengirim pengajuan, membatalkan pengajuan `PENDING`, dan melepas pembimbing saat lomba `OPEN`.
-- [ ] Non-ketua atau dosen lain menerima `403` saat mencoba memanggil aksi lintas kepemilikan.
+- [x] Ketua Tim dapat mencari dosen, mengirim pengajuan, membatalkan pengajuan `PENDING`, dan melepas pembimbing saat lomba `OPEN`.
+- [x] Non-ketua atau dosen lain menerima `403` saat mencoba memanggil aksi lintas kepemilikan.
 
 **Verification:** Uji Tab 5 di `/teams/{team}?tab=advisor` dan jalankan Feature Test di `TASK-045`.
 
 ---
 
 #### TASK-044 — Portal Dosen Pembimbing (`Lecturer\*` Controllers & Blade Views 6 Menu)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 8 — Direktori & Pengajuan Dosen Pembimbing + Portal Dosen
 - Dependencies: TASK-016, TASK-042, TASK-043
@@ -1181,16 +1181,16 @@
 - Daftarkan 6 route portal dosen di `routes/web.php` (`ROUTES_CONTRACT` §2.9).
 
 **Acceptance Criteria:**
-- [ ] Dosen dapat mengubah status `Bersedia Membimbing` ↔ `Penuh` dari Dashboard maupun Profil Dosen.
-- [ ] Dosen dapat menerima atau menolak pengajuan bimbingan (dengan alasan opsional) dan membimbing banyak tim sekaligus.
-- [ ] Halaman detail tim bimbingan bersifat *read-only* (dosen tidak dapat mengedit posisi, anggota, atau rekrutmen — `BR-20`).
+- [x] Dosen dapat mengubah status `Bersedia Membimbing` ↔ `Penuh` dari Dashboard maupun Profil Dosen.
+- [x] Dosen dapat menerima atau menolak pengajuan bimbingan (dengan alasan opsional) dan membimbing banyak tim sekaligus.
+- [x] Halaman detail tim bimbingan bersifat *read-only* (dosen tidak dapat mengedit posisi, anggota, atau rekrutmen — `BR-20`).
 
 **Verification:** Login sebagai akun Dosen demo, uji terima/tolak pengajuan, lihat detail tim, ubah status, dan mundur bimbingan.
 
 ---
 
 #### TASK-045 — Feature Test Pengajuan Dosen, Multi-Tim (`BR-19`), Auto-Join Chat (`BR-20`) & Pelepasan/Mundur (`BR-21`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 8 — Direktori & Pengajuan Dosen Pembimbing + Portal Dosen
 - Dependencies: TASK-043, TASK-044
@@ -1206,7 +1206,7 @@
   - Uji `BR-21`: lepas oleh ketua (sukses saat `OPEN`, ditolak saat `CLOSED`), mundur oleh dosen (wajib `reason` saat `CLOSED`), dan beban `active_teams_count` berkurang saat tim ditandai `COMPLETED`.
 
 **Acceptance Criteria:**
-- [ ] Seluruh `AC-09.1`–`AC-09.3` dan `BR-17`–`BR-21` terverifikasi lulus 100%.
+- [x] Seluruh `AC-09.1`–`AC-09.3` dan `BR-17`–`BR-21` terverifikasi lulus 100%.
 
 **Verification:** Jalankan `php artisan test tests/Feature/AdvisorTest.php`.
 
@@ -1215,7 +1215,7 @@
 ## Fase 9 — Ruang Chat Tim Real-Time (Laravel Reverb) & Scheduler Otomatis
 
 #### TASK-046 — Instalasi & Konfigurasi Laravel Reverb, Laravel Echo, Pusher JS & `routes/channels.php`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 9 — Ruang Chat Tim Real-Time (Laravel Reverb) & Scheduler Otomatis
 - Dependencies: TASK-012, TASK-027
@@ -1232,15 +1232,15 @@
 - Perbarui `.env.example` dengan variabel `REVERB_*` dan `VITE_REVERB_*`.
 
 **Acceptance Criteria:**
-- [ ] `php artisan reverb:start` dapat berjalan tanpa error konfigurasi dan `npm run build` mem-bundle `laravel-echo` + `pusher-js`.
-- [ ] Otorisasi channel menolak pengguna non-anggota tim dan pengguna nonaktif (`is_active = false`).
+- [x] `php artisan reverb:start` dapat berjalan tanpa error konfigurasi dan `npm run build` mem-bundle `laravel-echo` + `pusher-js`.
+- [x] Otorisasi channel menolak pengguna non-anggota tim dan pengguna nonaktif (`is_active = false`).
 
 **Verification:** Jalankan `npm run build`, uji startup `php artisan reverb:start`, dan verifikasi callback `routes/channels.php` di `TASK-050`.
 
 ---
 
 #### TASK-047 — `ConversationPolicy`, Events (`MessageSent`, `NotificationCreated`) & `ChatController`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 9 — Ruang Chat Tim Real-Time (Laravel Reverb) & Scheduler Otomatis
 - Dependencies: TASK-032, TASK-046
@@ -1263,17 +1263,17 @@
 - Daftarkan 4 route chat di `routes/web.php` (`ROUTES_CONTRACT` §2.10).
 
 **Acceptance Criteria:**
-- [ ] Non-anggota tim (termasuk Admin) menerima `403` pada seluruh rute chat (`AC-11.1`).
-- [ ] Pengiriman pesan saat lomba `CLOSED` tetap berhasil (`201`) dan men-dispatch event `MessageSent` (`AC-11.2`).
-- [ ] Pengiriman pesan saat tim `COMPLETED` ditolak `403`.
-- [ ] `NotificationService` menyiarkan `NotificationCreated` ke channel privat user penerima.
+- [x] Non-anggota tim (termasuk Admin) menerima `403` pada seluruh rute chat (`AC-11.1`).
+- [x] Pengiriman pesan saat lomba `CLOSED` tetap berhasil (`201`) dan men-dispatch event `MessageSent` (`AC-11.2`).
+- [x] Pengiriman pesan saat tim `COMPLETED` ditolak `403`.
+- [x] `NotificationService` menyiarkan `NotificationCreated` ke channel privat user penerima.
 
 **Verification:** Uji lewat Feature Test di `TASK-050`.
 
 ---
 
 #### TASK-048 — UI Ruang Chat Tim Real-Time (`chat/index.blade.php`, Badge `Dosen`, Mode `COMPLETED`) & Real-Time Topbar Notifikasi
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 9 — Ruang Chat Tim Real-Time (Laravel Reverb) & Scheduler Otomatis
 - Dependencies: TASK-016, TASK-047
@@ -1289,17 +1289,17 @@
 - Update `resources/views/layouts/app.blade.php`: pasang listener Echo `private-user.{userId}` untuk memperbarui angka badge notifikasi Topbar & menambahkan item notifikasi baru ke dropdown secara real-time.
 
 **Acceptance Criteria:**
-- [ ] Pesan yang dikirim satu peserta muncul secara real-time di browser peserta lain tanpa refresh halaman.
-- [ ] Payload `<script>alert(1)</script>` di pesan chat tampil sebagai teks biasa (aman XSS).
-- [ ] Badge `Dosen` tampil pada pesan pembimbing dan kotak input terkunci menjadi banner *read-only* saat tim `COMPLETED`.
-- [ ] Badge notifikasi Topbar bertambah secara real-time saat event `NotificationCreated` diterima.
+- [x] Pesan yang dikirim satu peserta muncul secara real-time di browser peserta lain tanpa refresh halaman.
+- [x] Payload `<script>alert(1)</script>` di pesan chat tampil sebagai teks biasa (aman XSS).
+- [x] Badge `Dosen` tampil pada pesan pembimbing dan kotak input terkunci menjadi banner *read-only* saat tim `COMPLETED`.
+- [x] Badge notifikasi Topbar bertambah secara real-time saat event `NotificationCreated` diterima.
 
 **Verification:** Jalankan `php artisan reverb:start` dan uji chat 2 browser berbeda (Mahasiswa & Dosen) serta uji input XSS.
 
 ---
 
 #### TASK-049 — Scheduled Commands (`AutoCloseCompetitionsCommand`, `AutoExpireRequestsCommand`) & `routes/console.php`
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 9 — Ruang Chat Tim Real-Time (Laravel Reverb) & Scheduler Otomatis
 - Dependencies: TASK-033, TASK-042
@@ -1319,16 +1319,16 @@
   - `Schedule::command('requests:auto-expire')->everyFifteenMinutes()->withoutOverlapping();`
 
 **Acceptance Criteria:**
-- [ ] `php artisan competitions:auto-close` mengubah kompetisi melewati `registration_end` ke `CLOSED` dan menutup seluruh pending requests terkait + mengirim notifikasi.
-- [ ] `php artisan requests:auto-expire` menandai undangan & pengajuan dosen melewati `expires_at` menjadi `EXPIRED` + mengirim notifikasi.
-- [ ] `php artisan schedule:list` menampilkan kedua jadwal dengan interval 5 menit dan 15 menit.
+- [x] `php artisan competitions:auto-close` mengubah kompetisi melewati `registration_end` ke `CLOSED` dan menutup seluruh pending requests terkait + mengirim notifikasi.
+- [x] `php artisan requests:auto-expire` menandai undangan & pengajuan dosen melewati `expires_at` menjadi `EXPIRED` + mengirim notifikasi.
+- [x] `php artisan schedule:list` menampilkan kedua jadwal dengan interval 5 menit dan 15 menit.
 
 **Verification:** Jalankan `php artisan schedule:list` dan uji kedua perintah lewat Feature Test di `TASK-050`.
 
 ---
 
 #### TASK-050 — Feature Test Chat Real-Time, Akses Non-Anggota (`403`), Lomba `CLOSED`/Tim `COMPLETED`, & Artisan Scheduler
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 9 — Ruang Chat Tim Real-Time (Laravel Reverb) & Scheduler Otomatis
 - Dependencies: TASK-047, TASK-048, TASK-049
@@ -1347,7 +1347,7 @@
   - Uji `requests:auto-expire`: invitation & advisor request lewat `expires_at` → `EXPIRED` + notifikasi ke pengirim.
 
 **Acceptance Criteria:**
-- [ ] Seluruh `AC-11.1`, `AC-11.2`, `BR-26`, dan `SRS` §5.1 lulus 100%.
+- [x] Seluruh `AC-11.1`, `AC-11.2`, `BR-26`, dan `SRS` §5.1 lulus 100%.
 
 **Verification:** Jalankan `php artisan test tests/Feature/ChatTest.php tests/Feature/ScheduledCommandsTest.php`.
 
@@ -1356,7 +1356,7 @@
 ## Fase 10 — Panel Admin, Audit Log & QA Final
 
 #### TASK-051 — Implementasi `AuditLogService` & `AuditActivityObserver` (Immutable `activity_logs` — `NFR-06`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 10 — Panel Admin, Audit Log & QA Final
 - Dependencies: TASK-009, TASK-024, TASK-027
@@ -1369,16 +1369,16 @@
 - Pastikan aksi custom bisnis (`transferLeader`, `resignByLecturer` dengan alasan, moderasi kompetisi Admin, intervensi darurat tim Admin dengan `reason`, `toggleActive`) memanggil `AuditLogService::record()` secara eksplisit (`AUD-08`).
 
 **Acceptance Criteria:**
-- [ ] Setiap mutasi penting dan aksi intervensi darurat Admin terekam lengkap (`user_id`, `action`, `model_type`, `model_id`, `old_values`, `new_values`, `ip_address`, `created_at`).
-- [ ] Field `password` atau token sensitif tidak pernah tertulis ke `activity_logs` (`SR-07`).
-- [ ] Record `activity_logs` bersifat *immutable* (`NFR-06`).
+- [x] Setiap mutasi penting dan aksi intervensi darurat Admin terekam lengkap (`user_id`, `action`, `model_type`, `model_id`, `old_values`, `new_values`, `ip_address`, `created_at`).
+- [x] Field `password` atau token sensitif tidak pernah tertulis ke `activity_logs` (`SR-07`).
+- [x] Record `activity_logs` bersifat *immutable* (`NFR-06`).
 
 **Verification:** Uji pencatatan otomatis dan proteksi immutability lewat Feature Test di `TASK-056`.
 
 ---
 
 #### TASK-052 — `Admin\DashboardController` (Statistik & Laporan) & `Admin\ActivityLogController` (Filter & Diff)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 10 — Panel Admin, Audit Log & QA Final
 - Dependencies: TASK-016, TASK-051
@@ -1391,15 +1391,15 @@
 - Daftarkan `admin.activity-logs.index` di `routes/web.php` (`ROUTES_CONTRACT` §2.11).
 
 **Acceptance Criteria:**
-- [ ] Statistik dashboard dan laporan per kompetisi akurat berdasarkan data PostgreSQL.
-- [ ] Audit log hanya bisa dibaca oleh Admin (`role:admin`) dan mendukung filter kombinasi user, jenis aksi, dan rentang tanggal.
+- [x] Statistik dashboard dan laporan per kompetisi akurat berdasarkan data PostgreSQL.
+- [x] Audit log hanya bisa dibaca oleh Admin (`role:admin`) dan mendukung filter kombinasi user, jenis aksi, dan rentang tanggal.
 
 **Verification:** Uji lewat Feature Test di `TASK-056`.
 
 ---
 
 #### TASK-053 — `Admin\CompetitionController` (Moderasi) & `Admin\TeamController` (Pengawasan & Intervensi Darurat + Wajib Alasan)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 10 — Panel Admin, Audit Log & QA Final
 - Dependencies: TASK-024, TASK-032, TASK-042, TASK-051
@@ -1421,15 +1421,15 @@
 - Daftarkan 9 route di `routes/web.php` (`ROUTES_CONTRACT` §2.11).
 
 **Acceptance Criteria:**
-- [ ] Memperpanjang `registration_end > now()` pada lomba `CLOSED` otomatis mengembalikan status ke `OPEN`.
-- [ ] Seluruh aksi intervensi darurat tim menolak request tanpa `reason`, mencatat ke `activity_logs`, dan mengirim notifikasi ke tim.
+- [x] Memperpanjang `registration_end > now()` pada lomba `CLOSED` otomatis mengembalikan status ke `OPEN`.
+- [x] Seluruh aksi intervensi darurat tim menolak request tanpa `reason`, mencatat ke `activity_logs`, dan mengirim notifikasi ke tim.
 
 **Verification:** Uji seluruh aksi moderasi & intervensi darurat di `TASK-056`.
 
 ---
 
 #### TASK-054 — `Admin\UserController` (CRUD + Tambah Dosen + Blokir/Revokasi Sesi) & Data Master (`MasterDataController`, `SkillController`, `InterestController`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 10 — Panel Admin, Audit Log & QA Final
 - Dependencies: TASK-012, TASK-051
@@ -1448,16 +1448,16 @@
 - Daftarkan seluruh route users & master data di `routes/web.php` (`ROUTES_CONTRACT` §2.11).
 
 **Acceptance Criteria:**
-- [ ] Admin dapat membuat akun Dosen beserta `lecturer_profiles` dalam satu alur form.
-- [ ] Memblokir akun (`is_active = false`) langsung memutus akses user pada request berikutnya.
-- [ ] CRUD Master `Skills` (`name` unik, `category`) & `Interests` (`name` unik) berjalan bersih dengan perlindungan integritas data terpakai.
+- [x] Admin dapat membuat akun Dosen beserta `lecturer_profiles` dalam satu alur form.
+- [x] Memblokir akun (`is_active = false`) langsung memutus akses user pada request berikutnya.
+- [x] CRUD Master `Skills` (`name` unik, `category`) & `Interests` (`name` unik) berjalan bersih dengan perlindungan integritas data terpakai.
 
 **Verification:** Uji CRUD akun, blokir user, dan CRUD master data lewat Feature Test di `TASK-056`.
 
 ---
 
 #### TASK-055 — UI Panel Admin 6 Menu (`resources/views/admin/*`)
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 10 — Panel Admin, Audit Log & QA Final
 - Dependencies: TASK-052, TASK-053, TASK-054
@@ -1474,15 +1474,15 @@
   - `activity-logs/index.blade.php` (tabel read-only, filter user/aksi/tanggal, modal Alpine.js menampilkan diff `old_values` → `new_values`).
 
 **Acceptance Criteria:**
-- [ ] Seluruh 6 menu Admin memiliki tampilan konsisten dengan Design System TeamMatch, pagination, empty state, dan modal konfirmasi untuk aksi destruktif.
-- [ ] Modal diff di halaman Audit Log menampilkan `old_values` dan `new_values` secara terbaca.
+- [x] Seluruh 6 menu Admin memiliki tampilan konsisten dengan Design System TeamMatch, pagination, empty state, dan modal konfirmasi untuk aksi destruktif.
+- [x] Modal diff di halaman Audit Log menampilkan `old_values` dan `new_values` secara terbaca.
 
 **Verification:** Login sebagai Admin demo dan verifikasi seluruh 6 menu di browser desktop & tablet/mobile.
 
 ---
 
 #### TASK-056 — Feature & Authorization Test Panel Admin serta Audit Log
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P1
 - Phase: Fase 10 — Panel Admin, Audit Log & QA Final
 - Dependencies: TASK-052, TASK-053, TASK-054, TASK-055
@@ -1499,14 +1499,14 @@
   - Uji halaman `activity-logs` filter & verifikasi model `ActivityLog` menolak update/delete.
 
 **Acceptance Criteria:**
-- [ ] Seluruh `AC-13.1`, `AC-13.2`, `SRS-FR-13`, dan `NFR-06` lulus 100%.
+- [x] Seluruh `AC-13.1`, `AC-13.2`, `SRS-FR-13`, dan `NFR-06` lulus 100%.
 
 **Verification:** Jalankan `php artisan test tests/Feature/AdminPanelTest.php`.
 
 ---
 
 #### TASK-057 — Suite Audit Keamanan (IDOR, PII Leak `SR-03`, XSS/CSRF, Rate Limit `SR-09`), Regresi `BR-01`–`BR-27` & Build Produksi
-- Status: NOT STARTED
+- Status: DONE
 - Priority: P0
 - Phase: Fase 10 — Panel Admin, Audit Log & QA Final
 - Dependencies: TASK-017, TASK-022, TASK-026, TASK-031, TASK-036, TASK-041, TASK-045, TASK-050, TASK-056
@@ -1523,9 +1523,9 @@
 - Tinjau kelulusan seluruh matriks ketertelusuran `BR-01`–`BR-27` dan `SR-01`–`SR-09`.
 
 **Acceptance Criteria:**
-- [ ] 100% Unit, Feature, dan Security Audit Test lulus tanpa error maupun skipped test yang tidak direncanakan.
-- [ ] Nol kebocoran PII (`SR-03`) pada seluruh halaman publik dan non-pemilik.
-- [ ] `npm run build` berhasil membangun manifest aset produksi tanpa error.
+- [x] 100% Unit, Feature, dan Security Audit Test lulus tanpa error maupun skipped test yang tidak direncanakan.
+- [x] Nol kebocoran PII (`SR-03`) pada seluruh halaman publik dan non-pemilik.
+- [x] `npm run build` berhasil membangun manifest aset produksi tanpa error.
 
 **Verification:** Jalankan `php artisan test && npm run build`.
 

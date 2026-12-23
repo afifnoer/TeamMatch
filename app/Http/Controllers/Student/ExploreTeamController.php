@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers\Student;
 
+use App\Contracts\RecommendationEngineInterface;
 use App\Enums\CompetitionStatus;
 use App\Enums\RequestStatus;
 use App\Enums\TeamMemberStatus;
 use App\Enums\TeamStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Competition;
+use App\Models\Interest;
 use App\Models\JoinRequest;
+use App\Models\Skill;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\TeamRequirement;
@@ -18,10 +22,167 @@ use Illuminate\Http\Request;
 
 class ExploreTeamController extends Controller
 {
+    public function __construct(
+        private readonly RecommendationEngineInterface $recommendationEngine,
+    ) {}
+
+    /**
+     * Menu Cari Tim Mahasiswa (TASK-039, SRS-FR-06, SRS-FR-10 Mode A, ROUTES_CONTRACT §2.6).
+     * Tab 1: Rekomendasi Untukmu (Mode A per kompetisi OPEN).
+     * Tab 2: Semua Tim (pencarian & filter lengkap + pagination 12 item).
+     */
+    public function index(Request $request): View
+    {
+        /** @var User $user */
+        $user = $request->user()->load('studentProfile');
+
+        $hasExplicitAllFilters = $request->filled('q')
+            || $request->filled('role_name')
+            || $request->filled('skill_id')
+            || $request->filled('interest_id')
+            || $request->filled('prodi')
+            || $request->filled('status')
+            || $request->boolean('has_slot');
+
+        $requestedTab = (string) $request->query('tab', '');
+        $tab = $requestedTab !== ''
+            ? ($requestedTab === 'all' ? 'all' : 'recommended')
+            : ($hasExplicitAllFilters ? 'all' : 'recommended');
+
+        $minCompletion = (int) config('teammatch.profile_completion_min', 70);
+        $profileCompletion = (int) ($user->studentProfile?->profile_completion ?? 0);
+        $profileCompleted = $profileCompletion >= $minCompletion;
+
+        $openCompetitions = Competition::query()
+            ->select(['id', 'name', 'organizer', 'competition_type', 'registration_end', 'is_verified', 'status'])
+            ->where('status', CompetitionStatus::OPEN->value)
+            ->orderBy('registration_end')
+            ->get();
+
+        $joinedCompetitionIds = TeamMember::query()
+            ->where('user_id', $user->id)
+            ->where('status', TeamMemberStatus::ACTIVE->value)
+            ->pluck('competition_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        // Tab 1: Rekomendasi Untukmu (Mode A)
+        $requestedCompetitionId = $request->filled('competition_id') ? (int) $request->query('competition_id') : null;
+        /** @var Competition|null $selectedCompetition */
+        $selectedCompetition = $requestedCompetitionId !== null
+            ? $openCompetitions->firstWhere('id', $requestedCompetitionId)
+            : null;
+
+        if ($selectedCompetition === null && $openCompetitions->isNotEmpty()) {
+            $selectedCompetition = $openCompetitions->first(
+                static fn (Competition $comp): bool => ! in_array($comp->id, $joinedCompetitionIds, true)
+            ) ?? $openCompetitions->first();
+        }
+
+        $alreadyJoinedSelectedCompetition = $selectedCompetition !== null
+            && in_array($selectedCompetition->id, $joinedCompetitionIds, true);
+
+        $recommendations = collect();
+        if ($tab === 'recommended' && $profileCompleted && $selectedCompetition !== null && ! $alreadyJoinedSelectedCompetition) {
+            $defaultLimit = (int) config('teammatch.recommendation.default_limit', 20);
+            $recommendations = $this->recommendationEngine->recommendTeamsForStudent(
+                student: $user,
+                competition: $selectedCompetition,
+                limit: $defaultLimit,
+            );
+        }
+
+        // Tab 2: Semua Tim (Filter lengkap SRS-FR-06, AC-06.1 default OPEN)
+        $filters = [
+            'q' => trim((string) $request->query('q', '')),
+            'competition_id' => $request->filled('competition_id') ? (int) $request->query('competition_id') : null,
+            'role_name' => trim((string) $request->query('role_name', '')),
+            'skill_id' => $request->filled('skill_id') ? (int) $request->query('skill_id') : null,
+            'interest_id' => $request->filled('interest_id') ? (int) $request->query('interest_id') : null,
+            'prodi' => trim((string) $request->query('prodi', '')),
+            'status' => strtolower(trim((string) $request->query('status', 'open'))) === 'all' ? 'all' : 'open',
+            'has_slot' => $request->boolean('has_slot'),
+        ];
+
+        $teamsQuery = Team::query()
+            ->whereHas('competition', static fn ($q) => $q->where('status', CompetitionStatus::OPEN->value))
+            ->with([
+                'competition:id,name,organizer,status,registration_end,is_verified',
+                'requirements:id,team_id,role_name,quota',
+                'requirements.skills:id,name',
+                'interests:id,name',
+            ])
+            ->withCount('activeMembers');
+
+        if ($filters['status'] === 'open') {
+            $teamsQuery->where('status', TeamStatus::OPEN->value);
+        } else {
+            $teamsQuery->where('status', '!=', TeamStatus::COMPLETED->value);
+        }
+
+        if ($filters['q'] !== '') {
+            $search = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $filters['q']).'%';
+            $teamsQuery->where(static function ($q) use ($search): void {
+                $q->where('name', 'ILIKE', $search)
+                    ->orWhere('description', 'ILIKE', $search);
+            });
+        }
+
+        if ($filters['competition_id'] !== null) {
+            $teamsQuery->where('competition_id', $filters['competition_id']);
+        }
+
+        if ($filters['role_name'] !== '') {
+            $roleSearch = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $filters['role_name']).'%';
+            $teamsQuery->whereHas('requirements', static fn ($q) => $q->where('role_name', 'ILIKE', $roleSearch));
+        }
+
+        if ($filters['skill_id'] !== null) {
+            $teamsQuery->whereHas('requirements.skills', static fn ($q) => $q->where('skills.id', $filters['skill_id']));
+        }
+
+        if ($filters['interest_id'] !== null) {
+            $teamsQuery->whereHas('interests', static fn ($q) => $q->where('interests.id', $filters['interest_id']));
+        }
+
+        if ($filters['prodi'] !== '') {
+            $prodiSearch = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $filters['prodi']).'%';
+            $teamsQuery->whereHas('activeMembers.user.studentProfile', static fn ($q) => $q->where('prodi', 'ILIKE', $prodiSearch));
+        }
+
+        if ($filters['has_slot']) {
+            $teamsQuery->whereRaw(
+                '(SELECT COUNT(*) FROM team_members WHERE team_members.team_id = teams.id AND team_members.status = ?) < teams.max_members',
+                [TeamMemberStatus::ACTIVE->value]
+            );
+        }
+
+        $teams = $teamsQuery
+            ->orderByRaw("CASE WHEN status = 'OPEN' THEN 0 ELSE 1 END")
+            ->orderByDesc('updated_at')
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('student.explore-teams', [
+            'tab' => $tab,
+            'profileCompletion' => $profileCompletion,
+            'minCompletion' => $minCompletion,
+            'profileCompleted' => $profileCompleted,
+            'openCompetitions' => $openCompetitions,
+            'joinedCompetitionIds' => $joinedCompetitionIds,
+            'selectedCompetition' => $selectedCompetition,
+            'alreadyJoinedSelectedCompetition' => $alreadyJoinedSelectedCompetition,
+            'recommendations' => $recommendations,
+            'teams' => $teams,
+            'filters' => $filters,
+            'skills' => Skill::query()->orderBy('name')->get(['id', 'name']),
+            'interests' => Interest::query()->orderBy('name')->get(['id', 'name']),
+            'prodiOptions' => config('teammatch.prodi_options', []),
+        ]);
+    }
+
     /**
      * Halaman Detail Tim Publik Non-Anggota tanpa PII (TASK-030, SRS-FR-06, SR-03, DEC-19).
-     * Jika pengakses adalah mahasiswa yang merupakan anggota aktif / ketua tim ini,
-     * otomatis diarahkan ke halaman internal teams.show (DEC-19).
      */
     public function show(Request $request, Team $team): View|RedirectResponse
     {
@@ -74,8 +235,7 @@ class ExploreTeamController extends Controller
             ->filter(static fn (array $item): bool => $item['remaining'] > 0)
             ->values();
 
-        // DEC-13: Opsi "Anggota Umum" (team_requirement_id = NULL) diizinkan jika tim belum punya posisi spesifik
-        // ATAU semua posisi spesifik penuh sementara masih ada sisa slot umum (active < max & SUM(quota) < max - 1)
+        // DEC-13: Opsi "Anggota Umum" (team_requirement_id = NULL)
         $canApplyGeneral = $team->requirements->isEmpty()
             || ($openRequirements->isEmpty() && $remainingTotalSlots > 0 && $totalRequirementQuota < max(0, $team->max_members - 1));
 

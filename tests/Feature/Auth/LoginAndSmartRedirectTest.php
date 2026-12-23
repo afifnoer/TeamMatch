@@ -137,4 +137,23 @@ class LoginAndSmartRedirectTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
     }
+
+    public function test_login_and_register_render_framed_split_card_without_extra_stat_boxes(): void
+    {
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Masuk ke TeamMatch')
+            ->assertSee('Kolaborasi lebih mudah, prestasi kompetisi lebih tinggi.')
+            ->assertSee('Platform Lomba Kampus')
+            ->assertDontSee('Smart Match')
+            ->assertDontSee('Real-Time');
+
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSee('Daftar Akun Mahasiswa')
+            ->assertSee('Bangun tim kompetisi impianmu bersama rekan lintas prodi.')
+            ->assertSee('Platform Lomba Kampus')
+            ->assertDontSee('Smart Match')
+            ->assertDontSee('Real-Time');
+    }
 }

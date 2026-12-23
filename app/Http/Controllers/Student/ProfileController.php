@@ -12,6 +12,7 @@ use App\Models\Interest;
 use App\Models\Skill;
 use App\Models\User;
 use App\Services\ProfileCompletionService;
+use App\Support\RecommendationCacheInvalidator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -117,9 +118,11 @@ class ProfileController extends Controller
         });
 
         $percentage = $this->completionService->recalculateAndSave($user);
+        RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         return redirect()
             ->route('student.profile.edit')
+            ->with('active_tab', 'profile')
             ->with('success', "Profil berhasil diperbarui! Kelengkapan profil Anda sekarang {$percentage}%.");
     }
 
@@ -148,9 +151,11 @@ class ProfileController extends Controller
         }
 
         $percentage = $this->completionService->recalculateAndSave($user);
+        RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         return redirect()
             ->route('student.profile.edit')
+            ->with('active_tab', 'profile')
             ->with('success', "Foto profil berhasil diperbarui! Kelengkapan profil Anda sekarang {$percentage}%.");
     }
 
@@ -170,9 +175,11 @@ class ProfileController extends Controller
         }
 
         $percentage = $this->completionService->recalculateAndSave($user);
+        RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         return redirect()
             ->route('student.profile.edit')
+            ->with('active_tab', 'profile')
             ->with('success', "Foto profil berhasil dihapus. Kelengkapan profil Anda sekarang {$percentage}%.");
     }
 

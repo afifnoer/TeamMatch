@@ -21,12 +21,40 @@ class DashboardController extends Controller
 
         $advisingStatus = $user->lecturerProfile?->advising_status ?? AdvisingStatus::AVAILABLE;
 
-        $pendingRequestsCount = $user->receivedAdvisorRequests()
+        $pendingRequestsQuery = $user->receivedAdvisorRequests()
             ->where('status', RequestStatus::PENDING->value)
-            ->count();
+            ->where('expires_at', '>', now());
 
-        $activeAdvisedTeamsCount = $user->advisedTeams()
-            ->where('status', '!=', TeamStatus::COMPLETED->value)
+        $pendingRequestsCount = (clone $pendingRequestsQuery)->count();
+
+        $recentPendingRequests = (clone $pendingRequestsQuery)
+            ->with([
+                'team:id,competition_id,leader_id,name,status,max_members',
+                'team.competition:id,name,status,registration_end',
+                'sender:id,name',
+            ])
+            ->orderByDesc('created_at')
+            ->limit(3)
+            ->get();
+
+        $activeAdvisedTeamsQuery = $user->advisedTeams()
+            ->where('status', '!=', TeamStatus::COMPLETED->value);
+
+        $activeAdvisedTeamsCount = (clone $activeAdvisedTeamsQuery)->count();
+
+        $activeAdvisedTeams = (clone $activeAdvisedTeamsQuery)
+            ->with([
+                'competition:id,name,status,registration_end',
+                'leader:id,name',
+                'conversation:id,team_id',
+            ])
+            ->withCount('activeMembers')
+            ->orderByDesc('updated_at')
+            ->limit(3)
+            ->get();
+
+        $completedAdvisedTeamsCount = $user->advisedTeams()
+            ->where('status', TeamStatus::COMPLETED->value)
             ->count();
 
         $openCompetitionsCount = Competition::query()
@@ -37,7 +65,10 @@ class DashboardController extends Controller
             'user' => $user,
             'advisingStatus' => $advisingStatus,
             'pendingRequestsCount' => $pendingRequestsCount,
+            'recentPendingRequests' => $recentPendingRequests,
             'activeAdvisedTeamsCount' => $activeAdvisedTeamsCount,
+            'activeAdvisedTeams' => $activeAdvisedTeams,
+            'completedAdvisedTeamsCount' => $completedAdvisedTeamsCount,
             'openCompetitionsCount' => $openCompetitionsCount,
         ]);
     }

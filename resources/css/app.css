@@ -34,6 +34,20 @@
         scroll-behavior: smooth;
     }
 
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+
     body {
         background-color: var(--color-surface-canvas);
         color: var(--color-ink-primary);
@@ -44,13 +58,20 @@
     }
 
     select {
-        appearance: none;
-        -webkit-appearance: none;
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        -moz-appearance: none !important;
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2364748B' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.75' d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
-        background-position: right 0.75rem center;
+        background-position: right 0.6rem center;
         background-repeat: no-repeat;
-        background-size: 1.15rem 1.15rem;
-        padding-right: 2.5rem !important;
+        background-size: 1rem 1rem;
+        padding-right: 2rem !important;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    select::picker-icon {
+        display: none;
     }
 }
 
@@ -89,4 +110,82 @@
         mask-image: radial-gradient(ellipse 65% 65% at 50% 50%, rgba(0, 0, 0, 0.2) 0%, #000 100%);
         -webkit-mask-image: radial-gradient(ellipse 65% 65% at 50% 50%, rgba(0, 0, 0, 0.2) 0%, #000 100%);
     }
+
+    .scrollbar-thin {
+        scrollbar-width: thin;
+        scrollbar-color: #CBD5E1 transparent;
+    }
+
+    .sidebar-surface {
+        background-color: #14532D;
+        background-image:
+            radial-gradient(circle at 0% 0%, rgba(22, 163, 74, 0.24) 0%, transparent 46%),
+            linear-gradient(180deg, #14532D 0%, #114726 55%, #0D3A1F 100%);
+    }
+
+    .sidebar-dots {
+        background-image: radial-gradient(rgba(187, 247, 208, 0.11) 1px, transparent 1px);
+        background-size: 22px 22px;
+    }
+
+    .scrollbar-sidebar {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(187, 247, 208, 0.24) transparent;
+    }
+
+    .scrollbar-sidebar::-webkit-scrollbar {
+        width: 5px;
+    }
+
+    .scrollbar-sidebar::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .scrollbar-sidebar::-webkit-scrollbar-thumb {
+        background-color: rgba(187, 247, 208, 0.22);
+        border-radius: 9999px;
+    }
+
+    .dashboard-panel {
+        background-color: #FFFFFF;
+        border: 1px solid rgba(226, 232, 240, 0.92);
+        border-radius: 1rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .kpi-forest-card {
+        background-color: #14532D;
+        background-image:
+            radial-gradient(circle at 100% 0%, rgba(74, 222, 128, 0.22) 0%, transparent 55%),
+            linear-gradient(135deg, #14532D 0%, #0F4023 100%);
+        box-shadow: 0 4px 14px -4px rgba(20, 83, 45, 0.28), 0 1px 2px rgba(15, 23, 42, 0.08);
+        transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 180ms ease;
+    }
+
+    .kpi-forest-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 22px -6px rgba(20, 83, 45, 0.34), 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .kpi-bento-card {
+        background-color: #FFFFFF;
+        border: 1px solid rgba(226, 232, 240, 0.92);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -4px rgba(15, 23, 42, 0.03);
+        transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), border-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .kpi-bento-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(22, 163, 74, 0.38);
+        box-shadow: 0 8px 20px -8px rgba(20, 83, 45, 0.12), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+    }
+}
+
+/* Pre-hydration anti-flicker rules when sidebar starts collapsed from localStorage */
+html.sidebar-is-collapsed [data-desktop-sidebar] {
+    width: 4.75rem;
+}
+
+html.sidebar-is-collapsed [data-sidebar-expanded-only] {
+    display: none;
 }

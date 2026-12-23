@@ -407,4 +407,96 @@ class ProfileTest extends TestCase
             ->assertOk()
             ->assertSee('ready-for-team');
     }
+
+    public function test_student_can_sync_skills_without_level_and_add_custom_skills_and_interests(): void
+    {
+        $student = User::factory()->student()->create();
+        $profile = StudentProfile::factory()->create([
+            'user_id' => $student->id,
+            'nim' => '2300018599',
+            'prodi' => 'Teknik Informatika',
+            'semester' => 6,
+            'bio' => null,
+            'photo' => null,
+            'availability_status' => AvailabilityStatus::AVAILABLE,
+            'experience' => null,
+            'portfolio_url' => null,
+            'profile_completion' => 30,
+        ]);
+
+        $laravel = Skill::factory()->create(['name' => 'Laravel', 'category' => 'Backend']);
+        $webInterest = Interest::factory()->create(['name' => 'Web Development']);
+
+        // Pastikan halaman profil bersih dari istilah teknis dan tidak menampilkan dropdown tingkat kemahiran
+        $this->actingAs($student)
+            ->get(route('student.profile.edit'))
+            ->assertOk()
+            ->assertDontSee('Mode B')
+            ->assertDontSee('Tingkat kemahiran')
+            ->assertSee('Tambah Keahlian')
+            ->assertSee('Tambah Minat');
+
+        // Sync skills tanpa level + custom_skills (termasuk duplikat case-insensitive 'laravel' yang sudah ada)
+        $this->actingAs($student)
+            ->put(route('student.profile.skills.sync'), [
+                'skills' => [
+                    ['skill_id' => $laravel->id],
+                ],
+                'custom_skills' => [
+                    '  Flutter   Mobile  ',
+                    'laravel',
+                    'flutter mobile',
+                ],
+            ])
+            ->assertRedirect(route('student.profile.edit'))
+            ->assertSessionHas('active_tab', 'skills')
+            ->assertSessionHas('success');
+
+        $flutter = Skill::query()->where('name', 'Flutter Mobile')->first();
+        $this->assertNotNull($flutter);
+        $this->assertSame('Lainnya', $flutter->category);
+        $this->assertSame(2, Skill::query()->count());
+
+        $this->assertDatabaseHas('user_skills', [
+            'user_id' => $student->id,
+            'skill_id' => $laravel->id,
+            'level' => SkillLevel::INTERMEDIATE->value,
+        ]);
+        $this->assertDatabaseHas('user_skills', [
+            'user_id' => $student->id,
+            'skill_id' => $flutter->id,
+            'level' => SkillLevel::INTERMEDIATE->value,
+        ]);
+        // 30% + 25% = 55%
+        $this->assertSame(55, $profile->fresh()->profile_completion);
+
+        // Sync interests + custom_interests (case-insensitive deduplication)
+        $this->actingAs($student)
+            ->put(route('student.profile.interests.sync'), [
+                'interest_ids' => [$webInterest->id],
+                'custom_interests' => [
+                    '  FinTech   Syariah ',
+                    'web development',
+                    'fintech syariah',
+                ],
+            ])
+            ->assertRedirect(route('student.profile.edit'))
+            ->assertSessionHas('active_tab', 'interests')
+            ->assertSessionHas('success');
+
+        $fintech = Interest::query()->where('name', 'FinTech Syariah')->first();
+        $this->assertNotNull($fintech);
+        $this->assertSame(2, Interest::query()->count());
+
+        $this->assertDatabaseHas('user_interests', [
+            'user_id' => $student->id,
+            'interest_id' => $webInterest->id,
+        ]);
+        $this->assertDatabaseHas('user_interests', [
+            'user_id' => $student->id,
+            'interest_id' => $fintech->id,
+        ]);
+        // 55% + 20% = 75%
+        $this->assertSame(75, $profile->fresh()->profile_completion);
+    }
 }

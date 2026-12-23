@@ -1,17 +1,28 @@
 <?php
 
+use App\Http\Controllers\Admin\ActivityLogController as AdminActivityLogController;
+use App\Http\Controllers\Admin\CompetitionController as AdminCompetitionController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\InterestController as AdminInterestController;
+use App\Http\Controllers\Admin\MasterDataController as AdminMasterDataController;
+use App\Http\Controllers\Admin\SkillController as AdminSkillController;
+use App\Http\Controllers\Admin\TeamController as AdminTeamController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\AdvisorRequestController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\AvatarController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CompetitionController;
 use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\JoinRequestController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\Lecturer\AdvisorController as LecturerAdvisorController;
 use App\Http\Controllers\Lecturer\DashboardController as LecturerDashboardController;
+use App\Http\Controllers\Lecturer\ProfileController as LecturerProfileController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
 use App\Http\Controllers\Student\ExploreTeamController;
@@ -97,6 +108,14 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             ->name('student.profile.interests.sync');
         Route::put('/student/profile/availabilities', [ProfileAttributeController::class, 'syncAvailabilities'])
             ->name('student.profile.availabilities.sync');
+
+        /*
+        |--------------------------------------------------------------------------
+        | Eksplorasi Tim & Rekomendasi Mode A (Fase 7 — TASK-039, ROUTES_CONTRACT §2.6)
+        |--------------------------------------------------------------------------
+        */
+        Route::get('/teams/explore', [ExploreTeamController::class, 'index'])
+            ->name('teams.explore');
 
         /*
         |--------------------------------------------------------------------------
@@ -186,7 +205,41 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             Route::post('/invitations/{invitation}/cancel', [InvitationController::class, 'cancel'])
                 ->whereNumber('invitation')
                 ->name('invitations.cancel');
+
+            /*
+            |--------------------------------------------------------------------------
+            | Pengajuan & Pelepasan Dosen Pembimbing oleh Ketua Tim (Fase 8 — ROUTES_CONTRACT §2.9)
+            |--------------------------------------------------------------------------
+            */
+            Route::post('/teams/{team}/advisor-requests', [AdvisorRequestController::class, 'store'])
+                ->whereNumber('team')
+                ->name('advisor-requests.store');
+            Route::post('/advisor-requests/{advisorRequest}/cancel', [AdvisorRequestController::class, 'cancel'])
+                ->whereNumber('advisorRequest')
+                ->name('advisor-requests.cancel');
+            Route::delete('/teams/{team}/advisor', [AdvisorRequestController::class, 'detachByLeader'])
+                ->whereNumber('team')
+                ->name('teams.advisor.detach');
         });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Ruang Chat Tim Real-Time (Fase 9 — ROUTES_CONTRACT §2.10)
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:student,lecturer')->group(function (): void {
+        Route::get('/chat', [ChatController::class, 'index'])
+            ->name('chat.index');
+        Route::get('/chat/{conversation}', [ChatController::class, 'show'])
+            ->whereNumber('conversation')
+            ->name('chat.show');
+        Route::post('/chat/{conversation}/messages', [ChatController::class, 'storeMessage'])
+            ->whereNumber('conversation')
+            ->name('chat.messages.store');
+        Route::post('/chat/{conversation}/read', [ChatController::class, 'markRead'])
+            ->whereNumber('conversation')
+            ->name('chat.read');
     });
 
     /*
@@ -211,13 +264,115 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         ->whereNumber('team')
         ->name('teams.public.show');
 
-    Route::get('/lecturer/dashboard', [LecturerDashboardController::class, 'index'])
-        ->middleware('role:lecturer')
-        ->name('lecturer.dashboard');
+    /*
+    |--------------------------------------------------------------------------
+    | Portal Dosen Pembimbing (Fase 8 — ROUTES_CONTRACT §2.9)
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:lecturer')->group(function (): void {
+        Route::get('/lecturer/dashboard', [LecturerDashboardController::class, 'index'])
+            ->name('lecturer.dashboard');
+        Route::get('/lecturer/profile', [LecturerProfileController::class, 'edit'])
+            ->name('lecturer.profile.edit');
+        Route::get('/lecturer/advisor-requests', [LecturerAdvisorController::class, 'requests'])
+            ->name('lecturer.requests.index');
+        Route::get('/lecturer/teams', [LecturerAdvisorController::class, 'teams'])
+            ->name('lecturer.teams.index');
+        Route::get('/lecturer/teams/{team}', [LecturerAdvisorController::class, 'showTeam'])
+            ->whereNumber('team')
+            ->name('lecturer.teams.show');
 
-    Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])
-        ->middleware('role:admin')
-        ->name('admin.dashboard');
+        Route::middleware('verified')->group(function (): void {
+            Route::put('/lecturer/profile', [LecturerProfileController::class, 'update'])
+                ->name('lecturer.profile.update');
+            Route::post('/advisor-requests/{advisorRequest}/accept', [AdvisorRequestController::class, 'accept'])
+                ->whereNumber('advisorRequest')
+                ->name('advisor-requests.accept');
+            Route::post('/advisor-requests/{advisorRequest}/reject', [AdvisorRequestController::class, 'reject'])
+                ->whereNumber('advisorRequest')
+                ->name('advisor-requests.reject');
+            Route::post('/lecturer/teams/{team}/resign', [AdvisorRequestController::class, 'resignByLecturer'])
+                ->whereNumber('team')
+                ->name('lecturer.teams.resign');
+        });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Panel Admin (Fase 10 — ROUTES_CONTRACT §2.11)
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function (): void {
+        Route::get('/dashboard', [AdminDashboardController::class, 'index'])
+            ->name('dashboard');
+
+        // Moderasi Kompetisi
+        Route::get('/competitions', [AdminCompetitionController::class, 'index'])
+            ->name('competitions.index');
+        Route::patch('/competitions/{competition}/verify', [AdminCompetitionController::class, 'verify'])
+            ->whereNumber('competition')
+            ->name('competitions.verify');
+        Route::patch('/competitions/{competition}/extend', [AdminCompetitionController::class, 'extend'])
+            ->whereNumber('competition')
+            ->name('competitions.extend');
+        Route::patch('/competitions/{competition}/close', [AdminCompetitionController::class, 'close'])
+            ->whereNumber('competition')
+            ->name('competitions.close');
+
+        // Pengawasan & Intervensi Darurat Tim
+        Route::get('/teams', [AdminTeamController::class, 'index'])
+            ->name('teams.index');
+        Route::get('/teams/{team}', [AdminTeamController::class, 'show'])
+            ->whereNumber('team')
+            ->name('teams.show');
+        Route::delete('/teams/{team}/members/{user}', [AdminTeamController::class, 'removeMember'])
+            ->whereNumber(['team', 'user'])
+            ->name('teams.members.remove');
+        Route::delete('/teams/{team}/advisor', [AdminTeamController::class, 'detachAdvisor'])
+            ->whereNumber('team')
+            ->name('teams.advisor.detach');
+        Route::delete('/teams/{team}', [AdminTeamController::class, 'destroy'])
+            ->whereNumber('team')
+            ->name('teams.destroy');
+
+        // Manajemen Pengguna (tanpa hard-delete user — DEC-19)
+        Route::get('/users', [AdminUserController::class, 'index'])
+            ->name('users.index');
+        Route::get('/users/create', [AdminUserController::class, 'create'])
+            ->name('users.create');
+        Route::post('/users', [AdminUserController::class, 'store'])
+            ->name('users.store');
+        Route::put('/users/{user}', [AdminUserController::class, 'update'])
+            ->whereNumber('user')
+            ->name('users.update');
+        Route::patch('/users/{user}/toggle-active', [AdminUserController::class, 'toggleActive'])
+            ->whereNumber('user')
+            ->name('users.toggle-active');
+
+        // Data Master: Skills & Interests
+        Route::get('/master', [AdminMasterDataController::class, 'index'])
+            ->name('master.index');
+        Route::post('/master/skills', [AdminSkillController::class, 'store'])
+            ->name('master.skills.store');
+        Route::put('/master/skills/{skill}', [AdminSkillController::class, 'update'])
+            ->whereNumber('skill')
+            ->name('master.skills.update');
+        Route::delete('/master/skills/{skill}', [AdminSkillController::class, 'destroy'])
+            ->whereNumber('skill')
+            ->name('master.skills.destroy');
+        Route::post('/master/interests', [AdminInterestController::class, 'store'])
+            ->name('master.interests.store');
+        Route::put('/master/interests/{interest}', [AdminInterestController::class, 'update'])
+            ->whereNumber('interest')
+            ->name('master.interests.update');
+        Route::delete('/master/interests/{interest}', [AdminInterestController::class, 'destroy'])
+            ->whereNumber('interest')
+            ->name('master.interests.destroy');
+
+        // Riwayat Aktivitas / Audit Log (Read-Only)
+        Route::get('/activity-logs', [AdminActivityLogController::class, 'index'])
+            ->name('activity-logs.index');
+    });
 
     /*
     |--------------------------------------------------------------------------

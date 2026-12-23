@@ -1,22 +1,22 @@
 @php
     $flashMap = [
         'success' => [
-            'bg' => 'bg-brand-mint border-brand-light text-brand-dark',
+            'accent' => 'border-l-brand-primary',
             'iconColor' => 'text-brand-primary',
             'label' => 'Berhasil',
         ],
         'error' => [
-            'bg' => 'bg-red-50 border-red-200 text-red-800',
+            'accent' => 'border-l-red-500',
             'iconColor' => 'text-red-600',
             'label' => 'Terjadi Kesalahan',
         ],
         'warning' => [
-            'bg' => 'bg-amber-50 border-amber-200 text-amber-900',
+            'accent' => 'border-l-amber-500',
             'iconColor' => 'text-amber-600',
             'label' => 'Perhatian',
         ],
         'info' => [
-            'bg' => 'bg-blue-50 border-blue-200 text-blue-900',
+            'accent' => 'border-l-blue-500',
             'iconColor' => 'text-blue-600',
             'label' => 'Informasi',
         ],
@@ -38,17 +38,17 @@
     @php($style = $flashMap[$activeType])
     <div
         x-data="{ show: true }"
-        x-init="setTimeout(() => show = false, 4000)"
+        x-init="setTimeout(() => show = false, 4500)"
         x-show="show"
-        x-transition:enter="transition ease-out duration-200"
-        x-transition:enter-start="opacity-0 translate-y-2"
+        x-transition:enter="transition ease-out duration-150"
+        x-transition:enter-start="opacity-0 translate-y-1.5"
         x-transition:enter-end="opacity-100 translate-y-0"
-        x-transition:leave="transition ease-in duration-150"
+        x-transition:leave="transition ease-in duration-100"
         x-transition:leave-start="opacity-100 translate-y-0"
-        x-transition:leave-end="opacity-0 translate-y-2"
+        x-transition:leave-end="opacity-0 translate-y-1.5"
         role="status"
         aria-live="polite"
-        class="fixed top-20 right-4 z-50 w-[calc(100%-2rem)] max-w-sm rounded-2xl border p-4 shadow-lg {{ $style['bg'] }}"
+        class="fixed top-20 right-4 z-50 w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border-subtle border-l-4 bg-white p-4 shadow-lg {{ $style['accent'] }}"
     >
         <div class="flex items-start gap-3">
             <div class="mt-0.5 shrink-0 {{ $style['iconColor'] }}">
@@ -71,15 +71,15 @@
                 @endif
             </div>
 
-            <div class="min-w-0 flex-1 text-sm">
-                <p class="font-semibold">{{ $style['label'] }}</p>
-                <p class="mt-0.5 leading-snug opacity-90">{{ $activeMessage }}</p>
+            <div class="min-w-0 flex-1 text-xs">
+                <p class="font-semibold text-ink-primary">{{ $style['label'] }}</p>
+                <p class="mt-0.5 leading-relaxed text-ink-secondary">{{ $activeMessage }}</p>
             </div>
 
             <button
                 type="button"
                 @click="show = false"
-                class="rounded-lg p-1 opacity-70 transition hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
+                class="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary"
                 aria-label="Tutup notifikasi"
             >
                 <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
