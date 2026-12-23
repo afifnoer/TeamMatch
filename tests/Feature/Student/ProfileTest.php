@@ -543,5 +543,22 @@ class ProfileTest extends TestCase
         $this->assertStringNotContainsString('c.toLowerCase()', $bodyText);
         $this->assertStringNotContainsString('this.customSkills', $bodyText);
         $this->assertStringNotContainsString('this.customInterests', $bodyText);
+
+        // Pastikan tombol & form tambah keahlian/minat berada di bagian atas sebelum daftar katalog
+        $response
+            ->assertSee('+ Tambah Keahlian Baru')
+            ->assertSee('+ Tambah Minat Baru');
+
+        $customSkillPos = strpos($html, 'id="custom-skill-input"');
+        $skillCatalogPos = strpos($html, 'x-for="group in filteredGroups()"');
+        $this->assertNotFalse($customSkillPos);
+        $this->assertNotFalse($skillCatalogPos);
+        $this->assertLessThan($skillCatalogPos, $customSkillPos);
+
+        $customInterestPos = strpos($html, 'id="custom-interest-input"');
+        $interestCatalogPos = strpos($html, 'x-for="interest in filteredCatalog()"');
+        $this->assertNotFalse($customInterestPos);
+        $this->assertNotFalse($interestCatalogPos);
+        $this->assertLessThan($interestCatalogPos, $customInterestPos);
     }
 }
