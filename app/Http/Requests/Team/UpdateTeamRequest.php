@@ -31,6 +31,10 @@ class UpdateTeamRequest extends FormRequest
             'description' => trim((string) ($this->input('description') ?? '')),
         ];
 
+        if (! $this->filled('min_members')) {
+            $payload['min_members'] = 2;
+        }
+
         if ($this->has('interest_ids') && is_array($this->input('interest_ids'))) {
             $payload['interest_ids'] = array_values(array_filter(
                 $this->input('interest_ids'),
@@ -78,7 +82,7 @@ class UpdateTeamRequest extends FormRequest
             'name' => ['required', 'string', 'min:3', 'max:120'],
             'description' => ['required', 'string', 'min:10'],
             'min_members' => ['required', 'integer', 'min:2'],
-            'max_members' => ['required', 'integer', 'gte:min_members', 'max:20'],
+            'max_members' => ['required', 'integer', 'min:2', 'gte:min_members', 'max:20'],
 
             'interest_ids' => ['nullable', 'array'],
             'interest_ids.*' => ['integer', 'distinct', 'exists:interests,id'],
@@ -155,8 +159,10 @@ class UpdateTeamRequest extends FormRequest
             'description.min' => 'Deskripsi tim minimal 10 karakter.',
             'min_members.required' => 'Jumlah anggota minimal wajib diisi.',
             'min_members.min' => 'Jumlah anggota minimal adalah 2 orang.',
-            'max_members.required' => 'Jumlah anggota maksimal wajib diisi.',
-            'max_members.gte' => 'Jumlah anggota maksimal tidak boleh lebih kecil dari jumlah minimal.',
+            'max_members.required' => 'Jumlah anggota wajib diisi.',
+            'max_members.min' => 'Jumlah anggota minimal adalah 2 orang.',
+            'max_members.max' => 'Jumlah anggota maksimal adalah 20 orang.',
+            'max_members.gte' => 'Jumlah anggota tidak boleh lebih kecil dari jumlah minimal.',
             'custom_interests.max' => 'Maksimal 20 bidang minat tambahan dalam satu kali penyimpanan.',
             'custom_interests.*.min' => 'Nama bidang minat tambahan minimal 2 karakter.',
             'custom_interests.*.max' => 'Nama bidang minat tambahan maksimal 80 karakter.',

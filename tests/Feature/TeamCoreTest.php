@@ -627,4 +627,121 @@ class TeamCoreTest extends TestCase
             ->assertSee('Tim Garuda Clean')
             ->assertSee('Kelola Tim');
     }
+
+    public function test_create_and_update_team_support_single_member_count_input_with_default_min_members(): void
+    {
+        $leader = $this->createReadyStudent(90);
+        $competition = Competition::factory()->open()->verified()->create();
+
+        // Halaman Buat Tim hanya menampilkan 1 input Jumlah Anggota & panel Tambah Cepat yang clean
+        $this->actingAs($leader)
+            ->get(route('teams.create'))
+            ->assertOk()
+            ->assertSee('Jumlah Anggota')
+            ->assertSee('input-number-no-spin', false)
+            ->assertDontSee('Jumlah Anggota Minimal')
+            ->assertDontSee('Jumlah Anggota Maksimal')
+            ->assertSee('Tambah Cepat Posisi Populer')
+            ->assertSee('Posisi Kustom')
+            ->assertSee('Alokasi slot posisi belum lengkap');
+
+        // Submit tanpa min_members (input tunggal max_members) -> otomatis min_members = 2
+        $this->actingAs($leader)
+            ->post(route('teams.store'), [
+                'competition_id' => $competition->id,
+                'name' => 'Tim Input Tunggal',
+                'description' => 'Tim untuk menguji input tunggal jumlah anggota tanpa minimal dan maksimal.',
+                'max_members' => 3,
+                'initial_status' => TeamStatus::OPEN->value,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $team = Team::query()->where('name', 'Tim Input Tunggal')->firstOrFail();
+        $this->assertSame(2, $team->min_members);
+        $this->assertSame(3, $team->max_members);
+
+        // Tab Posisi & Pengaturan juga hanya menampilkan 1 input Jumlah Anggota
+        $this->actingAs($leader)
+            ->get(route('teams.show', ['team' => $team, 'tab' => 'settings']))
+            ->assertOk()
+            ->assertSee('Jumlah Anggota')
+            ->assertDontSee('Anggota Minimal')
+            ->assertDontSee('Anggota Maksimal');
+
+        // Update tanpa min_members -> otomatis min_members = 2 dan max_members terbarui
+        $this->actingAs($leader)
+            ->put(route('teams.update', $team), [
+                'name' => 'Tim Input Tunggal Update',
+                'description' => 'Deskripsi pembaruan tim dengan input tunggal jumlah anggota.',
+                'max_members' => 5,
+            ])
+            ->assertRedirect(route('teams.show', ['team' => $team, 'tab' => 'settings']))
+            ->assertSessionHas('success');
+
+        $team->refresh();
+        $this->assertSame(2, $team->min_members);
+        $this->assertSame(5, $team->max_members);
+    }
+
+    public function test_store_team_blocks_incomplete_slot_allocation_and_allows_exact_or_empty_requirements(): void
+    {
+        $leader = $this->createReadyStudent(90);
+        $compOne = Competition::factory()->open()->create();
+        $compTwo = Competition::factory()->open()->create();
+
+        // Alokasi slot 2 (max_members = 3), baru diisi 1 -> DITOLAK dengan error pada requirements
+        $this->actingAs($leader)
+            ->from(route('teams.create'))
+            ->post(route('teams.store'), [
+                'competition_id' => $compOne->id,
+                'name' => 'Tim Slot Kurang',
+                'description' => 'Menguji validasi ketika baru mengisi 1 dari 2 slot non-ketua.',
+                'max_members' => 3,
+                'initial_status' => TeamStatus::OPEN->value,
+                'requirements' => [
+                    ['role_name' => 'Frontend Developer', 'quota' => 1],
+                ],
+            ])
+            ->assertRedirect(route('teams.create'))
+            ->assertSessionHasErrors(['requirements']);
+
+        $this->assertDatabaseMissing('teams', ['name' => 'Tim Slot Kurang']);
+
+        // Alokasi slot 2 (max_members = 3), diisi tepat 2 (1 + 1) -> BERHASIL
+        $this->actingAs($leader)
+            ->post(route('teams.store'), [
+                'competition_id' => $compOne->id,
+                'name' => 'Tim Slot Lengkap',
+                'description' => 'Menguji validasi ketika seluruh 2 dari 2 slot non-ketua teralokasi.',
+                'max_members' => 3,
+                'initial_status' => TeamStatus::OPEN->value,
+                'requirements' => [
+                    ['role_name' => 'Frontend Developer', 'quota' => 1],
+                    ['role_name' => 'Backend Developer', 'quota' => 1],
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $teamFull = Team::query()->where('name', 'Tim Slot Lengkap')->firstOrFail();
+        $this->assertSame(2, $teamFull->requirements()->count());
+        $this->assertSame(2, (int) $teamFull->requirements()->sum('quota'));
+
+        // Kosong (0 posisi / Anggota Umum) tetap diperbolehkan -> BERHASIL
+        $this->actingAs($leader)
+            ->post(route('teams.store'), [
+                'competition_id' => $compTwo->id,
+                'name' => 'Tim Anggota Umum',
+                'description' => 'Menguji tim tanpa posisi spesifik tetap diperbolehkan untuk Anggota Umum.',
+                'max_members' => 4,
+                'initial_status' => TeamStatus::OPEN->value,
+                'requirements' => [],
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $teamGeneral = Team::query()->where('name', 'Tim Anggota Umum')->firstOrFail();
+        $this->assertSame(0, $teamGeneral->requirements()->count());
+    }
 }
