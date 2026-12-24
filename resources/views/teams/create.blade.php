@@ -625,15 +625,12 @@
                             </div>
 
                             <!-- Ringkasan Komposisi & Aturan Tim -->
-                            <div class="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border-subtle/80 pt-3 text-[11px]">
+                            <div class="mt-3.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-border-subtle/80 pt-3 text-[11px]">
                                 <span class="inline-flex items-center gap-1.5 font-semibold text-brand-dark">
                                     <span class="h-1.5 w-1.5 rounded-full bg-brand-primary" aria-hidden="true"></span>
                                     <span>
                                         Komposisi: <span class="tabular-nums">1 Ketua + <span x-text="maxNonLeaderSlots"></span> Slot Anggota</span>
                                     </span>
-                                </span>
-                                <span class="text-ink-secondary">
-                                    Status otomatis <strong>Penuh</strong> saat <span class="tabular-nums" x-text="safeMaxMembers"></span> anggota tercapai.
                                 </span>
                                 <span class="text-ink-secondary">
                                     Pengajuan <strong>Dosen Pembimbing</strong> aktif mulai minimal 2 anggota aktif.
