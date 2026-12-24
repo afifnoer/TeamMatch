@@ -602,7 +602,7 @@ class TeamCoreTest extends TestCase
             ->assertSessionHasErrors(['custom_interests.0']);
     }
 
-    public function test_redesigned_my_teams_renders_clean_editorial_ui_with_chat_shortcut_and_role_filter(): void
+    public function test_my_teams_renders_original_summary_and_active_team_card(): void
     {
         $leader = $this->createReadyStudent(85);
         $competition = Competition::factory()->open()->verified()->create(['name' => 'GEMASTIK 2026']);
@@ -617,17 +617,14 @@ class TeamCoreTest extends TestCase
         TeamMember::factory()->leader()->for($team)->for($leader)->create([
             'competition_id' => $competition->id,
         ]);
-        $conversation = Conversation::factory()->for($team)->create();
+        Conversation::factory()->for($team)->create();
 
         $this->actingAs($leader)
             ->get(route('teams.my'))
             ->assertOk()
-            ->assertSee('Tim Saya')
+            ->assertSee('Manajemen Tim')
+            ->assertSee('Sebagai Ketua Tim')
             ->assertSee('Tim Garuda Clean')
-            ->assertSee('Terbuka')
-            ->assertSee('Semua (1)')
-            ->assertSee('Ketua (1)')
-            ->assertSee(route('chat.show', $conversation), false)
-            ->assertDontSee('Manajemen Tim');
+            ->assertSee('Kelola Tim');
     }
 }
