@@ -104,15 +104,31 @@
                     <div x-show="role === 'lecturer'" x-cloak class="space-y-4 rounded-lg border border-border-subtle bg-slate-50/70 p-4">
                         <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Profil Dosen Pembimbing</p>
 
+                        @php
+                            $adminAdvisingStatusOptions = [
+                                ['value' => AdvisingStatus::AVAILABLE->value, 'label' => 'Bersedia Membimbing (AVAILABLE)'],
+                                ['value' => AdvisingStatus::FULL->value, 'label' => 'Penuh (FULL)'],
+                            ];
+                        @endphp
+
                         <div class="grid gap-4 sm:grid-cols-2">
                             <div>
                                 <label for="lec_prodi" class="block text-xs font-semibold text-ink-primary">Program Studi <span class="text-red-600">*</span></label>
-                                <select id="lec_prodi" name="prodi" :disabled="role !== 'lecturer'" class="mt-1.5 block h-10 w-full rounded-lg border border-border-subtle bg-white px-3 text-sm text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint">
-                                    <option value="">-- Pilih Prodi --</option>
-                                    @foreach ($prodiOptions as $option)
-                                        <option value="{{ $option }}" @selected(old('prodi') === $option)>{{ $option }}</option>
-                                    @endforeach
-                                </select>
+                                <x-select
+                                    id="lec_prodi"
+                                    name="prodi"
+                                    :options="$prodiOptions"
+                                    :value="(string) old('prodi', '')"
+                                    placeholder="Pilih atau cari prodi..."
+                                    :searchable="true"
+                                    search-placeholder="Cari program studi..."
+                                    empty-text="Program studi tidak ditemukan."
+                                    disabled-expr="role !== 'lecturer'"
+                                    :has-error="$errors->has('prodi')"
+                                    size="md-compact"
+                                    rounded="lg"
+                                    class="mt-1.5"
+                                />
                                 @error('prodi')
                                     <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                                 @enderror
@@ -120,10 +136,17 @@
 
                             <div>
                                 <label for="advising_status" class="block text-xs font-semibold text-ink-primary">Status Ketersediaan</label>
-                                <select id="advising_status" name="advising_status" :disabled="role !== 'lecturer'" class="mt-1.5 block h-10 w-full rounded-lg border border-border-subtle bg-white px-3 text-sm text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint">
-                                    <option value="{{ AdvisingStatus::AVAILABLE->value }}" @selected(old('advising_status', 'AVAILABLE') === 'AVAILABLE')>Bersedia Membimbing (AVAILABLE)</option>
-                                    <option value="{{ AdvisingStatus::FULL->value }}" @selected(old('advising_status') === 'FULL')>Penuh (FULL)</option>
-                                </select>
+                                <x-select
+                                    id="advising_status"
+                                    name="advising_status"
+                                    :options="$adminAdvisingStatusOptions"
+                                    :value="(string) old('advising_status', 'AVAILABLE')"
+                                    placeholder="Pilih status ketersediaan"
+                                    disabled-expr="role !== 'lecturer'"
+                                    size="md-compact"
+                                    rounded="lg"
+                                    class="mt-1.5"
+                                />
                             </div>
                         </div>
 
@@ -154,12 +177,21 @@
                             </div>
                             <div>
                                 <label for="stu_prodi" class="block text-xs font-semibold text-ink-primary">Program Studi <span class="text-red-600">*</span></label>
-                                <select id="stu_prodi" name="prodi" :disabled="role !== 'student'" class="mt-1.5 block h-10 w-full rounded-lg border border-border-subtle bg-white px-3 text-sm text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint">
-                                    <option value="">-- Pilih Prodi --</option>
-                                    @foreach ($prodiOptions as $option)
-                                        <option value="{{ $option }}" @selected(old('prodi') === $option)>{{ $option }}</option>
-                                    @endforeach
-                                </select>
+                                <x-select
+                                    id="stu_prodi"
+                                    name="prodi"
+                                    :options="$prodiOptions"
+                                    :value="(string) old('prodi', '')"
+                                    placeholder="Pilih atau cari prodi..."
+                                    :searchable="true"
+                                    search-placeholder="Cari program studi..."
+                                    empty-text="Program studi tidak ditemukan."
+                                    disabled-expr="role !== 'student'"
+                                    :has-error="$errors->has('prodi')"
+                                    size="md-compact"
+                                    rounded="lg"
+                                    class="mt-1.5"
+                                />
                                 @error('prodi')
                                     <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                                 @enderror

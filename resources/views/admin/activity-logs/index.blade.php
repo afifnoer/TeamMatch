@@ -52,16 +52,33 @@
         <section class="overflow-hidden rounded-xl border border-border-subtle bg-white">
             <form method="GET" action="{{ route('admin.activity-logs.index') }}" class="border-b border-border-subtle bg-slate-50/60 px-5 py-3.5">
                 <div class="grid gap-2.5 sm:grid-cols-12">
+                    @php
+                        $actorSelectOptions = array_merge(
+                            [['value' => '', 'label' => 'Semua Pengguna']],
+                            $actors->map(static fn ($actor): array => [
+                                'value' => (string) $actor->id,
+                                'label' => (string) $actor->name,
+                                'badge' => (string) $actor->role->value,
+                                'badgeVariant' => 'neutral',
+                                'keywords' => (string) $actor->role->value,
+                            ])->values()->all()
+                        );
+                    @endphp
                     <div class="sm:col-span-3">
                         <label for="filter_user_id" class="block text-[11px] font-semibold text-ink-secondary">Pelaku</label>
-                        <select id="filter_user_id" name="user_id" class="mt-1 h-9 w-full rounded-lg border border-border-subtle bg-white px-3 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint">
-                            <option value="">Semua Pengguna</option>
-                            @foreach ($actors as $actor)
-                                <option value="{{ $actor->id }}" @selected($filters['user_id'] === $actor->id)>
-                                    {{ $actor->name }} ({{ $actor->role->value }})
-                                </option>
-                            @endforeach
-                        </select>
+                        <x-select
+                            id="filter_user_id"
+                            name="user_id"
+                            :options="$actorSelectOptions"
+                            :value="(string) ($filters['user_id'] ?? '')"
+                            placeholder="Semua Pengguna"
+                            :searchable="true"
+                            search-placeholder="Cari nama atau role pelaku..."
+                            empty-text="Pengguna tidak ditemukan."
+                            size="sm"
+                            rounded="lg"
+                            class="mt-1"
+                        />
                     </div>
                     <div class="sm:col-span-3">
                         <label for="filter_action" class="block text-[11px] font-semibold text-ink-secondary">Jenis Aksi</label>

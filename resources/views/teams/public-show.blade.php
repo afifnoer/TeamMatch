@@ -56,7 +56,7 @@
 
         <!-- Hero Header Card -->
         <section class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
-            <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+            <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                 <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">
                         <x-badge :variant="$statusMeta['variant']">{{ $statusMeta['label'] }}</x-badge>
@@ -113,53 +113,90 @@
                     </div>
                 </div>
 
-                <!-- Join Action Panel -->
-                <div class="w-full shrink-0 rounded-2xl border border-border-subtle bg-surface-canvas p-4 lg:w-72">
+                <!-- Join Action Panel (Left-Accent Slim Bar) -->
+                <div class="w-full shrink-0 border-t border-border-subtle pt-4 lg:w-72 lg:border-t-0 lg:pt-0">
                     @if (! auth()->user()?->isStudent())
-                        <p class="text-xs font-semibold text-ink-primary">Mode Tinjauan Publik</p>
-                        <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
-                            Hanya akun Mahasiswa yang dapat mengirim permintaan gabung ke tim.
-                        </p>
+                        <div class="border-l-2 border-slate-300 py-0.5 pl-3.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="h-2 w-2 shrink-0 rounded-full bg-slate-400" aria-hidden="true"></span>
+                                <p class="text-xs font-bold text-ink-primary">Mode Tinjauan Publik</p>
+                            </div>
+                            <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
+                                Hanya akun Mahasiswa yang dapat mengirim permintaan gabung ke tim.
+                            </p>
+                        </div>
                     @elseif (! $competitionOpen)
-                        <p class="text-xs font-semibold text-ink-primary">Pendaftaran Kompetisi Ditutup</p>
-                        <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
-                            Kompetisi ini sudah berstatus arsip (CLOSED) sehingga rekrutmen tim tidak lagi tersedia.
-                        </p>
+                        <div class="border-l-2 border-slate-300 py-0.5 pl-3.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="h-2 w-2 shrink-0 rounded-full bg-slate-400" aria-hidden="true"></span>
+                                <p class="text-xs font-bold text-ink-primary">Pendaftaran Kompetisi Ditutup</p>
+                            </div>
+                            <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
+                                Kompetisi ini sudah berstatus arsip (CLOSED) sehingga rekrutmen tim tidak lagi tersedia.
+                            </p>
+                        </div>
                     @elseif ($alreadyActiveInSameCompetition)
-                        <x-badge variant="info">Sudah Tergabung di Lomba Ini</x-badge>
-                        <p class="mt-2 text-xs leading-relaxed text-ink-secondary">
-                            Kamu sudah tercatat aktif di tim lain pada kompetisi yang sama (maks. 1 tim aktif per lomba).
-                        </p>
+                        <div class="border-l-2 border-blue-500 py-0.5 pl-3.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="h-2 w-2 shrink-0 rounded-full bg-blue-500" aria-hidden="true"></span>
+                                <p class="text-xs font-bold text-ink-primary">Sudah Tergabung di Lomba Ini</p>
+                            </div>
+                            <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
+                                Kamu sudah tercatat aktif di tim lain pada kompetisi yang sama (maks. 1 tim aktif per lomba).
+                            </p>
+                            <a href="{{ route('teams.my') }}" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-dark hover:underline">
+                                <span>Lihat Tim Saya</span>
+                                <span aria-hidden="true">&rarr;</span>
+                            </a>
+                        </div>
                     @elseif ($hasPendingJoinRequest)
-                        <x-badge variant="warning">Lamaran Menunggu Tinjauan</x-badge>
-                        <p class="mt-2 text-xs leading-relaxed text-ink-secondary">
-                            Permintaan gabung kamu ke tim ini sedang menunggu persetujuan Ketua Tim.
-                        </p>
+                        <div class="border-l-2 border-amber-500 py-0.5 pl-3.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="h-2 w-2 shrink-0 rounded-full bg-amber-500" aria-hidden="true"></span>
+                                <p class="text-xs font-bold text-ink-primary">Lamaran Menunggu Tinjauan</p>
+                            </div>
+                            <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
+                                Permintaan gabung kamu ke tim ini sedang menunggu persetujuan Ketua Tim.
+                            </p>
+                            <a href="{{ route('recruitment.index') }}" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-dark hover:underline">
+                                <span>Pantau di Rekrutmen</span>
+                                <span aria-hidden="true">&rarr;</span>
+                            </a>
+                        </div>
                     @elseif ($team->status !== TeamStatus::OPEN || $remainingTotalSlots === 0)
-                        <p class="text-xs font-semibold text-ink-primary">Rekrutmen Sedang Ditutup</p>
-                        <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
-                            Tim ini saat ini berstatus <strong>{{ $team->status->value }}</strong> dan tidak menerima permintaan gabung baru.
-                        </p>
+                        <div class="border-l-2 border-slate-300 py-0.5 pl-3.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="h-2 w-2 shrink-0 rounded-full bg-slate-400" aria-hidden="true"></span>
+                                <p class="text-xs font-bold text-ink-primary">Rekrutmen Sedang Ditutup</p>
+                            </div>
+                            <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
+                                Tim ini saat ini berstatus <strong>{{ $team->status->value }}</strong> dan tidak menerima permintaan gabung baru.
+                            </p>
+                        </div>
                     @elseif (! $profileCompleted)
-                        <x-badge variant="warning">Profil Belum 70%</x-badge>
-                        <p class="mt-2 text-xs leading-relaxed text-ink-secondary">
-                            Lengkapi profilmu hingga minimal {{ config('teammatch.profile_completion_min', 70) }}% terlebih dahulu untuk melamar tim.
-                        </p>
-                        <div class="mt-3">
-                            <x-button :href="route('student.profile.edit')" variant="primary" size="sm" class="w-full">
-                                Lengkapi Profil Sekarang
-                            </x-button>
+                        <div class="border-l-2 border-amber-500 py-0.5 pl-3.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="h-2 w-2 shrink-0 rounded-full bg-amber-500" aria-hidden="true"></span>
+                                <p class="text-xs font-bold text-ink-primary">Profil Belum {{ config('teammatch.profile_completion_min', 70) }}%</p>
+                            </div>
+                            <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
+                                Lengkapi profilmu hingga minimal {{ config('teammatch.profile_completion_min', 70) }}% terlebih dahulu untuk melamar tim.
+                            </p>
+                            <a href="{{ route('student.profile.edit') }}" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-dark hover:underline">
+                                <span>Lengkapi Profil Sekarang</span>
+                                <span aria-hidden="true">&rarr;</span>
+                            </a>
                         </div>
                     @elseif ($isJoinable)
-                        <div class="flex items-center justify-between text-xs">
-                            <span class="font-semibold text-ink-primary">Tertarik Bergabung?</span>
-                            <span class="font-semibold tabular-nums text-brand-dark">{{ $remainingTotalSlots }} slot kosong</span>
-                        </div>
-                        <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
-                            Pilih posisi yang sesuai dengan keahlianmu dan kirim permintaan gabung ke Ketua Tim.
-                        </p>
-                        <div class="mt-3.5">
-                            @if ($canSubmitJoinRequest)
+                        <div class="border-l-2 border-brand-primary py-0.5 pl-3.5">
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                                <span class="font-bold text-ink-primary">Tertarik Bergabung?</span>
+                                <span class="font-semibold tabular-nums text-brand-dark">{{ $remainingTotalSlots }} slot kosong</span>
+                            </div>
+                            <p class="mt-1 text-xs leading-relaxed text-ink-secondary">
+                                Pilih posisi yang sesuai dengan keahlianmu dan kirim permintaan gabung ke Ketua Tim.
+                            </p>
+                            <div class="mt-3">
                                 <x-button
                                     type="button"
                                     variant="primary"
@@ -169,17 +206,7 @@
                                 >
                                     Gabung Tim Ini
                                 </x-button>
-                            @else
-                                <x-button
-                                    type="button"
-                                    variant="primary"
-                                    size="md"
-                                    class="w-full"
-                                    @click="$dispatch('open-modal', 'join-team-modal')"
-                                >
-                                    Gabung Tim Ini
-                                </x-button>
-                            @endif
+                            </div>
                         </div>
                     @endif
                 </div>
@@ -495,25 +522,38 @@
                 @if ($canSubmitJoinRequest)
                     <form method="POST" action="{{ route('join-requests.store', $team) }}" class="mt-4 space-y-4">
                         @csrf
+                        @php
+                            $joinRequirementOptions = collect($openRequirements)->map(static fn (array $reqItem): array => [
+                                'value' => (string) $reqItem['model']->id,
+                                'label' => (string) $reqItem['model']->role_name,
+                                'badge' => 'Tersisa '.$reqItem['remaining'].' slot',
+                                'badgeVariant' => 'success',
+                            ])->values()->all();
+
+                            if ($canApplyGeneral) {
+                                $joinRequirementOptions[] = [
+                                    'value' => '',
+                                    'label' => 'Anggota Umum (Tanpa Posisi Spesifik)',
+                                ];
+                            }
+
+                            $initialJoinRequirementId = (string) ($joinRequirementOptions[0]['value'] ?? '');
+                        @endphp
+
                         <div>
                             <label for="join-requirement-id" class="block text-xs font-semibold text-ink-primary">
                                 Posisi Target <span class="text-red-600">*</span>
                             </label>
-                            <select
+                            <x-select
                                 id="join-requirement-id"
                                 name="team_requirement_id"
-                                class="mt-1.5 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2.5 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                                @if (! $canApplyGeneral) required @endif
-                            >
-                                @foreach ($openRequirements as $reqItem)
-                                    <option value="{{ $reqItem['model']->id }}">
-                                        {{ $reqItem['model']->role_name }} (Tersisa {{ $reqItem['remaining'] }} slot)
-                                    </option>
-                                @endforeach
-                                @if ($canApplyGeneral)
-                                    <option value="">Anggota Umum (Tanpa Posisi Spesifik)</option>
-                                @endif
-                            </select>
+                                :options="$joinRequirementOptions"
+                                :value="$initialJoinRequirementId"
+                                placeholder="Pilih posisi target"
+                                :required="! $canApplyGeneral"
+                                surface="canvas"
+                                class="mt-1.5"
+                            />
                         </div>
 
                         <div>

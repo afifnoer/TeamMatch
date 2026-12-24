@@ -9,6 +9,7 @@ use App\Enums\TeamMemberStatus;
 use App\Enums\TeamStatus;
 use App\Models\AdvisorRequest;
 use App\Models\Competition;
+use App\Models\Conversation;
 use App\Models\Interest;
 use App\Models\Invitation;
 use App\Models\JoinRequest;
@@ -511,5 +512,119 @@ class TeamCoreTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertDatabaseMissing('teams', ['id' => $team->id]);
+    }
+
+    public function test_store_and_update_team_support_custom_interests_with_case_insensitive_deduplication(): void
+    {
+        $leader = $this->createReadyStudent(90);
+        $competition = Competition::factory()->open()->verified()->create();
+        $existingAi = Interest::factory()->create(['name' => 'Artificial Intelligence']);
+        $existingWeb = Interest::factory()->create(['name' => 'Web Development']);
+
+        // Form Buat Tim menampilkan komponen interestPicker konsisten tanpa kebocoran kode internal (BR-01)
+        $this->actingAs($leader)
+            ->get(route('teams.create'))
+            ->assertOk()
+            ->assertSee('interestPicker()', false)
+            ->assertSee('+ Tambah Minat Baru')
+            ->assertSee('Cari keahlian untuk posisi ini')
+            ->assertDontSee('(BR-01)')
+            ->assertDontSee('<select', false);
+
+        // Simpan tim dengan interest master + custom_interests (duplikat spasi/kapital otomatis deduplikasi)
+        $this->actingAs($leader)
+            ->post(route('teams.store'), [
+                'competition_id' => $competition->id,
+                'name' => 'Tim Agritech Nusantara',
+                'description' => 'Membangun sistem smart farming dan robotika medis untuk kompetisi nasional.',
+                'min_members' => 2,
+                'max_members' => 4,
+                'initial_status' => TeamStatus::OPEN->value,
+                'interest_ids' => [$existingWeb->id],
+                'custom_interests' => [
+                    '  Agritech  ',
+                    'agritech',
+                    'artificial intelligence',
+                    'Robotika Medis',
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $team = Team::query()->where('name', 'Tim Agritech Nusantara')->firstOrFail();
+
+        $this->assertDatabaseHas('interests', ['name' => 'Agritech']);
+        $this->assertDatabaseHas('interests', ['name' => 'Robotika Medis']);
+        $this->assertSame(1, Interest::query()->whereRaw('LOWER(name) = ?', ['artificial intelligence'])->count());
+
+        $attachedNames = $team->interests()->pluck('name')->sort()->values()->all();
+        $this->assertSame([
+            'Agritech',
+            'Artificial Intelligence',
+            'Robotika Medis',
+            'Web Development',
+        ], $attachedNames);
+
+        // Pengaturan Tim juga mendukung penambahan custom_interests saat update
+        $this->actingAs($leader)
+            ->put(route('teams.update', $team), [
+                'name' => 'Tim Agritech Nusantara',
+                'description' => 'Pembaruan deskripsi tim smart farming dan teknologi kuantum.',
+                'min_members' => 2,
+                'max_members' => 4,
+                'sync_interests' => '1',
+                'interest_ids' => [$existingAi->id],
+                'custom_interests' => ['Quantum Computing'],
+            ])
+            ->assertRedirect(route('teams.show', ['team' => $team, 'tab' => 'settings']))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('interests', ['name' => 'Quantum Computing']);
+        $this->assertSame(
+            ['Artificial Intelligence', 'Quantum Computing'],
+            $team->interests()->pluck('name')->sort()->values()->all()
+        );
+
+        // Validasi menolak nama custom_interests < 2 karakter
+        $secondComp = Competition::factory()->open()->create();
+        $this->actingAs($leader)
+            ->from(route('teams.create'))
+            ->post(route('teams.store'), [
+                'competition_id' => $secondComp->id,
+                'name' => 'Tim Validasi Minat',
+                'description' => 'Deskripsi cukup panjang untuk lolos validasi deskripsi.',
+                'min_members' => 2,
+                'max_members' => 3,
+                'initial_status' => TeamStatus::OPEN->value,
+                'custom_interests' => ['X'],
+            ])
+            ->assertRedirect(route('teams.create'))
+            ->assertSessionHasErrors(['custom_interests.0']);
+    }
+
+    public function test_my_teams_renders_original_summary_and_active_team_card(): void
+    {
+        $leader = $this->createReadyStudent(85);
+        $competition = Competition::factory()->open()->verified()->create(['name' => 'GEMASTIK 2026']);
+
+        $team = Team::factory()->create([
+            'competition_id' => $competition->id,
+            'leader_id' => $leader->id,
+            'name' => 'Tim Garuda Clean',
+            'status' => TeamStatus::OPEN,
+            'max_members' => 4,
+        ]);
+        TeamMember::factory()->leader()->for($team)->for($leader)->create([
+            'competition_id' => $competition->id,
+        ]);
+        Conversation::factory()->for($team)->create();
+
+        $this->actingAs($leader)
+            ->get(route('teams.my'))
+            ->assertOk()
+            ->assertSee('Manajemen Tim')
+            ->assertSee('Sebagai Ketua Tim')
+            ->assertSee('Tim Garuda Clean')
+            ->assertSee('Kelola Tim');
     }
 }

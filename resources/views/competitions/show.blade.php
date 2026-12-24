@@ -196,48 +196,75 @@
                                 >
                             </div>
 
+                            @php
+                                $skillFilterOptions = array_merge(
+                                    [['value' => '', 'label' => 'Semua Keahlian']],
+                                    $skills->map(static fn ($skill): array => [
+                                        'value' => (string) $skill->id,
+                                        'label' => (string) $skill->name,
+                                    ])->values()->all()
+                                );
+
+                                $interestFilterOptions = array_merge(
+                                    [['value' => '', 'label' => 'Semua Minat']],
+                                    $interests->map(static fn ($interest): array => [
+                                        'value' => (string) $interest->id,
+                                        'label' => (string) $interest->name,
+                                    ])->values()->all()
+                                );
+
+                                $statusFilterOptions = [
+                                    ['value' => 'open', 'label' => 'Hanya Tim Terbuka'],
+                                    ['value' => 'all', 'label' => 'Semua Status Tim'],
+                                ];
+                            @endphp
+
                             <div>
                                 <label for="filter-skill" class="block text-xs font-semibold text-slate-600">Keahlian</label>
-                                <select
+                                <x-select
                                     id="filter-skill"
                                     name="skill_id"
-                                    class="mt-1 block h-9 w-full rounded-lg border border-border-subtle bg-white pl-3 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                                >
-                                    <option value="">Semua Keahlian</option>
-                                    @foreach ($skills as $skill)
-                                        <option value="{{ $skill->id }}" @selected($filters['skill_id'] === $skill->id)>
-                                            {{ $skill->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
+                                    :options="$skillFilterOptions"
+                                    :value="(string) ($filters['skill_id'] ?? '')"
+                                    placeholder="Semua Keahlian"
+                                    :searchable="true"
+                                    search-placeholder="Cari keahlian..."
+                                    empty-text="Keahlian tidak ditemukan."
+                                    size="sm"
+                                    rounded="lg"
+                                    class="mt-1"
+                                />
                             </div>
 
                             <div>
                                 <label for="filter-interest" class="block text-xs font-semibold text-slate-600">Bidang Minat</label>
-                                <select
+                                <x-select
                                     id="filter-interest"
                                     name="interest_id"
-                                    class="mt-1 block h-9 w-full rounded-lg border border-border-subtle bg-white pl-3 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                                >
-                                    <option value="">Semua Minat</option>
-                                    @foreach ($interests as $interest)
-                                        <option value="{{ $interest->id }}" @selected($filters['interest_id'] === $interest->id)>
-                                            {{ $interest->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
+                                    :options="$interestFilterOptions"
+                                    :value="(string) ($filters['interest_id'] ?? '')"
+                                    placeholder="Semua Minat"
+                                    :searchable="true"
+                                    search-placeholder="Cari bidang minat..."
+                                    empty-text="Bidang minat tidak ditemukan."
+                                    size="sm"
+                                    rounded="lg"
+                                    class="mt-1"
+                                />
                             </div>
 
                             <div>
                                 <label for="filter-status" class="block text-xs font-semibold text-slate-600">Status Tim</label>
-                                <select
+                                <x-select
                                     id="filter-status"
                                     name="status"
-                                    class="mt-1 block h-9 w-full rounded-lg border border-border-subtle bg-white pl-3 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                                >
-                                    <option value="open" @selected($filters['status'] === 'open')>Hanya Tim Terbuka</option>
-                                    <option value="all" @selected($filters['status'] === 'all')>Semua Status Tim</option>
-                                </select>
+                                    :options="$statusFilterOptions"
+                                    :value="(string) ($filters['status'] ?? 'open')"
+                                    placeholder="Hanya Tim Terbuka"
+                                    size="sm"
+                                    rounded="lg"
+                                    class="mt-1"
+                                />
                             </div>
                         </div>
 

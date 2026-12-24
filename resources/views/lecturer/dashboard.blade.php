@@ -14,7 +14,6 @@
         use App\Enums\CompetitionStatus;
         use App\Support\DateTimeHelper;
 
-        $todayLabel = DateTimeHelper::toDisplay(now())->locale('id')->translatedFormat('l, d M Y');
         $isAvailable = $advisingStatus === AdvisingStatus::AVAILABLE;
         $nextStatus = $isAvailable ? AdvisingStatus::FULL->value : AdvisingStatus::AVAILABLE->value;
         $hasProfile = $user->lecturerProfile !== null;
@@ -24,14 +23,7 @@
         <!-- Editorial Command Header + Tactile Availability Switcher -->
         <header class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-secondary">
-                    <span>{{ $todayLabel }}</span>
-                    @if ($user->lecturerProfile?->prodi)
-                        <span class="text-slate-300" aria-hidden="true">&middot;</span>
-                        <span>{{ $user->lecturerProfile->prodi }}</span>
-                    @endif
-                </div>
-                <h1 class="mt-1.5 text-2xl font-bold tracking-[-0.02em] text-ink-primary sm:text-[26px]">
+                <h1 class="text-2xl font-bold tracking-[-0.02em] text-ink-primary sm:text-[26px]">
                     Selamat Datang, {{ $user->name }}
                 </h1>
                 <p class="mt-1 text-sm text-ink-secondary">

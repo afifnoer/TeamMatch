@@ -66,27 +66,39 @@
                             class="h-9 w-full rounded-lg border border-border-subtle bg-white px-3 text-xs text-ink-primary placeholder:text-slate-400 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
                         >
                     </div>
+                    @php
+                        $adminCompStatusOptions = [
+                            ['value' => '', 'label' => 'Semua Status'],
+                            ['value' => 'OPEN', 'label' => 'OPEN (Aktif)'],
+                            ['value' => 'CLOSED', 'label' => 'CLOSED (Arsip)'],
+                        ];
+                        $adminCompVerifiedOptions = [
+                            ['value' => '', 'label' => 'Verifikasi'],
+                            ['value' => '1', 'label' => 'Terverifikasi'],
+                            ['value' => '0', 'label' => 'Belum Verifikasi'],
+                        ];
+                    @endphp
                     <div class="sm:col-span-3">
-                        <select
+                        <x-select
                             name="status"
+                            :options="$adminCompStatusOptions"
+                            :value="(string) ($filters['status'] ?? '')"
+                            placeholder="Semua Status"
+                            size="sm"
+                            rounded="lg"
                             aria-label="Filter status kompetisi"
-                            class="h-9 w-full rounded-lg border border-border-subtle bg-white px-3 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                        >
-                            <option value="">Semua Status</option>
-                            <option value="OPEN" @selected($filters['status'] === 'OPEN')>OPEN (Aktif)</option>
-                            <option value="CLOSED" @selected($filters['status'] === 'CLOSED')>CLOSED (Arsip)</option>
-                        </select>
+                        />
                     </div>
                     <div class="sm:col-span-2">
-                        <select
+                        <x-select
                             name="is_verified"
+                            :options="$adminCompVerifiedOptions"
+                            :value="(string) ($filters['is_verified'] ?? '')"
+                            placeholder="Verifikasi"
+                            size="sm"
+                            rounded="lg"
                             aria-label="Filter status verifikasi"
-                            class="h-9 w-full rounded-lg border border-border-subtle bg-white px-3 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                        >
-                            <option value="">Verifikasi</option>
-                            <option value="1" @selected($filters['is_verified'] === '1')>Terverifikasi</option>
-                            <option value="0" @selected($filters['is_verified'] === '0')>Belum Verifikasi</option>
-                        </select>
+                        />
                     </div>
                     <div class="flex items-center gap-2 sm:col-span-2">
                         <x-button type="submit" variant="primary" size="sm" class="flex-1">Filter</x-button>

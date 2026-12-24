@@ -28,6 +28,10 @@ class LandingPageFase0Test extends TestCase
         $response->assertSee('87% Match', false);
         $response->assertSee('Daftar Gratis', false);
         $response->assertSee('Lihat Detail Lomba', false);
+        $response->assertSee('10 lomba sedang buka', false);
+        $response->assertSee('Lihat Semua Lomba', false);
+        $response->assertDontSee('Info Akses Detail Lomba', false);
+        $this->assertCount(6, $response->viewData('competitions'));
 
         // Pastikan tidak ada field sensitif PII pada output publik (SR-03)
         $response->assertDontSee('"nim":', false);

@@ -49,6 +49,7 @@ return [
     | Competition & Recruitment Limits
     |--------------------------------------------------------------------------
     */
+    'landing_competitions_limit' => max(1, (int) env('TEAMMATCH_LANDING_COMPETITIONS_LIMIT', 6)),
     'student_daily_competition_limit' => (int) env('TEAMMATCH_STUDENT_DAILY_COMPETITION_LIMIT', 3),
     'default_invitation_expiry_days' => (int) env('TEAMMATCH_DEFAULT_INVITATION_EXPIRY_DAYS', 3),
     'max_invitation_expiry_days' => (int) env('TEAMMATCH_MAX_INVITATION_EXPIRY_DAYS', 14),

@@ -41,44 +41,65 @@
                             class="h-9 w-full rounded-lg border border-border-subtle bg-white px-3 text-xs text-ink-primary placeholder:text-slate-400 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
                         >
                     </div>
+                    @php
+                        $adminTeamCompOptions = array_merge(
+                            [['value' => '', 'label' => 'Semua Kompetisi']],
+                            $competitions->map(static fn ($comp): array => [
+                                'value' => (string) $comp->id,
+                                'label' => (string) $comp->name,
+                                'badge' => (string) $comp->status->value,
+                                'badgeVariant' => $comp->status->value === 'OPEN' ? 'success' : 'neutral',
+                                'keywords' => (string) $comp->status->value,
+                            ])->values()->all()
+                        );
+                        $adminTeamStatusOptions = array_merge(
+                            [['value' => '', 'label' => 'Semua Status']],
+                            array_map(static fn ($statusCase): array => [
+                                'value' => $statusCase->value,
+                                'label' => $statusCase->value,
+                            ], TeamStatus::cases())
+                        );
+                        $adminTeamAdvisorOptions = [
+                            ['value' => '', 'label' => 'Pembimbing'],
+                            ['value' => '1', 'label' => 'Sudah Ada'],
+                            ['value' => '0', 'label' => 'Belum Ada'],
+                        ];
+                    @endphp
                     <div class="sm:col-span-3">
-                        <select
+                        <x-select
                             name="competition_id"
+                            :options="$adminTeamCompOptions"
+                            :value="(string) ($filters['competition_id'] ?? '')"
+                            placeholder="Semua Kompetisi"
+                            :searchable="true"
+                            search-placeholder="Cari kompetisi..."
+                            empty-text="Kompetisi tidak ditemukan."
+                            size="sm"
+                            rounded="lg"
                             aria-label="Filter kompetisi"
-                            class="h-9 w-full rounded-lg border border-border-subtle bg-white px-3 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                        >
-                            <option value="">Semua Kompetisi</option>
-                            @foreach ($competitions as $comp)
-                                <option value="{{ $comp->id }}" @selected($filters['competition_id'] === $comp->id)>
-                                    {{ $comp->name }} ({{ $comp->status->value }})
-                                </option>
-                            @endforeach
-                        </select>
+                        />
                     </div>
                     <div class="sm:col-span-2">
-                        <select
+                        <x-select
                             name="status"
+                            :options="$adminTeamStatusOptions"
+                            :value="(string) ($filters['status'] ?? '')"
+                            placeholder="Semua Status"
+                            size="sm"
+                            rounded="lg"
                             aria-label="Filter status tim"
-                            class="h-9 w-full rounded-lg border border-border-subtle bg-white px-3 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                        >
-                            <option value="">Semua Status</option>
-                            @foreach (TeamStatus::cases() as $statusCase)
-                                <option value="{{ $statusCase->value }}" @selected($filters['status'] === $statusCase->value)>
-                                    {{ $statusCase->value }}
-                                </option>
-                            @endforeach
-                        </select>
+                        />
                     </div>
                     <div class="sm:col-span-2">
-                        <select
+                        <x-select
                             name="has_advisor"
+                            :options="$adminTeamAdvisorOptions"
+                            :value="(string) ($filters['has_advisor'] ?? '')"
+                            placeholder="Pembimbing"
+                            size="sm"
+                            rounded="lg"
                             aria-label="Filter status pembimbing"
-                            class="h-9 w-full rounded-lg border border-border-subtle bg-white px-3 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                        >
-                            <option value="">Pembimbing</option>
-                            <option value="1" @selected($filters['has_advisor'] === '1')>Sudah Ada</option>
-                            <option value="0" @selected($filters['has_advisor'] === '0')>Belum Ada</option>
-                        </select>
+                        />
                     </div>
                     <div class="flex items-center gap-2 sm:col-span-2">
                         <x-button type="submit" variant="primary" size="sm" class="flex-1">Filter</x-button>

@@ -15,6 +15,61 @@
             || $filters['prodi'] !== ''
             || $filters['status'] !== 'open'
             || $filters['has_slot'];
+
+        $recCompetitionOptions = array_merge(
+            [[
+                'value' => '',
+                'label' => 'Semua Kompetisi Aktif (OPEN)',
+                'description' => 'Cocokkan tim lintas semua lomba yang belum kamu ikuti',
+            ]],
+            $openCompetitions->map(static fn ($comp): array => [
+                'value' => (string) $comp->id,
+                'label' => (string) $comp->name,
+                'description' => (string) $comp->organizer,
+                'badge' => in_array($comp->id, $joinedCompetitionIds, true) ? 'Sudah Tergabung' : '',
+                'badgeVariant' => 'warning',
+                'keywords' => (string) ($comp->competition_type ?? ''),
+            ])->values()->all()
+        );
+
+        $filterCompetitionOptions = array_merge(
+            [['value' => '', 'label' => 'Semua Kompetisi OPEN']],
+            $openCompetitions->map(static fn ($comp): array => [
+                'value' => (string) $comp->id,
+                'label' => (string) $comp->name,
+                'description' => (string) $comp->organizer,
+                'keywords' => (string) ($comp->competition_type ?? ''),
+            ])->values()->all()
+        );
+
+        $filterSkillOptions = array_merge(
+            [['value' => '', 'label' => 'Semua Skill']],
+            $skills->map(static fn ($skill): array => [
+                'value' => (string) $skill->id,
+                'label' => (string) $skill->name,
+            ])->values()->all()
+        );
+
+        $filterInterestOptions = array_merge(
+            [['value' => '', 'label' => 'Semua Minat']],
+            $interests->map(static fn ($interest): array => [
+                'value' => (string) $interest->id,
+                'label' => (string) $interest->name,
+            ])->values()->all()
+        );
+
+        $filterProdiOptions = array_merge(
+            [['value' => '', 'label' => 'Semua Prodi']],
+            array_map(static fn ($prodiOpt): array => [
+                'value' => (string) $prodiOpt,
+                'label' => (string) $prodiOpt,
+            ], $prodiOptions)
+        );
+
+        $filterStatusOptions = [
+            ['value' => 'open', 'label' => 'Hanya Terbuka (OPEN)'],
+            ['value' => 'all', 'label' => 'Semua Status Aktif'],
+        ];
     @endphp
 
     <div class="space-y-6">
@@ -115,19 +170,19 @@
                             <label for="rec-competition-select" class="block text-xs font-semibold text-ink-primary">
                                 Pilih Kompetisi Aktif (OPEN)
                             </label>
-                            <select
+                            <x-select
                                 id="rec-competition-select"
                                 name="competition_id"
-                                onchange="this.form.submit()"
-                                class="mt-1.5 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3.5 py-2.5 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                            >
-                                @foreach ($openCompetitions as $comp)
-                                    @php $joined = in_array($comp->id, $joinedCompetitionIds, true); @endphp
-                                    <option value="{{ $comp->id }}" @selected($selectedCompetition?->id === $comp->id)>
-                                        {{ $comp->name }} — {{ $comp->organizer }}@if ($joined) (Sudah Tergabung) @endif
-                                    </option>
-                                @endforeach
-                            </select>
+                                :options="$recCompetitionOptions"
+                                :value="(string) ($selectedCompetition?->id ?? '')"
+                                placeholder="Semua Kompetisi Aktif (OPEN)"
+                                :searchable="true"
+                                search-placeholder="Cari nama lomba, penyelenggara, atau kategori..."
+                                empty-text="Kompetisi aktif tidak ditemukan."
+                                :auto-submit="true"
+                                surface="canvas"
+                                class="mt-1.5"
+                            />
                         </div>
 
                         <x-button type="submit" variant="primary" size="md" class="shrink-0">
@@ -145,30 +200,63 @@
                                 Lihat Halaman Lomba &rarr;
                             </a>
                         </div>
+                    @else
+                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs text-ink-secondary">
+                            <span>
+                                Mencocokkan tim terbuka lintas
+                                <strong class="tabular-nums text-ink-primary">{{ $eligibleOpenCompetitionsCount }}</strong>
+                                kompetisi aktif yang belum kamu ikuti.
+                            </span>
+                            <a href="{{ route('competitions.index') }}" class="font-semibold text-brand-dark hover:underline">
+                                Lihat Katalog Lomba &rarr;
+                            </a>
+                        </div>
                     @endif
                 </section>
 
                 @if ($alreadyJoinedSelectedCompetition)
                     <div class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
-                        <x-empty-state
-                            title="Kamu sudah tergabung di kompetisi ini"
-                            :description="'Sesuai aturan (maks. 1 tim aktif per lomba), rekomendasi tim baru tidak ditampilkan untuk '.$selectedCompetition->name.'. Pilih kompetisi lain di atas atau kelola timmu di menu Tim Saya.'"
-                        >
-                            <x-button :href="route('teams.my')" variant="primary" size="md">
-                                Buka Tim Saya
-                            </x-button>
-                        </x-empty-state>
+                        @if ($selectedCompetition)
+                            <x-empty-state
+                                title="Kamu sudah tergabung di kompetisi ini"
+                                :description="'Sesuai aturan (maks. 1 tim aktif per lomba), rekomendasi tim baru tidak ditampilkan untuk '.$selectedCompetition->name.'. Pilih kompetisi lain di atas atau kelola timmu di menu Tim Saya.'"
+                            >
+                                <x-button :href="route('teams.my')" variant="primary" size="md">
+                                    Buka Tim Saya
+                                </x-button>
+                            </x-empty-state>
+                        @else
+                            <x-empty-state
+                                title="Kamu sudah tergabung di seluruh kompetisi aktif"
+                                description="Saat ini kamu sudah memiliki tim aktif pada seluruh kompetisi OPEN yang tersedia. Kelola timmu di menu Tim Saya atau pantau kompetisi baru di katalog lomba."
+                            >
+                                <x-button :href="route('teams.my')" variant="primary" size="md">
+                                    Buka Tim Saya
+                                </x-button>
+                            </x-empty-state>
+                        @endif
                     </div>
                 @elseif ($recommendations->isEmpty())
                     <div class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
-                        <x-empty-state
-                            title="Belum ada tim terbuka di kompetisi ini"
-                            :description="'Saat ini belum ada tim berstatus OPEN yang masih memiliki slot kosong pada '.$selectedCompetition->name.'. Kamu bisa membentuk tim pertama!'"
-                        >
-                            <x-button :href="route('teams.create', ['competition_id' => $selectedCompetition->id])" variant="primary" size="md">
-                                + Buat Tim di Lomba Ini
-                            </x-button>
-                        </x-empty-state>
+                        @if ($selectedCompetition)
+                            <x-empty-state
+                                title="Belum ada tim terbuka di kompetisi ini"
+                                :description="'Saat ini belum ada tim berstatus OPEN yang masih memiliki slot kosong pada '.$selectedCompetition->name.'. Kamu bisa membentuk tim pertama!'"
+                            >
+                                <x-button :href="route('teams.create', ['competition_id' => $selectedCompetition->id])" variant="primary" size="md">
+                                    + Buat Tim di Lomba Ini
+                                </x-button>
+                            </x-empty-state>
+                        @else
+                            <x-empty-state
+                                title="Belum ada tim terbuka di kompetisi aktif"
+                                description="Saat ini belum ada tim berstatus OPEN dengan slot kosong pada kompetisi yang belum kamu ikuti. Kamu bisa membentuk tim baru sekarang!"
+                            >
+                                <x-button :href="route('teams.create')" variant="primary" size="md">
+                                    + Buat Tim Baru
+                                </x-button>
+                            </x-empty-state>
+                        @endif
                     </div>
                 @else
                     <!-- Recommendation Cards Grid -->
@@ -201,6 +289,13 @@
                                     <!-- Header Row -->
                                     <div class="flex items-start justify-between gap-3">
                                         <div class="min-w-0">
+                                            @if ($selectedCompetition === null && $recTeam->competition)
+                                                <a href="{{ route('competitions.show', $recTeam->competition) }}"
+                                                    class="mb-1.5 inline-flex max-w-full items-center rounded-md bg-brand-mint/75 px-2 py-0.5 text-[11px] font-semibold text-brand-dark transition hover:bg-brand-mint"
+                                                    title="{{ $recTeam->competition->name }}">
+                                                    <span class="truncate">{{ $recTeam->competition->name }}</span>
+                                                </a>
+                                            @endif
                                             <h2 class="truncate text-base font-bold text-ink-primary">
                                                 <a href="{{ route('teams.public.show', $recTeam) }}" class="transition hover:text-brand-primary">
                                                     {{ $recTeam->name }}
@@ -311,18 +406,20 @@
 
                 <div class="sm:col-span-4">
                     <label for="exp-comp" class="block text-[11px] font-semibold text-ink-secondary">Kompetisi</label>
-                    <select
+                    <x-select
                         id="exp-comp"
                         name="competition_id"
-                        class="mt-1 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                    >
-                        <option value="">Semua Kompetisi OPEN</option>
-                        @foreach ($openCompetitions as $comp)
-                            <option value="{{ $comp->id }}" @selected($filters['competition_id'] === $comp->id)>
-                                {{ $comp->name }}
-                            </option>
-                        @endforeach
-                    </select>
+                        :options="$filterCompetitionOptions"
+                        :value="(string) ($filters['competition_id'] ?? '')"
+                        placeholder="Semua Kompetisi OPEN"
+                        :searchable="true"
+                        search-placeholder="Cari kompetisi..."
+                        empty-text="Kompetisi tidak ditemukan."
+                        size="md-compact"
+                        rounded="xl"
+                        surface="canvas"
+                        class="mt-1"
+                    />
                 </div>
 
                 <div class="sm:col-span-4">
@@ -339,56 +436,71 @@
 
                 <div class="sm:col-span-3">
                     <label for="exp-skill" class="block text-[11px] font-semibold text-ink-secondary">Keahlian (Skill)</label>
-                    <select
+                    <x-select
                         id="exp-skill"
                         name="skill_id"
-                        class="mt-1 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                    >
-                        <option value="">Semua Skill</option>
-                        @foreach ($skills as $skill)
-                            <option value="{{ $skill->id }}" @selected($filters['skill_id'] === $skill->id)>{{ $skill->name }}</option>
-                        @endforeach
-                    </select>
+                        :options="$filterSkillOptions"
+                        :value="(string) ($filters['skill_id'] ?? '')"
+                        placeholder="Semua Skill"
+                        :searchable="true"
+                        search-placeholder="Cari skill..."
+                        empty-text="Skill tidak ditemukan."
+                        size="md-compact"
+                        rounded="xl"
+                        surface="canvas"
+                        class="mt-1"
+                    />
                 </div>
 
                 <div class="sm:col-span-3">
                     <label for="exp-interest" class="block text-[11px] font-semibold text-ink-secondary">Bidang Minat</label>
-                    <select
+                    <x-select
                         id="exp-interest"
                         name="interest_id"
-                        class="mt-1 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                    >
-                        <option value="">Semua Minat</option>
-                        @foreach ($interests as $interest)
-                            <option value="{{ $interest->id }}" @selected($filters['interest_id'] === $interest->id)>{{ $interest->name }}</option>
-                        @endforeach
-                    </select>
+                        :options="$filterInterestOptions"
+                        :value="(string) ($filters['interest_id'] ?? '')"
+                        placeholder="Semua Minat"
+                        :searchable="true"
+                        search-placeholder="Cari bidang minat..."
+                        empty-text="Bidang minat tidak ditemukan."
+                        size="md-compact"
+                        rounded="xl"
+                        surface="canvas"
+                        class="mt-1"
+                    />
                 </div>
 
                 <div class="sm:col-span-3">
                     <label for="exp-prodi" class="block text-[11px] font-semibold text-ink-secondary">Program Studi</label>
-                    <select
+                    <x-select
                         id="exp-prodi"
                         name="prodi"
-                        class="mt-1 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                    >
-                        <option value="">Semua Prodi</option>
-                        @foreach ($prodiOptions as $prodiOpt)
-                            <option value="{{ $prodiOpt }}" @selected($filters['prodi'] === $prodiOpt)>{{ $prodiOpt }}</option>
-                        @endforeach
-                    </select>
+                        :options="$filterProdiOptions"
+                        :value="(string) ($filters['prodi'] ?? '')"
+                        placeholder="Semua Prodi"
+                        :searchable="true"
+                        search-placeholder="Cari program studi..."
+                        empty-text="Program studi tidak ditemukan."
+                        size="md-compact"
+                        rounded="xl"
+                        surface="canvas"
+                        class="mt-1"
+                    />
                 </div>
 
                 <div class="sm:col-span-3">
                     <label for="exp-status" class="block text-[11px] font-semibold text-ink-secondary">Status Tim</label>
-                    <select
+                    <x-select
                         id="exp-status"
                         name="status"
-                        class="mt-1 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                    >
-                        <option value="open" @selected($filters['status'] === 'open')>Hanya Terbuka (OPEN)</option>
-                        <option value="all" @selected($filters['status'] === 'all')>Semua Status Aktif</option>
-                    </select>
+                        :options="$filterStatusOptions"
+                        :value="(string) ($filters['status'] ?? 'open')"
+                        placeholder="Hanya Terbuka (OPEN)"
+                        size="md-compact"
+                        rounded="xl"
+                        surface="canvas"
+                        class="mt-1"
+                    />
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-3 sm:col-span-12">

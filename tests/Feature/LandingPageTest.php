@@ -191,4 +191,125 @@ class LandingPageTest extends TestCase
             ->assertOk()
             ->assertSee('Lomba Cache Serialisasi 2026');
     }
+
+    public function test_landing_page_limits_displayed_competitions_and_prioritizes_verified_then_nearest_deadline(): void
+    {
+        Cache::forget('landing:public_data');
+
+        $lecturer = User::factory()->lecturer()->create();
+        $base = now()->addDays(2);
+
+        // 5 lomba terverifikasi dengan berbagai deadline + 3 lomba belum terverifikasi (termasuk deadline sangat dekat)
+        $unverifiedUrgent = Competition::factory()->open()->create([
+            'created_by' => $lecturer->id,
+            'name' => 'Lomba Non-Verif Sangat Dekat',
+            'is_verified' => false,
+            'registration_end' => $base->copy()->addDay(),
+        ]);
+        $unverifiedMid = Competition::factory()->open()->create([
+            'created_by' => $lecturer->id,
+            'name' => 'Lomba Non-Verif Menengah',
+            'is_verified' => false,
+            'registration_end' => $base->copy()->addDays(5),
+        ]);
+        $unverifiedLate = Competition::factory()->open()->create([
+            'created_by' => $lecturer->id,
+            'name' => 'Lomba Non-Verif Lama',
+            'is_verified' => false,
+            'registration_end' => $base->copy()->addDays(15),
+        ]);
+
+        $verified5 = Competition::factory()->open()->verified()->create([
+            'created_by' => $lecturer->id,
+            'name' => 'Lomba Verif Kelima',
+            'registration_end' => $base->copy()->addDays(20),
+        ]);
+        $verified1 = Competition::factory()->open()->verified()->create([
+            'created_by' => $lecturer->id,
+            'name' => 'Lomba Verif Pertama',
+            'registration_end' => $base->copy()->addDays(3),
+        ]);
+        $verified3 = Competition::factory()->open()->verified()->create([
+            'created_by' => $lecturer->id,
+            'name' => 'Lomba Verif Ketiga',
+            'registration_end' => $base->copy()->addDays(10),
+        ]);
+        $verified2 = Competition::factory()->open()->verified()->create([
+            'created_by' => $lecturer->id,
+            'name' => 'Lomba Verif Kedua',
+            'registration_end' => $base->copy()->addDays(6),
+        ]);
+        $verified4 = Competition::factory()->open()->verified()->create([
+            'created_by' => $lecturer->id,
+            'name' => 'Lomba Verif Keempat',
+            'registration_end' => $base->copy()->addDays(14),
+        ]);
+
+        // Lomba CLOSED tidak boleh dihitung maupun tampil
+        Competition::factory()->closed()->verified()->create([
+            'created_by' => $lecturer->id,
+            'name' => 'Lomba Arsip Tertutup',
+        ]);
+
+        $response = $this->get(route('landing'));
+
+        $response->assertOk();
+
+        // Statistik tetap menghitung seluruh 8 lomba OPEN
+        $response->assertViewHas('stats', fn (array $stats): bool => $stats['open_competitions_count'] === 8);
+
+        // Hanya 6 lomba yang dirender dengan urutan: 5 terverifikasi (deadline terdekat) + 1 non-terverifikasi terdekat
+        $viewCompetitions = $response->viewData('competitions');
+        $this->assertCount(6, $viewCompetitions);
+        $this->assertSame(
+            [
+                $verified1->id,
+                $verified2->id,
+                $verified3->id,
+                $verified4->id,
+                $verified5->id,
+                $unverifiedUrgent->id,
+            ],
+            $viewCompetitions->pluck('id')->all()
+        );
+
+        $response->assertSee('Lomba Verif Pertama', false);
+        $response->assertSee('Lomba Non-Verif Sangat Dekat', false);
+        $response->assertDontSee('Lomba Non-Verif Menengah', false);
+        $response->assertDontSee('Lomba Non-Verif Lama', false);
+        $response->assertDontSee('Lomba Arsip Tertutup', false);
+
+        // Showcase ringkas tanpa kotak pencarian/filter maupun banner info akses di landing + CTA Lihat Semua Lomba
+        $response->assertDontSee('landing-competition-search', false);
+        $response->assertDontSee('Info Akses Detail Lomba', false);
+        $response->assertSee('Lihat Semua Lomba', false);
+        $response->assertSee(route('competitions.index'), false);
+    }
+
+    public function test_landing_page_hides_see_all_cta_when_open_competitions_fit_within_limit(): void
+    {
+        Cache::forget('landing:public_data');
+
+        $lecturer = User::factory()->lecturer()->create();
+        Competition::factory()->count(3)->open()->verified()->create([
+            'created_by' => $lecturer->id,
+        ]);
+
+        $response = $this->get(route('landing'));
+
+        $response->assertOk();
+        $this->assertCount(3, $response->viewData('competitions'));
+        $response->assertDontSee('Lihat Semua Lomba', false);
+        $response->assertDontSee('Info Akses Detail Lomba', false);
+    }
+
+    public function test_guest_clicking_all_competitions_catalog_gets_smart_redirect_to_login(): void
+    {
+        $catalogUrl = route('competitions.index');
+
+        $this->get($catalogUrl)
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('url.intended', $catalogUrl)
+            ->assertSessionHas('info', 'Silakan masuk terlebih dahulu untuk menjelajahi seluruh katalog lomba aktif.');
+    }
 }
