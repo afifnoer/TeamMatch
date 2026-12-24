@@ -16,6 +16,22 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $trustedProxies = env('TRUSTED_PROXIES', '*');
+
+        if (is_string($trustedProxies)) {
+            $trustedProxies = trim($trustedProxies);
+
+            if ($trustedProxies === '') {
+                $trustedProxies = null;
+            } elseif ($trustedProxies !== '*' && str_contains($trustedProxies, ',')) {
+                $trustedProxies = array_values(array_filter(array_map('trim', explode(',', $trustedProxies))));
+            }
+        }
+
+        if ($trustedProxies !== null) {
+            $middleware->trustProxies(at: $trustedProxies);
+        }
+
         $middleware->alias([
             'active' => EnsureAccountActive::class,
             'role' => EnsureRole::class,
