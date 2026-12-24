@@ -4,12 +4,14 @@ namespace Tests\Feature;
 
 use App\Enums\CompetitionStatus;
 use App\Enums\DayOfWeek;
+use App\Enums\RequestStatus;
 use App\Enums\TeamMemberStatus;
 use App\Enums\TeamStatus;
 use App\Models\Competition;
 use App\Models\Conversation;
 use App\Models\ConversationMember;
 use App\Models\Interest;
+use App\Models\JoinRequest;
 use App\Models\LecturerProfile;
 use App\Models\Skill;
 use App\Models\StudentProfile;
@@ -561,5 +563,33 @@ class TeamManagementTest extends TestCase
         $this->actingAs($outsider)
             ->get(route('teams.show', $team))
             ->assertRedirect(route('teams.public.show', $team));
+    }
+
+    public function test_public_team_detail_renders_clean_left_accent_status_bar_for_pending_join_request(): void
+    {
+        $leader = $this->createStudent();
+        $applicant = $this->createStudent();
+        $competition = Competition::factory()->open()->verified()->create();
+
+        ['team' => $team] = $this->createTeamWithConversation($leader, $competition, [
+            'status' => TeamStatus::OPEN,
+            'max_members' => 4,
+        ]);
+
+        JoinRequest::query()->create([
+            'team_id' => $team->id,
+            'user_id' => $applicant->id,
+            'status' => RequestStatus::PENDING,
+            'message' => 'Siap berkontribusi sebagai backend engineer.',
+        ]);
+
+        $this->actingAs($applicant)
+            ->get(route('teams.public.show', $team))
+            ->assertOk()
+            ->assertSee('border-l-2 border-amber-500', false)
+            ->assertSee('Lamaran Menunggu Tinjauan')
+            ->assertSee('Permintaan gabung kamu ke tim ini sedang menunggu persetujuan Ketua Tim.')
+            ->assertSee('Pantau di Rekrutmen')
+            ->assertSee(route('recruitment.index'), false);
     }
 }

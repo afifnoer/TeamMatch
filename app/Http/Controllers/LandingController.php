@@ -20,13 +20,17 @@ class LandingController extends Controller
      */
     public function index(): View
     {
-        $loadPublicData = function (): array {
-            $competitions = $this->fetchOpenCompetitions();
+        $limit = max(1, (int) config('teammatch.landing_competitions_limit', 6));
+
+        $loadPublicData = function () use ($limit): array {
+            $openCompetitionsCount = Competition::query()
+                ->where('status', CompetitionStatus::OPEN->value)
+                ->count();
 
             return [
-                'competitions' => $competitions,
+                'competitions' => $this->fetchOpenCompetitions($limit),
                 'stats' => [
-                    'open_competitions_count' => count($competitions),
+                    'open_competitions_count' => $openCompetitionsCount,
                     'teams_count' => Team::query()->count(),
                     'students_count' => User::query()
                         ->where('role', UserRole::STUDENT->value)
@@ -48,19 +52,16 @@ class LandingController extends Controller
          */
         $publicData = Cache::remember('landing:public_data', 60, $loadPublicData);
 
-        if (! is_array($publicData['competitions'] ?? null)) {
+        if (
+            ! is_array($publicData['competitions'] ?? null)
+            || count($publicData['competitions']) > $limit
+        ) {
             Cache::forget('landing:public_data');
             $publicData = Cache::remember('landing:public_data', 60, $loadPublicData);
         }
 
         /** @var Collection<int, array<string, mixed>> $competitions */
         $competitions = collect($publicData['competitions']);
-
-        $competitionTypes = $competitions
-            ->pluck('competition_type')
-            ->filter()
-            ->unique()
-            ->values();
 
         $matchPreview = [
             'team_name' => 'Tim Garuda AI',
@@ -83,18 +84,18 @@ class LandingController extends Controller
         return view('landing.index', [
             'stats' => $publicData['stats'],
             'competitions' => $competitions,
-            'competitionTypes' => $competitionTypes,
             'matchPreview' => $matchPreview,
         ]);
     }
 
     /**
-     * Mengambil daftar kompetisi berstatus OPEN dari PostgreSQL tanpa field PII.
+     * Mengambil daftar kompetisi pilihan berstatus OPEN dari PostgreSQL tanpa field PII.
+     * Diprioritaskan untuk kompetisi terverifikasi terlebih dahulu, lalu batas daftar terdekat.
      * Mengembalikan array skalar murni agar aman untuk serialisasi cache Laravel 13.
      *
      * @return list<array<string, mixed>>
      */
-    private function fetchOpenCompetitions(): array
+    private function fetchOpenCompetitions(int $limit): array
     {
         return Competition::query()
             ->select([
@@ -110,7 +111,10 @@ class LandingController extends Controller
             ->withCount([
                 'teams as open_teams_count' => static fn ($query) => $query->where('status', TeamStatus::OPEN->value),
             ])
+            ->orderByDesc('is_verified')
             ->orderBy('registration_end')
+            ->orderBy('id')
+            ->limit($limit)
             ->get()
             ->map(static fn (Competition $competition): array => [
                 'id' => (int) $competition->id,

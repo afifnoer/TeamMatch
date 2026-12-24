@@ -7,23 +7,9 @@
 
 @section('content')
     @php
-        $competitionSearchIndex = $competitions
-            ->map(
-                fn(array $item) => [
-                    'id' => $item['id'],
-                    'type' => (string) ($item['competition_type'] ?? ''),
-                    'haystack' => mb_strtolower(
-                        trim(
-                            ($item['name'] ?? '') .
-                                ' ' .
-                                ($item['organizer'] ?? '') .
-                                ' ' .
-                                ($item['competition_type'] ?? ''),
-                        ),
-                    ),
-                ],
-            )
-            ->values();
+        $totalOpenCompetitions = (int) ($stats['open_competitions_count'] ?? $competitions->count());
+        $displayedCompetitionsCount = $competitions->count();
+        $remainingCompetitionsCount = max(0, $totalOpenCompetitions - $displayedCompetitionsCount);
 
         $features = [
             [
@@ -369,128 +355,68 @@
         </div>
     </section>
 
-    <!-- 4. Active Competitions Section (#lomba) -->
-    <section id="lomba" x-data="{
-        query: '',
-        selectedType: 'all',
-        items: @js($competitionSearchIndex),
-        isVisible(id) {
-            const item = this.items.find((entry) => entry.id === id);
-            if (!item) return false;
-            const matchesType = this.selectedType === 'all' || item.type === this.selectedType;
-            const keyword = this.query.trim().toLowerCase();
-            const matchesQuery = keyword === '' || item.haystack.includes(keyword);
-            return matchesType && matchesQuery;
-        },
-        get visibleCount() {
-            return this.items.filter((entry) => this.isVisible(entry.id)).length;
-        },
-        resetFilters() {
-            this.query = '';
-            this.selectedType = 'all';
-        }
-    }" class="bg-gradient-to-b from-surface-canvas/45 via-white to-white py-16 sm:py-20">
+    <!-- 4. Active Competitions Showcase Section (#lomba) -->
+    <section id="lomba" class="bg-gradient-to-b from-surface-canvas/45 via-white to-white py-16 sm:py-20">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div class="flex flex-col gap-4 border-b border-border-subtle pb-6 lg:flex-row lg:items-end lg:justify-between">
                 <div class="max-w-2xl">
                     <p class="text-xs font-bold tracking-wider text-brand-primary uppercase">Katalog Lomba Aktif</p>
                     <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-ink-primary sm:text-3xl">
                         Kompetisi yang Sedang Buka Pendaftaran
                     </h2>
                     <p class="mt-2.5 text-sm leading-relaxed text-ink-secondary sm:text-base">
-                        Temukan kompetisi aktif, periksa batas akhir pendaftaran (WIB), dan lihat jumlah tim yang masih
-                        membuka rekrutmen.
+                        Pilihan kompetisi terverifikasi dengan batas akhir pendaftaran terdekat (WIB) beserta jumlah tim
+                        yang masih membuka rekrutmen.
                     </p>
                 </div>
 
-                <!-- Quick Search Input -->
-                <div class="w-full lg:max-w-sm">
-                    <label for="landing-competition-search" class="sr-only">Cari lomba aktif</label>
-                    <div class="relative">
-                        <span class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-ink-secondary">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="1.75" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                            </svg>
-                        </span>
-                        <input id="landing-competition-search" type="search" x-model="query"
-                            placeholder="Cari nama lomba atau penyelenggara..."
-                            class="w-full rounded-xl border border-border-subtle bg-surface-canvas py-2.5 pr-10 pl-10 text-sm text-ink-primary placeholder:text-ink-secondary transition focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-primary/25" />
-                        <button type="button" x-show="query.length > 0" x-cloak @click="query = ''"
-                            aria-label="Hapus kata kunci pencarian"
-                            class="absolute inset-y-0 right-2.5 flex items-center rounded-lg px-1.5 text-ink-secondary transition hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">
-                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                <path
-                                    d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
-                            </svg>
-                        </button>
-                    </div>
-                </div>
+                @if ($totalOpenCompetitions > 0)
+                    <p class="shrink-0 text-xs font-medium text-ink-secondary tabular-nums">
+                        Menampilkan <span class="font-bold text-ink-primary">{{ $displayedCompetitionsCount }}</span>
+                        dari <span class="font-bold text-ink-primary">{{ $totalOpenCompetitions }}</span> lomba aktif
+                    </p>
+                @endif
             </div>
 
-            <!-- Filter Pills & Live Counter -->
-            <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
-                <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter jenis kompetisi">
-                    <button type="button" @click="selectedType = 'all'"
-                        :class="selectedType === 'all'
-                            ?
-                            'bg-brand-primary text-white border-brand-primary shadow-2xs' :
-                            'bg-white text-ink-secondary border-border-subtle hover:border-brand-primary/50 hover:text-brand-dark'"
-                        class="cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2">
-                        Semua Lomba
-                    </button>
-
-                    @foreach ($competitionTypes as $type)
-                        <button type="button" @click="selectedType = @js($type)"
-                            :class="selectedType === @js($type) ?
-                                'bg-brand-primary text-white border-brand-primary shadow-2xs' :
-                                'bg-white text-ink-secondary border-border-subtle hover:border-brand-primary/50 hover:text-brand-dark'"
-                            class="cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2">
-                            {{ $type }}
-                        </button>
+            @if ($competitions->isNotEmpty())
+                <!-- Competition Cards Grid -->
+                <div class="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($competitions as $competition)
+                        <x-competition-card :competition="$competition" class="w-full" />
                     @endforeach
                 </div>
 
-                <p class="text-xs font-medium text-ink-secondary tabular-nums">
-                    Menampilkan <span class="font-bold text-ink-primary"
-                        x-text="visibleCount">{{ $competitions->count() }}</span>
-                    dari {{ $competitions->count() }} lomba aktif
-                </p>
-            </div>
-
-            <!-- Competition Cards Grid -->
-            <div class="mt-7 grid gap-5 md:grid-cols-2 lg:grid-cols-3" x-show="visibleCount > 0">
-                @foreach ($competitions as $competition)
-                    <div x-show="isVisible({{ $competition['id'] }})" class="flex">
-                        <x-competition-card :competition="$competition" class="w-full" />
+                @if ($remainingCompetitionsCount > 0)
+                    <div class="mt-10 flex justify-center">
+                        <a href="{{ route('competitions.index') }}"
+                            class="group inline-flex items-center gap-2 rounded-full border border-border-subtle bg-white px-5 py-2.5 text-sm font-semibold text-ink-primary shadow-2xs transition duration-150 hover:border-brand-primary/50 hover:bg-brand-mint/40 hover:text-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2">
+                            <span>Lihat Semua Lomba</span>
+                            <svg class="h-4 w-4 text-ink-secondary transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-brand-primary"
+                                viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd"
+                                    d="M3 10a.75.75 0 0 1 .75-.75h10.638L10.23 5.29a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.158-3.96H3.75A.75.75 0 0 1 3 10Z"
+                                    clip-rule="evenodd" />
+                            </svg>
+                        </a>
                     </div>
-                @endforeach
-            </div>
-
-            <!-- Empty Search Result State -->
-            <div x-show="visibleCount === 0" x-cloak class="mt-8">
-                <x-empty-state title="Lomba tidak ditemukan"
-                    description="Tidak ada lomba aktif yang cocok dengan kata kunci atau kategori yang kamu pilih. Coba kata kunci lain atau tampilkan semua lomba.">
-                    <x-button variant="outline" size="sm" :pill="true" @click="resetFilters()">
-                        Reset Pencarian
-                    </x-button>
-                </x-empty-state>
-            </div>
-
-            <!-- Smart Redirect Context Note -->
-            <div
-                class="mt-8 flex flex-col items-start justify-between gap-3 rounded-2xl border border-brand-light/70 bg-brand-mint/45 px-5 py-4 text-xs text-brand-dark sm:flex-row sm:items-center">
-                <p class="leading-relaxed">
-                    <span class="font-bold">Info Akses Detail Lomba:</span>
-                    Untuk menjaga privasi mahasiswa, daftar tim di setiap lomba hanya terbuka bagi akun terdaftar. Setelah
-                    masuk, kamu otomatis diarahkan kembali ke halaman lomba pilihanmu.
-                </p>
-                <a href="{{ route('login') }}"
-                    class="shrink-0 font-bold text-brand-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary">
-                    Masuk Sekarang &rarr;
-                </a>
-            </div>
+                @endif
+            @else
+                <!-- Empty Open Competitions State -->
+                <div class="mt-8">
+                    <x-empty-state title="Belum ada lomba aktif saat ini"
+                        description="Kompetisi baru yang membuka pendaftaran akan segera ditampilkan di sini. Kamu tetap bisa mendaftar dan melengkapi profil terlebih dahulu.">
+                        @auth
+                            <x-button :href="route('competitions.index')" variant="outline" size="sm" :pill="true">
+                                Buka Katalog Lomba
+                            </x-button>
+                        @else
+                            <x-button :href="route('register')" variant="primary" size="sm" :pill="true">
+                                Daftar Gratis
+                            </x-button>
+                        @endauth
+                    </x-empty-state>
+                </div>
+            @endif
         </div>
     </section>
 

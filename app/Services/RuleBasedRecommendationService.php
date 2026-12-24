@@ -164,6 +164,148 @@ class RuleBasedRecommendationService implements RecommendationEngineInterface
     }
 
     /**
+     * Mode A (Lintas Lomba): Rekomendasi tim terbaik lintas seluruh kompetisi OPEN yang belum diikuti mahasiswa.
+     */
+    public function recommendTeamsAcrossOpenCompetitions(User $student, int $limit = 20): Collection
+    {
+        if (! $student->isStudent() || ! $student->is_active) {
+            return collect();
+        }
+
+        $minCompletion = (int) config('teammatch.profile_completion_min', 70);
+        $student->loadMissing([
+            'studentProfile:id,user_id,prodi,semester,photo,bio,availability_status,experience,portfolio_url,profile_completion',
+            'skills:id,name',
+            'interests:id,name',
+            'availabilities:id,user_id,day,start_time,end_time',
+        ]);
+
+        if ((int) ($student->studentProfile?->profile_completion ?? 0) < $minCompletion) {
+            return collect();
+        }
+
+        $limit = max(1, $limit);
+        $userVer = RecommendationCacheInvalidator::userVersion($student->id);
+        $poolVer = RecommendationCacheInvalidator::competitionsPoolVersion();
+        $cacheKey = "rec:teams:all:u:{$student->id}:v:{$userVer}:p:{$poolVer}:l:{$limit}";
+        $ttlSeconds = (int) config('teammatch.recommendation.cache_ttl_seconds', 300);
+
+        $preloadedTeamsById = null;
+
+        /**
+         * Simpan hanya array skalar murni di cache agar 100% kompatibel dengan Laravel 13
+         * `serializable_classes => false` pada driver database/redis/file.
+         *
+         * @var list<array{
+         *     team_id: int,
+         *     competition_id: int,
+         *     score: float,
+         *     breakdown: array{skill: float, interest: float, availability: float, experience: float, prodi: float},
+         *     reasons: list<string>,
+         *     updated_at_ts: int
+         * }> $cachedRows
+         */
+        $cachedRows = Cache::remember($cacheKey, now()->addSeconds($ttlSeconds), function () use ($student, $limit, &$preloadedTeamsById): array {
+            // BR-01: kecualikan seluruh kompetisi tempat mahasiswa sudah memiliki keanggotaan aktif
+            $joinedCompetitionIds = $student->teamMemberships()
+                ->where('status', TeamMemberStatus::ACTIVE->value)
+                ->pluck('competition_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+
+            // Candidate Filtering SQL lintas semua kompetisi OPEN + Eager Loading konstan (O(1) anti-N+1)
+            $candidateTeams = Team::query()
+                ->whereHas('competition', static fn ($q) => $q->where('status', CompetitionStatus::OPEN->value))
+                ->when($joinedCompetitionIds !== [], static fn ($q) => $q->whereNotIn('competition_id', $joinedCompetitionIds))
+                ->where('status', TeamStatus::OPEN->value)
+                ->whereRaw(
+                    '(SELECT COUNT(*) FROM team_members WHERE team_members.team_id = teams.id AND team_members.status = ?) < teams.max_members',
+                    [TeamMemberStatus::ACTIVE->value]
+                )
+                ->with([
+                    'competition:id,name,organizer,competition_type,status,registration_end,is_verified',
+                    'activeMembers' => static fn ($q) => $q->select(['id', 'team_id', 'user_id', 'team_requirement_id', 'role_name', 'status']),
+                    'activeMembers.user:id,name',
+                    'activeMembers.user.studentProfile:id,user_id,prodi',
+                    'requirements' => static fn ($q) => $q->with('skills:id,name')->withCount('activeMembers'),
+                    'interests:id,name',
+                    'availabilities:id,team_id,day,start_time,end_time',
+                ])
+                ->withCount('activeMembers')
+                ->get();
+
+            $preloadedTeamsById = $candidateTeams->keyBy('id');
+
+            $scored = $candidateTeams->map(function (Team $team) use ($student): array {
+                $evaluation = $this->scorePair($student, $team);
+
+                return [
+                    'team_id' => $team->id,
+                    'competition_id' => (int) $team->competition_id,
+                    'score' => $evaluation['score'],
+                    'breakdown' => $evaluation['breakdown'],
+                    'reasons' => $evaluation['reasons'],
+                    'updated_at_ts' => $team->updated_at?->getTimestamp() ?? 0,
+                ];
+            });
+
+            return $this->sortAndLimit($scored, $limit)->all();
+        });
+
+        if ($cachedRows === []) {
+            return collect();
+        }
+
+        if ($preloadedTeamsById === null) {
+            $teamIds = array_column($cachedRows, 'team_id');
+            $preloadedTeamsById = Team::query()
+                ->whereIn('id', $teamIds)
+                ->with([
+                    'competition:id,name,organizer,competition_type,status,registration_end,is_verified',
+                    'requirements' => static fn ($q) => $q->with('skills:id,name')->withCount('activeMembers'),
+                    'interests:id,name',
+                ])
+                ->withCount('activeMembers')
+                ->get()
+                ->keyBy('id');
+        }
+
+        $results = collect($cachedRows)
+            ->map(static function (array $row) use ($preloadedTeamsById): ?array {
+                $team = $preloadedTeamsById->get($row['team_id']);
+                if (! $team instanceof Team) {
+                    return null;
+                }
+
+                return [
+                    'team' => $team,
+                    'team_id' => $row['team_id'],
+                    'competition_id' => (int) $team->competition_id,
+                    'score' => $row['score'],
+                    'breakdown' => $row['breakdown'],
+                    'reasons' => $row['reasons'],
+                ];
+            })
+            ->filter()
+            ->values();
+
+        $this->dispatchHistoryRecords(
+            requestUserId: $student->id,
+            competitionId: null,
+            records: $results->map(static fn (array $item): array => [
+                'team_id' => (int) $item['team_id'],
+                'competition_id' => (int) $item['competition_id'],
+                'candidate_user_id' => $student->id,
+                'score' => (float) $item['score'],
+                'breakdown' => $item['breakdown'],
+                'explanation' => $item['reasons'],
+            ])->all(),
+        );
+
+        return $results;
+    }
+
+    /**
      * Mode B: Rekomendasi kandidat mahasiswa yang cocok untuk sebuah tim (opsional filter 1 posisi FE/BE).
      */
     public function recommendStudentsForTeam(Team $team, ?int $teamRequirementId = null, int $limit = 20): Collection
@@ -620,9 +762,9 @@ class RuleBasedRecommendationService implements RecommendationEngineInterface
     }
 
     /**
-     * @param  list<array{team_id: int, candidate_user_id: int, score: float, breakdown: array<string, float>, explanation: list<string>}>  $records
+     * @param  list<array{team_id: int, competition_id?: int, candidate_user_id: int, score: float, breakdown: array<string, float>, explanation: list<string>}>  $records
      */
-    private function dispatchHistoryRecords(int $requestUserId, int $competitionId, array $records): void
+    private function dispatchHistoryRecords(int $requestUserId, ?int $competitionId, array $records): void
     {
         if ($records === []) {
             return;
@@ -635,7 +777,7 @@ class RuleBasedRecommendationService implements RecommendationEngineInterface
             'request_user_id' => $requestUserId,
             'team_id' => $item['team_id'],
             'candidate_user_id' => $item['candidate_user_id'],
-            'competition_id' => $competitionId,
+            'competition_id' => (int) ($item['competition_id'] ?? $competitionId),
             'score' => $item['score'],
             'mode' => 'rule_based',
             'breakdown' => $item['breakdown'],

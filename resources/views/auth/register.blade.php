@@ -26,13 +26,7 @@
         x-data="{
             showPassword: false,
             showConfirm: false,
-            prodiOptions: @js($prodiOptions),
-            selectedProdi: @js(in_array(old('prodi'), $prodiOptions, true) ? old('prodi') : (old('prodi') ? '__custom__' : '')),
-            customProdi: @js(! in_array(old('prodi'), $prodiOptions, true) ? (string) old('prodi', '') : ''),
-            submitting: false,
-            get prodiValue() {
-                return this.selectedProdi === '__custom__' ? this.customProdi : this.selectedProdi;
-            }
+            submitting: false
         }"
         @submit="submitting = true"
         class="space-y-3.5"
@@ -78,28 +72,22 @@
 
             <div>
                 <label for="prodi_select" class="block text-xs font-semibold text-ink-primary">Program Studi</label>
-                <input type="hidden" name="prodi" :value="prodiValue">
-                <select
+                <x-select
                     id="prodi_select"
-                    x-model="selectedProdi"
-                    required
-                    class="mt-1 block w-full rounded-lg border {{ $errors->has('prodi') ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : 'border-border-subtle focus:border-brand-primary focus:ring-brand-mint' }} bg-white px-3.5 py-2 text-sm text-ink-primary focus:outline-none focus:ring-2"
-                >
-                    <option value="">Pilih Program Studi</option>
-                    @foreach ($prodiOptions as $option)
-                        <option value="{{ $option }}">{{ $option }}</option>
-                    @endforeach
-                    <option value="__custom__">Lainnya (tulis manual)...</option>
-                </select>
-                <div x-show="selectedProdi === '__custom__'" x-cloak class="mt-2">
-                    <input
-                        type="text"
-                        x-model="customProdi"
-                        :required="selectedProdi === '__custom__'"
-                        placeholder="Masukkan nama program studi"
-                        class="block w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2 text-sm text-ink-primary placeholder:text-slate-400 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                    >
-                </div>
+                    name="prodi"
+                    :options="$prodiOptions"
+                    :value="(string) old('prodi', '')"
+                    placeholder="Pilih atau cari program studi..."
+                    :searchable="true"
+                    search-placeholder="Cari atau ketik nama program studi..."
+                    :creatable="true"
+                    :clearable="true"
+                    :required="true"
+                    :has-error="$errors->has('prodi')"
+                    size="md-compact"
+                    rounded="lg"
+                    class="mt-1"
+                />
                 @error('prodi')
                     <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
                 @enderror

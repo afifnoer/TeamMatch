@@ -31,6 +31,10 @@ class StoreTeamRequest extends FormRequest
             ));
         }
 
+        if ($this->has('custom_interests') && is_array($this->input('custom_interests'))) {
+            $payload['custom_interests'] = $this->normalizeCustomInterests($this->input('custom_interests'));
+        }
+
         if ($this->has('availabilities') && is_array($this->input('availabilities'))) {
             $payload['availabilities'] = $this->normalizeAvailabilities($this->input('availabilities'));
         }
@@ -57,6 +61,8 @@ class StoreTeamRequest extends FormRequest
 
             'interest_ids' => ['nullable', 'array'],
             'interest_ids.*' => ['integer', 'distinct', 'exists:interests,id'],
+            'custom_interests' => ['nullable', 'array', 'max:20'],
+            'custom_interests.*' => ['required', 'string', 'min:2', 'max:80'],
 
             'availabilities' => ['nullable', 'array', new NoOverlappingAvailabilities],
             'availabilities.*.day' => ['required', Rule::enum(DayOfWeek::class)],
@@ -121,6 +127,9 @@ class StoreTeamRequest extends FormRequest
             'max_members.required' => 'Jumlah anggota maksimal wajib diisi.',
             'max_members.gte' => 'Jumlah anggota maksimal tidak boleh lebih kecil dari jumlah minimal.',
             'initial_status.in' => 'Status awal tim hanya boleh OPEN atau CLOSED.',
+            'custom_interests.max' => 'Maksimal 20 bidang minat tambahan dalam satu kali penyimpanan.',
+            'custom_interests.*.min' => 'Nama bidang minat tambahan minimal 2 karakter.',
+            'custom_interests.*.max' => 'Nama bidang minat tambahan maksimal 80 karakter.',
             'availabilities.*.end_time.after' => 'Jam selesai jadwal tim harus lebih besar dari jam mulai.',
             'requirements.*.role_name.required' => 'Nama posisi wajib diisi.',
             'requirements.*.quota.min' => 'Kuota setiap posisi minimal 1 orang.',
@@ -130,6 +139,37 @@ class StoreTeamRequest extends FormRequest
     private function normalizeWhitespace(mixed $value): string
     {
         return (string) preg_replace('/\s+/', ' ', trim((string) ($value ?? '')));
+    }
+
+    /**
+     * @param  array<mixed>  $customInterests
+     * @return list<string>
+     */
+    private function normalizeCustomInterests(array $customInterests): array
+    {
+        $normalized = [];
+        $seen = [];
+
+        foreach ($customInterests as $name) {
+            if (! is_string($name)) {
+                continue;
+            }
+
+            $clean = $this->normalizeWhitespace($name);
+            if ($clean === '') {
+                continue;
+            }
+
+            $lower = mb_strtolower($clean);
+            if (isset($seen[$lower])) {
+                continue;
+            }
+
+            $seen[$lower] = true;
+            $normalized[] = $clean;
+        }
+
+        return $normalized;
     }
 
     /**

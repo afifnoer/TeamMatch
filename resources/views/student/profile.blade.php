@@ -12,9 +12,10 @@
 @section('content')
     @php
         $currentProdi = old('prodi', $profile?->prodi ?? '');
-        $isStandardProdi = in_array($currentProdi, $prodiOptions, true);
-        $selectedProdiOption = $currentProdi === '' ? '' : ($isStandardProdi ? $currentProdi : '__custom__');
-        $customProdiInitial = $isStandardProdi ? '' : $currentProdi;
+        $profileDayOptions = collect($daysOfWeek)->map(static fn ($day): array => [
+            'value' => $day->value,
+            'label' => $day->label(),
+        ])->values()->all();
 
         $currentAvailabilityStatus = old(
             'availability_status',
@@ -623,14 +624,9 @@
                             method="POST"
                             action="{{ route('student.profile.update') }}"
                             x-data="{
-                                selectedProdi: @js($selectedProdiOption),
-                                customProdi: @js($customProdiInitial),
                                 bioText: @js((string) old('bio', $profile?->bio ?? '')),
                                 expText: @js((string) old('experience', $profile?->experience ?? '')),
-                                submitting: false,
-                                get prodiValue() {
-                                    return this.selectedProdi === '__custom__' ? this.customProdi : this.selectedProdi;
-                                }
+                                submitting: false
                             }"
                             @submit="submitting = true"
                             class="space-y-6"
@@ -665,28 +661,22 @@
 
                                     <div class="sm:col-span-5">
                                         <label for="prodi_select" class="block text-xs font-semibold text-ink-primary">Program Studi</label>
-                                        <input type="hidden" name="prodi" :value="prodiValue">
-                                        <select
+                                        <x-select
                                             id="prodi_select"
-                                            x-model="selectedProdi"
-                                            required
-                                            class="mt-1.5 block w-full rounded-lg border {{ $errors->has('prodi') ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : 'border-border-subtle focus:border-brand-primary focus:ring-brand-mint' }} bg-white px-3.5 py-2 text-sm text-ink-primary focus:outline-none focus:ring-2"
-                                        >
-                                            <option value="">Pilih Program Studi</option>
-                                            @foreach ($prodiOptions as $option)
-                                                <option value="{{ $option }}">{{ $option }}</option>
-                                            @endforeach
-                                            <option value="__custom__">Lainnya (tulis manual)...</option>
-                                        </select>
-                                        <div x-show="selectedProdi === '__custom__'" x-cloak class="mt-2">
-                                            <input
-                                                type="text"
-                                                x-model="customProdi"
-                                                :required="selectedProdi === '__custom__'"
-                                                placeholder="Masukkan nama program studi"
-                                                class="block w-full rounded-lg border border-border-subtle bg-white px-3.5 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                                            >
-                                        </div>
+                                            name="prodi"
+                                            :options="$prodiOptions"
+                                            :value="$currentProdi"
+                                            placeholder="Pilih atau cari program studi..."
+                                            :searchable="true"
+                                            search-placeholder="Cari atau ketik nama program studi..."
+                                            :creatable="true"
+                                            :clearable="true"
+                                            :required="true"
+                                            :has-error="$errors->has('prodi')"
+                                            size="md-compact"
+                                            rounded="lg"
+                                            class="mt-1.5"
+                                        />
                                         @error('prodi')
                                             <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
                                         @enderror
@@ -1684,17 +1674,18 @@
                                         <div class="grid gap-3 sm:grid-cols-12 sm:items-end">
                                             <div class="sm:col-span-4">
                                                 <label :for="`slot-day-${index}`" class="block text-[11px] font-semibold text-ink-secondary">Hari</label>
-                                                <select
-                                                    :id="`slot-day-${index}`"
-                                                    :name="`availabilities[${index}][day]`"
-                                                    x-model="slot.day"
-                                                    required
-                                                    class="mt-1 block w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-xs font-semibold text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                                                >
-                                                    @foreach ($daysOfWeek as $day)
-                                                        <option value="{{ $day->value }}">{{ $day->label() }}</option>
-                                                    @endforeach
-                                                </select>
+                                                <x-select
+                                                    id-expr="'slot-day-' + index"
+                                                    name-expr="'availabilities[' + index + '][day]'"
+                                                    model="slot.day"
+                                                    :options="$profileDayOptions"
+                                                    value="MONDAY"
+                                                    placeholder="Pilih hari"
+                                                    :required="true"
+                                                    size="sm"
+                                                    rounded="lg"
+                                                    class="mt-1"
+                                                />
                                             </div>
 
                                             <div class="sm:col-span-3">

@@ -10,6 +10,7 @@ use App\Models\StudentProfile;
 use App\Models\Team;
 use App\Models\TeamMember;
 use App\Models\User;
+use App\Support\DateTimeHelper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -222,5 +223,46 @@ class BreadcrumbAndDashboardUiTest extends TestCase
             ->assertSee('Distribusi')
             ->assertSee('GEMASTIK SaaS Test 2026')
             ->assertSee('Aktivitas Audit Terbaru');
+    }
+
+    public function test_dashboards_hide_date_and_prodi_metadata_header_across_all_roles(): void
+    {
+        $todayLabel = DateTimeHelper::toDisplay(now())->locale('id')->translatedFormat('l, d M Y');
+
+        $student = User::factory()->student()->create();
+        StudentProfile::factory()->for($student)->create([
+            'prodi' => 'Teknik Informatika',
+            'semester' => 6,
+            'profile_completion' => 85,
+        ]);
+
+        $lecturer = User::factory()->lecturer()->create();
+        LecturerProfile::factory()->for($lecturer)->create([
+            'prodi' => 'Sistem Informasi',
+        ]);
+
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($student)
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee('Halo, '.$student->name)
+            ->assertDontSee($todayLabel)
+            ->assertDontSee('Teknik Informatika')
+            ->assertDontSee('Semester 6');
+
+        $this->actingAs($lecturer)
+            ->get(route('lecturer.dashboard'))
+            ->assertOk()
+            ->assertSee('Selamat Datang, '.$lecturer->name)
+            ->assertDontSee($todayLabel)
+            ->assertDontSee('Sistem Informasi');
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Dashboard &amp; Laporan Platform', false)
+            ->assertDontSee($todayLabel)
+            ->assertDontSee('Ringkasan Operasional Platform');
     }
 }

@@ -287,4 +287,126 @@ class RecommendationTest extends TestCase
             ->assertSee('Tim Terbuka Jaya')
             ->assertSee('GEMASTIK 2026');
     }
+
+    public function test_cross_competition_recommendations_rank_teams_across_all_eligible_open_competitions(): void
+    {
+        Queue::fake();
+
+        /** @var RecommendationEngineInterface $engine */
+        $engine = app(RecommendationEngineInterface::class);
+
+        $laravel = Skill::factory()->create(['name' => 'Laravel']);
+        $python = Skill::factory()->create(['name' => 'Python']);
+        $ai = Interest::factory()->create(['name' => 'Artificial Intelligence']);
+
+        // Comp A (deadline lebih dekat, tapi skor kecocokan lebih rendah)
+        $compA = Competition::factory()->open()->create([
+            'name' => 'Lomba Alpha 2026',
+            'registration_end' => now()->addDays(4),
+        ]);
+        // Comp B (deadline lebih jauh, tapi skill & minat cocok 100% -> skor jauh lebih tinggi)
+        $compB = Competition::factory()->open()->create([
+            'name' => 'Lomba Beta AI 2026',
+            'registration_end' => now()->addDays(12),
+        ]);
+        // Comp C (OPEN, tapi mahasiswa sudah aktif di tim pada lomba ini -> wajib dikecualikan BR-01)
+        $compC = Competition::factory()->open()->create([
+            'name' => 'Lomba Gamma Sudah Gabung 2026',
+            'registration_end' => now()->addDays(6),
+        ]);
+        // Comp D (CLOSED -> wajib dikecualikan)
+        $compD = Competition::factory()->closed()->create([
+            'name' => 'Lomba Delta Arsip 2025',
+        ]);
+
+        $student = $this->createStudent(90, AvailabilityStatus::AVAILABLE, [], ['prodi' => 'Teknik Informatika']);
+        $student->skills()->sync([$laravel->id => ['level' => SkillLevel::ADVANCED->value]]);
+        $student->interests()->sync([$ai->id]);
+
+        $teamA = $this->createTeamWithLeader($this->createStudent(), $compA, ['name' => 'Tim Alpha Umum']);
+        $reqA = TeamRequirement::factory()->create(['team_id' => $teamA->id, 'role_name' => 'Data Scientist', 'quota' => 1]);
+        $reqA->skills()->sync([$python->id]);
+
+        $teamB = $this->createTeamWithLeader($this->createStudent(), $compB, ['name' => 'Tim Beta Cocok Banget']);
+        $reqB = TeamRequirement::factory()->create(['team_id' => $teamB->id, 'role_name' => 'Backend Laravel', 'quota' => 1]);
+        $reqB->skills()->sync([$laravel->id]);
+        $teamB->interests()->sync([$ai->id]);
+
+        // Mahasiswa sudah aktif di salah satu tim pada Comp C, dan ada tim lain OPEN di Comp C
+        $joinedTeamC = $this->createTeamWithLeader($this->createStudent(), $compC, ['name' => 'Tim Gamma Milik Sendiri']);
+        TeamMember::factory()->create([
+            'team_id' => $joinedTeamC->id,
+            'competition_id' => $compC->id,
+            'user_id' => $student->id,
+            'status' => TeamMemberStatus::ACTIVE,
+        ]);
+        $otherTeamC = $this->createTeamWithLeader($this->createStudent(), $compC, ['name' => 'Tim Gamma Lain']);
+
+        $teamD = $this->createTeamWithLeader($this->createStudent(), $compD, ['name' => 'Tim Delta Arsip']);
+
+        // 1. Service lintas semua kompetisi OPEN mengurutkan Tim Beta (skor lebih tinggi) di atas Tim Alpha
+        $crossResults = $engine->recommendTeamsAcrossOpenCompetitions($student);
+
+        $this->assertCount(2, $crossResults);
+        $this->assertSame([$teamB->id, $teamA->id], $crossResults->pluck('team_id')->all());
+        $this->assertSame([$compB->id, $compA->id], $crossResults->pluck('competition_id')->all());
+        $this->assertGreaterThan($crossResults[1]['score'], $crossResults[0]['score']);
+        $this->assertNotContains($otherTeamC->id, $crossResults->pluck('team_id')->all());
+        $this->assertNotContains($teamD->id, $crossResults->pluck('team_id')->all());
+
+        // 2. History job mencatat competition_id masing-masing tim
+        Queue::assertPushed(PersistRecommendationHistoryJob::class, static function (PersistRecommendationHistoryJob $job) use ($teamA, $teamB, $compA, $compB): bool {
+            $byTeam = collect($job->records)->keyBy('team_id');
+
+            return $byTeam->get($teamB->id)['competition_id'] === $compB->id
+                && $byTeam->get($teamA->id)['competition_id'] === $compA->id;
+        });
+
+        // 3. Cache hit tidak menghitung ulang team_availabilities, dan invalidateForTeam menyegarkan cache lintas lomba
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $cachedCross = $engine->recommendTeamsAcrossOpenCompetitions($student);
+        $hitQueries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $this->assertSame([$teamB->id, $teamA->id], $cachedCross->pluck('team_id')->all());
+        $this->assertFalse(collect($hitQueries)->contains(
+            static fn (array $q): bool => str_contains(strtolower($q['query']), 'team_availabilities')
+        ));
+
+        $teamA->update(['status' => TeamStatus::CLOSED]);
+        RecommendationCacheInvalidator::invalidateForTeam($teamA);
+
+        $afterInvalidate = $engine->recommendTeamsAcrossOpenCompetitions($student);
+        $this->assertSame([$teamB->id], $afterInvalidate->pluck('team_id')->all());
+
+        // Buka lagi Team A untuk uji halaman UI
+        $teamA->update(['status' => TeamStatus::OPEN]);
+        RecommendationCacheInvalidator::invalidateForTeam($teamA);
+
+        // 4. Halaman Cari Tim default (tanpa competition_id) menampilkan mode Semua Kompetisi Aktif
+        $this->actingAs($student)
+            ->get(route('teams.explore'))
+            ->assertOk()
+            ->assertSee('Semua Kompetisi Aktif (OPEN)')
+            ->assertSeeInOrder(['Tim Beta Cocok Banget', 'Tim Alpha Umum'])
+            ->assertSee('Lomba Beta AI 2026')
+            ->assertSee('Lomba Alpha 2026')
+            ->assertDontSee('Tim Gamma Lain')
+            ->assertDontSee('Tim Delta Arsip');
+
+        // 5. Filter per kompetisi (?competition_id=compA) hanya menampilkan tim dari Comp A
+        $this->actingAs($student)
+            ->get(route('teams.explore', ['tab' => 'recommended', 'competition_id' => $compA->id]))
+            ->assertOk()
+            ->assertSee('Tim Alpha Umum')
+            ->assertDontSee('Tim Beta Cocok Banget');
+
+        // 6. Dashboard Mahasiswa menampilkan 3 rekomendasi teratas lintas semua kompetisi (Tim Beta di atas Tim Alpha)
+        $this->actingAs($student)
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee('Lintas Semua Lomba')
+            ->assertSeeInOrder(['Tim Beta Cocok Banget', 'Tim Alpha Umum']);
+    }
 }

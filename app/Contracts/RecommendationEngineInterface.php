@@ -15,6 +15,11 @@ interface RecommendationEngineInterface
     public function recommendTeamsForStudent(User $student, Competition $competition, int $limit = 20): Collection;
 
     /**
+     * Mode A (Lintas Lomba): Rekomendasi tim terbaik untuk seorang mahasiswa lintas seluruh kompetisi OPEN yang belum diikuti.
+     */
+    public function recommendTeamsAcrossOpenCompetitions(User $student, int $limit = 20): Collection;
+
+    /**
      * Mode B: Rekomendasi kandidat mahasiswa yang cocok untuk sebuah tim (opsional per posisi/role).
      */
     public function recommendStudentsForTeam(Team $team, ?int $teamRequirementId = null, int $limit = 20): Collection;

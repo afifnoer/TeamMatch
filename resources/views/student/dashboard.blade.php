@@ -14,29 +14,17 @@
         use App\Support\DateTimeHelper;
 
         $nowWib = DateTimeHelper::toDisplay(now());
-        $todayLabel = $nowWib->locale('id')->translatedFormat('l, d M Y');
         $isProfileReady = $profileCompletion >= $minCompletion;
         $clampedCompletion = min(100, max(0, $profileCompletion));
         $memberActiveTeamsCount = max(0, $activeTeamsCount - $leaderActiveTeamsCount);
         $totalPendingRecruitment = $pendingInvitationsCount + $pendingJoinRequestsCount;
-        $studentProdi = $user->studentProfile?->prodi;
-        $studentSemester = $user->studentProfile?->semester;
     @endphp
 
     <div class="space-y-6">
         <!-- Editorial Command Header -->
         <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-secondary">
-                    <span>{{ $todayLabel }}</span>
-                    @if ($studentProdi)
-                        <span class="text-slate-300" aria-hidden="true">&middot;</span>
-                        <span>
-                            {{ $studentProdi }}@if ($studentSemester) &middot; Semester {{ $studentSemester }}@endif
-                        </span>
-                    @endif
-                </div>
-                <h1 class="mt-1.5 text-2xl font-bold tracking-[-0.02em] text-ink-primary sm:text-[26px]">
+                <h1 class="text-2xl font-bold tracking-[-0.02em] text-ink-primary sm:text-[26px]">
                     Halo, {{ $user->name }}
                 </h1>
                 <p class="mt-1 text-sm text-ink-secondary">
@@ -242,6 +230,10 @@
                                 @if ($recommendedCompetition)
                                     <span class="max-w-full truncate rounded-md bg-brand-mint/80 px-2 py-0.5 text-[11px] font-semibold text-brand-dark sm:max-w-[240px]" title="{{ $recommendedCompetition->name }}">
                                         {{ $recommendedCompetition->name }}
+                                    </span>
+                                @elseif ($topRecommendations->isNotEmpty())
+                                    <span class="rounded-md bg-brand-mint/80 px-2 py-0.5 text-[11px] font-semibold text-brand-dark">
+                                        Lintas Semua Lomba
                                     </span>
                                 @endif
                             </div>

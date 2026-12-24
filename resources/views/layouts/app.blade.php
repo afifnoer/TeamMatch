@@ -4,6 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @if (config('broadcasting.default') === 'reverb' && config('broadcasting.connections.reverb.key'))
+        <meta name="reverb-key" content="{{ config('broadcasting.connections.reverb.key') }}">
+        <meta name="reverb-host" content="{{ config('broadcasting.connections.reverb.public.host') }}">
+        <meta name="reverb-port" content="{{ config('broadcasting.connections.reverb.public.port') }}">
+        <meta name="reverb-scheme" content="{{ config('broadcasting.connections.reverb.public.scheme') }}">
+    @endif
     <title>@yield('title', 'Dashboard — TeamMatch')</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/favicon.svg') }}">
     <link rel="alternate icon" type="image/png" href="{{ asset('images/logo-teammatch.png') }}">

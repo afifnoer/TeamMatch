@@ -100,16 +100,23 @@
                             class="h-9 w-full rounded-lg border border-border-subtle bg-white px-3 text-xs text-ink-primary placeholder:text-slate-400 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
                         >
                     </div>
+                    @php
+                        $adminUserActiveOptions = [
+                            ['value' => '', 'label' => 'Semua Status Akun'],
+                            ['value' => '1', 'label' => 'Aktif'],
+                            ['value' => '0', 'label' => 'Diblokir / Nonaktif'],
+                        ];
+                    @endphp
                     <div class="sm:col-span-3">
-                        <select
+                        <x-select
                             name="is_active"
+                            :options="$adminUserActiveOptions"
+                            :value="(string) ($filters['is_active'] ?? '')"
+                            placeholder="Semua Status Akun"
+                            size="sm"
+                            rounded="lg"
                             aria-label="Filter status akun"
-                            class="h-9 w-full rounded-lg border border-border-subtle bg-white px-3 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
-                        >
-                            <option value="">Semua Status Akun</option>
-                            <option value="1" @selected($filters['is_active'] === '1')>Aktif</option>
-                            <option value="0" @selected($filters['is_active'] === '0')>Diblokir / Nonaktif</option>
-                        </select>
+                        />
                     </div>
                     <div class="flex items-center gap-2 sm:col-span-3">
                         <x-button type="submit" variant="primary" size="sm" class="flex-1">Cari</x-button>
@@ -297,12 +304,25 @@
                                     <label for="edit_lec_expertise" class="block text-xs font-semibold text-ink-primary">Bidang Keahlian</label>
                                     <textarea id="edit_lec_expertise" name="expertise" rows="2" x-model="editExpertise" class="mt-1 block w-full rounded-lg border border-border-subtle bg-white px-3 py-2 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"></textarea>
                                 </div>
+                                @php
+                                    $editLecturerStatusOptions = [
+                                        ['value' => 'AVAILABLE', 'label' => 'AVAILABLE (Bersedia Membimbing)'],
+                                        ['value' => 'FULL', 'label' => 'FULL (Penuh)'],
+                                    ];
+                                @endphp
                                 <div>
                                     <label for="edit_lec_status" class="block text-xs font-semibold text-ink-primary">Status Ketersediaan</label>
-                                    <select id="edit_lec_status" name="advising_status" x-model="editAdvisingStatus" class="mt-1 block h-9 w-full rounded-lg border border-border-subtle bg-white px-3 text-xs text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint">
-                                        <option value="AVAILABLE">AVAILABLE (Bersedia Membimbing)</option>
-                                        <option value="FULL">FULL (Penuh)</option>
-                                    </select>
+                                    <x-select
+                                        id="edit_lec_status"
+                                        name="advising_status"
+                                        model="editAdvisingStatus"
+                                        :options="$editLecturerStatusOptions"
+                                        value="AVAILABLE"
+                                        placeholder="Pilih status ketersediaan"
+                                        size="sm"
+                                        rounded="lg"
+                                        class="mt-1"
+                                    />
                                 </div>
                             </div>
                         </template>

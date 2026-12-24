@@ -66,30 +66,37 @@ class ExploreTeamController extends Controller
             ->map(static fn ($id): int => (int) $id)
             ->all();
 
-        // Tab 1: Rekomendasi Untukmu (Mode A)
+        // Tab 1: Rekomendasi Untukmu (Mode A — default lintas semua kompetisi OPEN, atau filter per kompetisi)
         $requestedCompetitionId = $request->filled('competition_id') ? (int) $request->query('competition_id') : null;
         /** @var Competition|null $selectedCompetition */
         $selectedCompetition = $requestedCompetitionId !== null
             ? $openCompetitions->firstWhere('id', $requestedCompetitionId)
             : null;
 
-        if ($selectedCompetition === null && $openCompetitions->isNotEmpty()) {
-            $selectedCompetition = $openCompetitions->first(
-                static fn (Competition $comp): bool => ! in_array($comp->id, $joinedCompetitionIds, true)
-            ) ?? $openCompetitions->first();
-        }
+        $eligibleOpenCompetitionsCount = $openCompetitions
+            ->reject(static fn (Competition $comp): bool => in_array($comp->id, $joinedCompetitionIds, true))
+            ->count();
 
         $alreadyJoinedSelectedCompetition = $selectedCompetition !== null
-            && in_array($selectedCompetition->id, $joinedCompetitionIds, true);
+            ? in_array($selectedCompetition->id, $joinedCompetitionIds, true)
+            : ($openCompetitions->isNotEmpty() && $eligibleOpenCompetitionsCount === 0);
 
         $recommendations = collect();
-        if ($tab === 'recommended' && $profileCompleted && $selectedCompetition !== null && ! $alreadyJoinedSelectedCompetition) {
+        if ($tab === 'recommended' && $profileCompleted && ! $alreadyJoinedSelectedCompetition) {
             $defaultLimit = (int) config('teammatch.recommendation.default_limit', 20);
-            $recommendations = $this->recommendationEngine->recommendTeamsForStudent(
-                student: $user,
-                competition: $selectedCompetition,
-                limit: $defaultLimit,
-            );
+
+            if ($selectedCompetition !== null) {
+                $recommendations = $this->recommendationEngine->recommendTeamsForStudent(
+                    student: $user,
+                    competition: $selectedCompetition,
+                    limit: $defaultLimit,
+                );
+            } elseif ($eligibleOpenCompetitionsCount > 0) {
+                $recommendations = $this->recommendationEngine->recommendTeamsAcrossOpenCompetitions(
+                    student: $user,
+                    limit: $defaultLimit,
+                );
+            }
         }
 
         // Tab 2: Semua Tim (Filter lengkap SRS-FR-06, AC-06.1 default OPEN)
@@ -171,6 +178,7 @@ class ExploreTeamController extends Controller
             'openCompetitions' => $openCompetitions,
             'joinedCompetitionIds' => $joinedCompetitionIds,
             'selectedCompetition' => $selectedCompetition,
+            'eligibleOpenCompetitionsCount' => $eligibleOpenCompetitionsCount,
             'alreadyJoinedSelectedCompetition' => $alreadyJoinedSelectedCompetition,
             'recommendations' => $recommendations,
             'teams' => $teams,

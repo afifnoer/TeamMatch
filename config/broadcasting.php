@@ -29,6 +29,16 @@ return [
                 'scheme' => env('REVERB_SCHEME', 'https'),
                 'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
             ],
+            'public' => [
+                'host' => env('REVERB_PUBLIC_HOST', env('REVERB_HOST')),
+                'port' => (int) env(
+                    'REVERB_PUBLIC_PORT',
+                    env('REVERB_PUBLIC_SCHEME', env('REVERB_SCHEME', 'https')) === 'https'
+                        ? 443
+                        : (int) env('REVERB_PORT', 8080)
+                ),
+                'scheme' => env('REVERB_PUBLIC_SCHEME', env('REVERB_SCHEME', 'https')),
+            ],
             'client_options' => [
                 // Guzzle client options: https://docs.guzzlephp.org/en/stable/request-options.html
             ],
