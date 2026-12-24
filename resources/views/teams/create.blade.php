@@ -608,7 +608,7 @@
                                             required
                                             x-model.number="maxMembers"
                                             @blur="clampMaxMembers()"
-                                            class="h-10 w-14 border-x border-border-subtle bg-white text-center text-sm font-bold tabular-nums text-ink-primary focus:outline-none"
+                                            class="input-number-no-spin h-10 w-14 border-x border-border-subtle bg-white px-0 text-center text-sm font-bold tabular-nums text-ink-primary focus:outline-none"
                                         >
                                         <button
                                             type="button"
@@ -1118,7 +1118,7 @@
                                                     :name="`requirements[${reqIndex}][quota]`"
                                                     x-model.number="req.quota"
                                                     required
-                                                    class="h-full min-w-0 flex-1 border-x border-border-subtle bg-white text-center text-sm font-semibold tabular-nums text-ink-primary focus:outline-none"
+                                                    class="input-number-no-spin h-full min-w-0 flex-1 border-x border-border-subtle bg-white px-0 text-center text-sm font-semibold tabular-nums text-ink-primary focus:outline-none"
                                                 >
                                                 <button
                                                     type="button"

@@ -638,6 +638,7 @@ class TeamCoreTest extends TestCase
             ->get(route('teams.create'))
             ->assertOk()
             ->assertSee('Jumlah Anggota')
+            ->assertSee('input-number-no-spin', false)
             ->assertDontSee('Jumlah Anggota Minimal')
             ->assertDontSee('Jumlah Anggota Maksimal')
             ->assertSee('Tambah Cepat Posisi Populer')

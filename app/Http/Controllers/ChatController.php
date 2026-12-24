@@ -22,6 +22,7 @@ class ChatController extends Controller
 {
     /**
      * Daftar percakapan tim yang diikuti pengguna (GET /chat).
+     * Dibuka tanpa otomatis masuk ke room mana pun agar pengguna bebas memilih ruang chat.
      */
     public function index(Request $request): View
     {
@@ -29,29 +30,13 @@ class ChatController extends Controller
         $user = $request->user();
 
         $conversations = $this->loadUserConversations($user);
-        $activeConversation = null;
-        $initialMessages = [];
-        $participants = collect();
-        $canSendMessage = false;
-
-        if ($conversations->isNotEmpty()) {
-            /** @var Conversation $firstConversation */
-            $firstConversation = $conversations->first();
-            $this->markConversationReadForUser($firstConversation, $user);
-            $firstConversation->setAttribute('unread_count', 0);
-
-            $activeConversation = $this->loadActiveConversationDetails($firstConversation);
-            $initialMessages = $this->formatMessages($activeConversation);
-            $participants = $this->loadConversationParticipants($activeConversation);
-            $canSendMessage = Gate::allows('sendMessage', $activeConversation);
-        }
 
         return view('chat.index', [
             'conversations' => $conversations,
-            'activeConversation' => $activeConversation,
-            'initialMessages' => $initialMessages,
-            'participants' => $participants,
-            'canSendMessage' => $canSendMessage,
+            'activeConversation' => null,
+            'initialMessages' => [],
+            'participants' => collect(),
+            'canSendMessage' => false,
             'mobileShowRoom' => false,
         ]);
     }

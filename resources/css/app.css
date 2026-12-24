@@ -116,6 +116,17 @@
         scrollbar-color: #CBD5E1 transparent;
     }
 
+    .input-number-no-spin::-webkit-inner-spin-button,
+    .input-number-no-spin::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    .input-number-no-spin {
+        -moz-appearance: textfield;
+        appearance: textfield;
+    }
+
     .sidebar-surface {
         background-color: #14532D;
         background-image:

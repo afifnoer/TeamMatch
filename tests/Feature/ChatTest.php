@@ -343,4 +343,38 @@ class ChatTest extends TestCase
         $this->assertFalse($userCallback($leader, $outsider->id));
         $this->assertFalse($userCallback($inactiveLeader, $inactiveLeader->id));
     }
+
+    public function test_chat_index_opens_without_active_room_and_preserves_unread_until_opened(): void
+    {
+        ['conversation' => $conversation, 'leader' => $leader, 'member' => $member] = $this->createTeamWithChat();
+
+        Message::query()->create([
+            'conversation_id' => $conversation->id,
+            'sender_id' => $leader->id,
+            'message' => 'Pesan baru yang belum dibuka oleh anggota.',
+        ]);
+
+        // GET /chat tidak otomatis membuka room pertama dan tidak langsung menandai terbaca
+        $this->actingAs($member)
+            ->get(route('chat.index'))
+            ->assertOk()
+            ->assertSee('Pilih ruang chat tim')
+            ->assertDontSee('chat_message_input');
+
+        $memberRecord = ConversationMember::query()
+            ->where('conversation_id', $conversation->id)
+            ->where('user_id', $member->id)
+            ->firstOrFail();
+        $this->assertNull($memberRecord->last_read_at);
+
+        // Membuka room tertentu menampilkan tombol Tutup ke /chat & menandai pesan terbaca
+        $this->actingAs($member)
+            ->get(route('chat.show', $conversation))
+            ->assertOk()
+            ->assertSee('chat_message_input')
+            ->assertSee('Tutup ruang chat')
+            ->assertSee(route('chat.index'), false);
+
+        $this->assertNotNull($memberRecord->fresh()->last_read_at);
+    }
 }
