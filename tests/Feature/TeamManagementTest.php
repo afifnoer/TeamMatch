@@ -453,12 +453,14 @@ class TeamManagementTest extends TestCase
             ->assertSee('Lamaran &amp; Undangan', false)
             ->assertSee('Dosen Pembimbing');
 
-        // Anggota biasa hanya melihat 1 tab (Ringkasan & Anggota) + tombol Keluar Tim
+        // Anggota biasa langsung melihat konten ringkasan & anggota tanpa bar navigasi tab tunggal + tombol Keluar Tim
         $this->actingAs($member)
             ->get(route('teams.show', $team))
             ->assertOk()
-            ->assertSee('Ringkasan &amp; Anggota', false)
+            ->assertSee('Anggota Tim Aktif')
             ->assertSee('Keluar dari Tim')
+            ->assertDontSee('Navigasi Tab Tim')
+            ->assertDontSee('Ringkasan &amp; Anggota', false)
             ->assertDontSee('Posisi &amp; Pengaturan', false)
             ->assertDontSee('Cari Kandidat');
     }

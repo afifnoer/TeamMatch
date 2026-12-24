@@ -188,23 +188,25 @@
                 </div>
             </div>
 
-            <!-- Adaptive Tab Navigation (5 Tabs Ketua / 1 Tab Anggota) -->
-            <nav class="mt-6 flex gap-1.5 overflow-x-auto border-t border-border-subtle pt-4" aria-label="Navigasi Tab Tim">
-                @foreach ($tabs as $tabItem)
-                    @php $isCurrentTab = $activeTab === $tabItem['key']; @endphp
-                    <a
-                        href="{{ route('teams.show', ['team' => $team, 'tab' => $tabItem['key']]) }}"
-                        class="inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary {{ $isCurrentTab ? 'bg-brand-primary text-white shadow-xs' : 'text-ink-secondary hover:bg-surface-canvas hover:text-ink-primary' }}"
-                    >
-                        <span>{{ $tabItem['label'] }}</span>
-                        @if ($tabItem['count'] !== null)
-                            <span class="rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums {{ $isCurrentTab ? 'bg-white/20 text-white' : 'bg-surface-canvas text-ink-secondary' }}">
-                                {{ $tabItem['count'] }}
-                            </span>
-                        @endif
-                    </a>
-                @endforeach
-            </nav>
+            @if (count($tabs) > 1)
+                <!-- Adaptive Tab Navigation (Hanya ditampilkan untuk Ketua dengan 5 Tab) -->
+                <nav class="mt-6 flex gap-1.5 overflow-x-auto border-t border-border-subtle pt-4" aria-label="Navigasi Tab Tim">
+                    @foreach ($tabs as $tabItem)
+                        @php $isCurrentTab = $activeTab === $tabItem['key']; @endphp
+                        <a
+                            href="{{ route('teams.show', ['team' => $team, 'tab' => $tabItem['key']]) }}"
+                            class="inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary {{ $isCurrentTab ? 'bg-brand-primary text-white shadow-xs' : 'text-ink-secondary hover:bg-surface-canvas hover:text-ink-primary' }}"
+                        >
+                            <span>{{ $tabItem['label'] }}</span>
+                            @if ($tabItem['count'] !== null)
+                                <span class="rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums {{ $isCurrentTab ? 'bg-white/20 text-white' : 'bg-surface-canvas text-ink-secondary' }}">
+                                    {{ $tabItem['count'] }}
+                                </span>
+                            @endif
+                        </a>
+                    @endforeach
+                </nav>
+            @endif
         </section>
 
         @if ($errors->any())
