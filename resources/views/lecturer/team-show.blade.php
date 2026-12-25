@@ -34,7 +34,7 @@
                 <span>Kembali ke Tim Bimbingan</span>
             </a>
 
-            <x-badge variant="info">Mode Tinjau Pembimbing (Read-Only)</x-badge>
+            {{-- <x-badge variant="info">Mode Tinjau Pembimbing (Read-Only)</x-badge> --}}
         </div>
 
         <!-- Header Card -->
