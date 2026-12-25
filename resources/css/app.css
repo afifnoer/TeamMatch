@@ -116,6 +116,17 @@
         scrollbar-color: #CBD5E1 transparent;
     }
 
+    .input-number-no-spin::-webkit-inner-spin-button,
+    .input-number-no-spin::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    .input-number-no-spin {
+        -moz-appearance: textfield;
+        appearance: textfield;
+    }
+
     .sidebar-surface {
         background-color: #14532D;
         background-image:
@@ -188,4 +199,92 @@ html.sidebar-is-collapsed [data-desktop-sidebar] {
 
 html.sidebar-is-collapsed [data-sidebar-expanded-only] {
     display: none;
+}
+
+/* Smooth Cross-Document View Transitions for Sidebar & Page Navigation */
+@view-transition {
+    navigation: auto;
+}
+
+.vt-sidebar {
+    view-transition-name: app-sidebar;
+}
+
+.vt-topbar {
+    view-transition-name: app-topbar;
+}
+
+.vt-main {
+    view-transition-name: app-main;
+}
+
+.vt-active-pill {
+    view-transition-name: sidebar-active-pill;
+}
+
+::view-transition-old(app-sidebar),
+::view-transition-old(app-topbar) {
+    display: none;
+}
+
+::view-transition-new(app-sidebar),
+::view-transition-new(app-topbar) {
+    animation: none;
+}
+
+::view-transition-group(app-sidebar),
+::view-transition-group(app-topbar) {
+    animation: none;
+}
+
+::view-transition-group(sidebar-active-pill) {
+    animation-duration: 220ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(app-main) {
+    animation: tm-page-out 130ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(app-main) {
+    animation: tm-page-in 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes tm-page-out {
+    from {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+@keyframes tm-page-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+html.tm-navigating main.vt-main {
+    opacity: 0.78;
+    transition: opacity 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @view-transition {
+        navigation: none;
+    }
+
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
 }

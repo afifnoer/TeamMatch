@@ -77,13 +77,7 @@
         <section class="rounded-2xl border border-border-subtle bg-white p-6 shadow-xs">
             <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                 <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <x-badge variant="success">Mesin Rekomendasi 5 Parameter</x-badge>
-                        <span class="text-xs font-medium text-ink-secondary">
-                            Skill 40% &middot; Minat 25% &middot; Jadwal 20% &middot; Pengalaman 10% &middot; Prodi 5%
-                        </span>
-                    </div>
-                    <h1 class="mt-2 text-xl font-bold tracking-tight text-ink-primary lg:text-2xl">
+                    <h1 class="text-xl font-bold tracking-tight text-ink-primary lg:text-2xl">
                         Cari Tim Kompetisi
                     </h1>
                     <p class="mt-1 text-sm text-ink-secondary">

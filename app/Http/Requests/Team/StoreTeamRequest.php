@@ -24,6 +24,10 @@ class StoreTeamRequest extends FormRequest
             'initial_status' => strtoupper(trim((string) ($this->input('initial_status') ?: TeamStatus::OPEN->value))),
         ];
 
+        if (! $this->filled('min_members')) {
+            $payload['min_members'] = 2;
+        }
+
         if ($this->has('interest_ids') && is_array($this->input('interest_ids'))) {
             $payload['interest_ids'] = array_values(array_filter(
                 $this->input('interest_ids'),
@@ -56,7 +60,7 @@ class StoreTeamRequest extends FormRequest
             'name' => ['required', 'string', 'min:3', 'max:120'],
             'description' => ['required', 'string', 'min:10'],
             'min_members' => ['required', 'integer', 'min:2'],
-            'max_members' => ['required', 'integer', 'gte:min_members', 'max:20'],
+            'max_members' => ['required', 'integer', 'min:2', 'gte:min_members', 'max:20'],
             'initial_status' => ['required', Rule::in([TeamStatus::OPEN->value, TeamStatus::CLOSED->value])],
 
             'interest_ids' => ['nullable', 'array'],
@@ -100,11 +104,17 @@ class StoreTeamRequest extends FormRequest
 
             $maxAllowedQuota = max(0, $maxMembers - 1);
 
-            // DEC-13 & AC-05.4: total kuota posisi tidak boleh melebihi slot non-ketua (max_members - 1)
+            // DEC-13 & AC-05.4: total kuota posisi harus tepat memenuhi slot non-ketua (max_members - 1) jika posisi diisi
             if ($totalQuota > $maxAllowedQuota) {
                 $validator->errors()->add(
                     'requirements',
                     "Total kuota posisi ({$totalQuota}) tidak boleh melebihi batas anggota non-ketua (maksimal {$maxAllowedQuota} slot)."
+                );
+            } elseif ($totalQuota < $maxAllowedQuota) {
+                $remaining = $maxAllowedQuota - $totalQuota;
+                $validator->errors()->add(
+                    'requirements',
+                    "Total kuota posisi ({$totalQuota} dari {$maxAllowedQuota} slot) belum lengkap. Tambahkan {$remaining} slot lagi agar seluruh slot anggota non-ketua teralokasi, atau hapus semua posisi jika ingin membuka Anggota Umum."
                 );
             }
         });
@@ -124,8 +134,10 @@ class StoreTeamRequest extends FormRequest
             'description.min' => 'Deskripsi ide tim minimal 10 karakter.',
             'min_members.required' => 'Jumlah anggota minimal wajib diisi.',
             'min_members.min' => 'Jumlah anggota minimal adalah 2 orang.',
-            'max_members.required' => 'Jumlah anggota maksimal wajib diisi.',
-            'max_members.gte' => 'Jumlah anggota maksimal tidak boleh lebih kecil dari jumlah minimal.',
+            'max_members.required' => 'Jumlah anggota wajib diisi.',
+            'max_members.min' => 'Jumlah anggota minimal adalah 2 orang.',
+            'max_members.max' => 'Jumlah anggota maksimal adalah 20 orang.',
+            'max_members.gte' => 'Jumlah anggota tidak boleh lebih kecil dari jumlah minimal.',
             'initial_status.in' => 'Status awal tim hanya boleh OPEN atau CLOSED.',
             'custom_interests.max' => 'Maksimal 20 bidang minat tambahan dalam satu kali penyimpanan.',
             'custom_interests.*.min' => 'Nama bidang minat tambahan minimal 2 karakter.',

@@ -129,7 +129,6 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
                             </svg>
                             <span>{{ $activeCount }}/{{ $maxMembers }} Anggota</span>
-                            <span class="text-ink-secondary">(Min. {{ $minMembers }})</span>
                         </div>
 
                         <div class="inline-flex items-center gap-1.5 rounded-xl border {{ $isUrgent ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-border-subtle bg-surface-canvas text-ink-primary' }} px-3 py-2 font-medium tabular-nums">
@@ -189,23 +188,25 @@
                 </div>
             </div>
 
-            <!-- Adaptive Tab Navigation (5 Tabs Ketua / 1 Tab Anggota) -->
-            <nav class="mt-6 flex gap-1.5 overflow-x-auto border-t border-border-subtle pt-4" aria-label="Navigasi Tab Tim">
-                @foreach ($tabs as $tabItem)
-                    @php $isCurrentTab = $activeTab === $tabItem['key']; @endphp
-                    <a
-                        href="{{ route('teams.show', ['team' => $team, 'tab' => $tabItem['key']]) }}"
-                        class="inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary {{ $isCurrentTab ? 'bg-brand-primary text-white shadow-xs' : 'text-ink-secondary hover:bg-surface-canvas hover:text-ink-primary' }}"
-                    >
-                        <span>{{ $tabItem['label'] }}</span>
-                        @if ($tabItem['count'] !== null)
-                            <span class="rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums {{ $isCurrentTab ? 'bg-white/20 text-white' : 'bg-surface-canvas text-ink-secondary' }}">
-                                {{ $tabItem['count'] }}
-                            </span>
-                        @endif
-                    </a>
-                @endforeach
-            </nav>
+            @if (count($tabs) > 1)
+                <!-- Adaptive Tab Navigation (Hanya ditampilkan untuk Ketua dengan 5 Tab) -->
+                <nav class="mt-6 flex gap-1.5 overflow-x-auto border-t border-border-subtle pt-4" aria-label="Navigasi Tab Tim">
+                    @foreach ($tabs as $tabItem)
+                        @php $isCurrentTab = $activeTab === $tabItem['key']; @endphp
+                        <a
+                            href="{{ route('teams.show', ['team' => $team, 'tab' => $tabItem['key']]) }}"
+                            class="inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary {{ $isCurrentTab ? 'bg-brand-primary text-white shadow-xs' : 'text-ink-secondary hover:bg-surface-canvas hover:text-ink-primary' }}"
+                        >
+                            <span>{{ $tabItem['label'] }}</span>
+                            @if ($tabItem['count'] !== null)
+                                <span class="rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums {{ $isCurrentTab ? 'bg-white/20 text-white' : 'bg-surface-canvas text-ink-secondary' }}">
+                                    {{ $tabItem['count'] }}
+                                </span>
+                            @endif
+                        </a>
+                    @endforeach
+                </nav>
+            @endif
         </section>
 
         @if ($errors->any())
@@ -252,7 +253,7 @@
                             <div>
                                 <h2 class="text-base font-bold text-ink-primary">Anggota Tim Aktif</h2>
                                 <p class="mt-0.5 text-xs text-ink-secondary">
-                                    {{ $activeCount }} dari {{ $maxMembers }} kursi terisi (minimal {{ $minMembers }} anggota).
+                                    {{ $activeCount }} dari {{ $maxMembers }} anggota aktif terisi.
                                 </p>
                             </div>
                             <span class="text-xs font-semibold tabular-nums text-brand-dark">
@@ -952,23 +953,8 @@
                                 >{{ old('description', $team->description) }}</textarea>
                             </div>
 
-                            <div>
-                                <label for="edit_min_members" class="block text-xs font-semibold text-ink-primary">Anggota Minimal</label>
-                                <input
-                                    id="edit_min_members"
-                                    name="min_members"
-                                    type="number"
-                                    min="2"
-                                    max="20"
-                                    value="{{ old('min_members', $team->min_members) }}"
-                                    required
-                                    @disabled(! $canEditTeam)
-                                    class="mt-1 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3.5 py-2.5 text-sm tabular-nums text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint disabled:opacity-60"
-                                >
-                            </div>
-
-                            <div>
-                                <label for="edit_max_members" class="block text-xs font-semibold text-ink-primary">Anggota Maksimal</label>
+                            <div class="sm:col-span-2">
+                                <label for="edit_max_members" class="block text-xs font-semibold text-ink-primary">Jumlah Anggota</label>
                                 <input
                                     id="edit_max_members"
                                     name="max_members"
@@ -978,10 +964,10 @@
                                     value="{{ old('max_members', $team->max_members) }}"
                                     required
                                     @disabled(! $canEditTeam)
-                                    class="mt-1 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3.5 py-2.5 text-sm tabular-nums text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint disabled:opacity-60"
+                                    class="mt-1 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3.5 py-2.5 text-sm tabular-nums text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint disabled:opacity-60 sm:max-w-xs"
                                 >
-                                <p class="mt-1 text-[11px] text-ink-secondary">
-                                    Minimal {{ max(2, $activeCount, $totalRequirementQuota + 1) }} orang sesuai anggota aktif & kuota posisi saat ini.
+                                <p class="mt-1.5 text-[11px] leading-relaxed text-ink-secondary">
+                                    Total anggota tim termasuk Ketua Tim (minimal {{ max(2, $activeCount, $totalRequirementQuota + 1) }} orang sesuai anggota aktif &amp; kuota posisi saat ini). Pengajuan Dosen Pembimbing otomatis aktif mulai 2 anggota aktif.
                                 </p>
                             </div>
                         </div>

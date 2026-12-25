@@ -94,6 +94,7 @@
                 showParticipants: false,
                 currentUserId: {{ (int) $authUser->id }},
                 activeConversationId: {{ $activeConversation ? (int) $activeConversation->id : 'null' }},
+                indexUrl: @js(route('chat.index')),
                 canSend: {{ $canSendMessage ? 'true' : 'false' }},
                 sendUrl: @js($activeConversation ? route('chat.messages.store', $activeConversation) : ''),
                 readUrl: @js($activeConversation ? route('chat.read', $activeConversation) : ''),
@@ -236,6 +237,20 @@
                     el.style.height = Math.min(el.scrollHeight, 128) + 'px';
                 },
 
+                handleEscape(event) {
+                    if (this.showParticipants) {
+                        this.showParticipants = false;
+                        return;
+                    }
+                    const tag = event?.target?.tagName?.toLowerCase();
+                    if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+                        return;
+                    }
+                    if (this.activeConversationId && this.indexUrl) {
+                        window.location.href = this.indexUrl;
+                    }
+                },
+
                 init() {
                     this.scrollToBottom();
 
@@ -251,6 +266,7 @@
                     }
                 }
             }"
+            @keydown.window.escape="handleEscape($event)"
             class="flex h-[calc(100vh-8.75rem)] min-h-[560px] overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-xs"
         >
             <!-- ============================================================= -->
@@ -480,6 +496,19 @@
                                     </ul>
                                 </div>
                             </div>
+
+                            <!-- Tutup Room Aktif (Desktop) -->
+                            <a
+                                href="{{ route('chat.index') }}"
+                                title="Tutup ruang chat (Esc)"
+                                aria-label="Tutup ruang chat"
+                                class="hidden items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2 text-xs font-semibold text-ink-secondary transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary lg:inline-flex"
+                            >
+                                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+                                </svg>
+                                <span>Tutup</span>
+                            </a>
                         </div>
                     </header>
 
@@ -625,6 +654,33 @@
                             </div>
                         @endif
                     </footer>
+                @else
+                    <!-- Mode Tanpa Room Aktif (Idle / No Room Selected) -->
+                    <div class="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
+                        <div class="flex h-14 w-14 items-center justify-center rounded-2xl border border-brand-light bg-brand-mint text-brand-dark shadow-2xs">
+                            <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 0 1-.825-.242m9.345-8.334a2.126 2.126 0 0 0-.476-.095 48.64 48.64 0 0 0-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0 0 11.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155" />
+                            </svg>
+                        </div>
+                        <h2 class="mt-4 text-base font-bold tracking-tight text-ink-primary">
+                            Pilih ruang chat tim
+                        </h2>
+                        <p class="mt-1.5 max-w-sm text-xs leading-relaxed text-ink-secondary">
+                            Pilih salah satu percakapan tim di sebelah kiri untuk melihat riwayat pesan dan mulai berdiskusi bersama anggota maupun dosen pembimbing.
+                        </p>
+                        <div class="mt-4 inline-flex items-center gap-2 rounded-full border border-border-subtle bg-white px-3.5 py-1.5 text-xs font-medium text-ink-secondary shadow-2xs">
+                            <span class="h-2 w-2 rounded-full bg-brand-primary" aria-hidden="true"></span>
+                            <span class="tabular-nums">
+                                {{ $conversations->count() }} ruang chat tersedia
+                                <template x-if="totalUnread > 0">
+                                    <span>&middot; <strong class="font-semibold text-brand-dark" x-text="totalUnread"></strong> belum dibaca</span>
+                                </template>
+                                <template x-if="totalUnread === 0">
+                                    <span>&middot; belum ada room dibuka</span>
+                                </template>
+                            </span>
+                        </div>
+                    </div>
                 @endif
             </section>
         </div>
