@@ -31,41 +31,50 @@
                 </p>
             </div>
 
-            <!-- Tactile Availability Control Card -->
-            <div class="inline-flex shrink-0 flex-wrap items-center gap-3 rounded-xl border border-slate-200/90 bg-white p-2 pl-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-                <div class="flex items-center gap-2.5">
-                    <span
-                        class="h-2 w-2 shrink-0 rounded-full {{ $isAvailable ? 'bg-brand-primary ring-4 ring-brand-mint' : 'bg-slate-400 ring-4 ring-slate-100' }}"
-                        aria-hidden="true"
-                    ></span>
-                    <div class="leading-tight">
-                        <p class="text-[10px] font-semibold uppercase tracking-wider text-ink-secondary">Status Bimbingan</p>
-                        <p class="text-xs font-bold {{ $isAvailable ? 'text-brand-dark' : 'text-slate-600' }}">
-                            {{ $isAvailable ? 'Bersedia Membimbing' : 'Penuh' }}
-                        </p>
-                    </div>
-                </div>
-
-                @if ($hasProfile)
-                    <form method="POST" action="{{ route('lecturer.profile.update') }}">
-                        @csrf
-                        @method('PUT')
-                        <input type="hidden" name="quick_toggle" value="1">
-                        <input type="hidden" name="advising_status" value="{{ $nextStatus }}">
-                        <x-button
-                            type="submit"
-                            :variant="$isAvailable ? 'secondary' : 'primary'"
-                            size="xs"
+            <!-- Inline Toggle Switch Pill (Status Bimbingan) -->
+            @if ($hasProfile)
+                <form method="POST" action="{{ route('lecturer.profile.update') }}" class="shrink-0">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="quick_toggle" value="1">
+                    <input type="hidden" name="advising_status" value="{{ $nextStatus }}">
+                    <button
+                        type="submit"
+                        role="switch"
+                        aria-checked="{{ $isAvailable ? 'true' : 'false' }}"
+                        title="{{ $isAvailable ? 'Klik untuk ubah status ke Penuh' : 'Klik untuk aktifkan ketersediaan membimbing' }}"
+                        class="group inline-flex cursor-pointer items-center gap-3 rounded-full border border-slate-200/90 bg-white py-1.5 pl-3.5 pr-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-brand-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+                    >
+                        <span class="sr-only">Status Bimbingan:</span>
+                        <span class="inline-flex items-center gap-2">
+                            <span
+                                class="h-2 w-2 shrink-0 rounded-full transition-colors {{ $isAvailable ? 'bg-brand-primary ring-4 ring-brand-mint' : 'bg-slate-400 ring-4 ring-slate-100' }}"
+                                aria-hidden="true"
+                            ></span>
+                            <span class="whitespace-nowrap text-xs font-semibold {{ $isAvailable ? 'text-brand-dark' : 'text-slate-600' }}">
+                                {{ $isAvailable ? 'Bersedia Membimbing' : 'Kuota Penuh' }}
+                            </span>
+                        </span>
+                        <span class="h-4 w-px bg-slate-200" aria-hidden="true"></span>
+                        <span
+                            class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors {{ $isAvailable ? 'bg-brand-primary' : 'bg-slate-300' }}"
+                            aria-hidden="true"
                         >
-                            {{ $isAvailable ? 'Setel ke Penuh' : 'Aktifkan Ketersediaan' }}
-                        </x-button>
-                    </form>
-                @else
-                    <x-button :href="route('lecturer.profile.edit')" variant="primary" size="xs">
-                        Lengkapi Profil Dosen
-                    </x-button>
-                @endif
-            </div>
+                            <span class="inline-block h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform {{ $isAvailable ? 'translate-x-[18px]' : 'translate-x-[3px]' }}"></span>
+                        </span>
+                    </button>
+                </form>
+            @else
+                <div class="inline-flex shrink-0 items-center gap-2.5 rounded-full border border-slate-200/90 bg-white py-1.5 pl-3.5 pr-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <span class="sr-only">Status Bimbingan:</span>
+                    <span class="h-2 w-2 shrink-0 rounded-full bg-slate-400 ring-4 ring-slate-100" aria-hidden="true"></span>
+                    <span class="whitespace-nowrap text-xs font-semibold text-slate-600">Profil Belum Lengkap</span>
+                    <span class="h-3.5 w-px bg-slate-200" aria-hidden="true"></span>
+                    <a href="{{ route('lecturer.profile.edit') }}" class="whitespace-nowrap text-xs font-semibold text-brand-primary transition hover:text-brand-dark">
+                        Lengkapi Profil
+                    </a>
+                </div>
+            @endif
         </header>
 
         <!-- Forest Spotlight Anchor + Dual Crisp Bento KPI Cards (Option B) -->

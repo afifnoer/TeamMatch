@@ -101,6 +101,86 @@ class DemoInteractionSeeder extends Seeder
                 'status' => RequestStatus::CANCELLED,
                 'cancel_reason' => 'Fokus memimpin tim sendiri di kompetisi LIDM 2026',
             ],
+            [
+                'team' => $team('Tim EcoTrack Campus'),
+                'user' => $user('mahasiswa6@teammatch.ac.id'),
+                'role' => 'Backend & Cloud Engineer',
+                'message' => 'Halo Rendy, saya Bagas. Berpengalaman membangun pipeline API Docker & PostgreSQL untuk data sensor real-time.',
+                'status' => RequestStatus::PENDING,
+                'cancel_reason' => null,
+            ],
+            [
+                'team' => $team('Tim CloudForge Ops'),
+                'user' => $user('mahasiswa6@teammatch.ac.id'),
+                'role' => 'DevOps Engineer',
+                'message' => 'Saya terbiasa mengelola Linux, Docker Compose, serta automasi CI/CD untuk proyek web kampus.',
+                'status' => RequestStatus::PENDING,
+                'cancel_reason' => null,
+            ],
+            [
+                'team' => $team('Tim PlayVerse Studio'),
+                'user' => $user('mahasiswa6@teammatch.ac.id'),
+                'role' => 'Backend Developer',
+                'message' => 'Saya tertarik membantu sisi REST API & database untuk papan peringkat game edukasi ini.',
+                'status' => RequestStatus::REJECTED,
+                'cancel_reason' => null,
+            ],
+            [
+                'team' => $team('Tim MediBridge AI'),
+                'user' => $user('mahasiswa1@teammatch.ac.id'),
+                'role' => 'Frontend Developer',
+                'message' => 'Halo Farhan, saya Nadia. Siap membantu pengembangan antarmuka web dan integrasi API triase pasien.',
+                'status' => RequestStatus::PENDING,
+                'cancel_reason' => null,
+            ],
+            [
+                'team' => $team('Tim DataPulse Analytics'),
+                'user' => $user('mahasiswa1@teammatch.ac.id'),
+                'role' => 'Dashboard Developer',
+                'message' => 'Saya Nadia dari TI sem 6, terbiasa membangun dashboard visualisasi data responsif dengan Tailwind & REST API.',
+                'status' => RequestStatus::PENDING,
+                'cancel_reason' => null,
+            ],
+            [
+                'team' => $team('Tim CloudForge Ops'),
+                'user' => $user('mahasiswa2@teammatch.ac.id'),
+                'role' => 'Frontend Engineer',
+                'message' => 'Halo Fajar, saya Raka. Terbiasa dengan React, TypeScript, dan Tailwind CSS untuk dashboard monitoring real-time.',
+                'status' => RequestStatus::PENDING,
+                'cancel_reason' => null,
+            ],
+            [
+                'team' => $team('Tim MediBridge AI'),
+                'user' => $user('mahasiswa2@teammatch.ac.id'),
+                'role' => 'Frontend Developer',
+                'message' => 'Tertarik berkontribusi di halaman konsultasi pasien menggunakan React.',
+                'status' => RequestStatus::CANCELLED,
+                'cancel_reason' => 'Memprioritaskan lamaran di kompetisi COMPFEST & GEMASTIK',
+            ],
+            [
+                'team' => $team('Tim MediBridge AI'),
+                'user' => $user('mahasiswa20@teammatch.ac.id'),
+                'role' => 'UI/UX Designer',
+                'message' => 'Halo Farhan, saya Clarissa. Fokus di riset pengalaman pengguna dan aksesibilitas aplikasi kesehatan.',
+                'status' => RequestStatus::PENDING,
+                'cancel_reason' => null,
+            ],
+            [
+                'team' => $team('Tim KoperasiGo'),
+                'user' => $user('mahasiswa23@teammatch.ac.id'),
+                'role' => 'Mobile Developer',
+                'message' => 'Saya Ilham, fokus Flutter & Kotlin. Siap membangun aplikasi pemesanan anggota koperasi untuk KMI Expo.',
+                'status' => RequestStatus::PENDING,
+                'cancel_reason' => null,
+            ],
+            [
+                'team' => $team('Tim KoperasiGo'),
+                'user' => $user('mahasiswa27@teammatch.ac.id'),
+                'role' => 'Fullstack Developer',
+                'message' => 'Halo Bima, saya Fajar dengan pengalaman Laravel & PostgreSQL; siap bantu MVP dashboard kasir koperasi.',
+                'status' => RequestStatus::PENDING,
+                'cancel_reason' => null,
+            ],
         ];
 
         $joinRequests = [];
@@ -170,6 +250,70 @@ class DemoInteractionSeeder extends Seeder
                 'message' => 'Halo Dimas, apakah berkenan membantu wireframe aplikasi UMKM di tim kami?',
                 'status' => RequestStatus::EXPIRED,
                 'expires_at' => $todayUtc->subDays(2)->setTime(16, 59),
+            ],
+            [
+                'team' => $team('Tim DataPulse Analytics'),
+                'receiver' => $user('mahasiswa6@teammatch.ac.id'),
+                'role' => 'Dashboard Developer',
+                'message' => 'Halo Bagas, kami mencari engineer untuk menyiapkan API & dashboard visualisasi Satria Data 2026.',
+                'status' => RequestStatus::PENDING,
+                'expires_at' => CarbonImmutable::now('UTC')->addHours(12),
+            ],
+            [
+                'team' => $team('Tim KoperasiGo'),
+                'receiver' => $user('mahasiswa6@teammatch.ac.id'),
+                'role' => 'Fullstack Developer',
+                'message' => 'Halo Bagas, pengalaman Docker & PostgreSQL kamu sangat membantu arsitektur SaaS KoperasiGo.',
+                'status' => RequestStatus::PENDING,
+                'expires_at' => $todayUtc->addDays(3)->setTime(16, 59),
+            ],
+            [
+                'team' => $team('Tim PlayVerse Studio'),
+                'receiver' => $user('mahasiswa1@teammatch.ac.id'),
+                'role' => 'Backend Developer',
+                'message' => 'Halo Nadia, yuk gabung di Tim PlayVerse Studio untuk merancang API leaderboard & progres belajar.',
+                'status' => RequestStatus::PENDING,
+                'expires_at' => CarbonImmutable::now('UTC')->addHours(18),
+            ],
+            [
+                'team' => $team('Tim EcoTrack Campus'),
+                'receiver' => $user('mahasiswa2@teammatch.ac.id'),
+                'role' => 'Backend & Cloud Engineer',
+                'message' => 'Halo Raka, kami mengundangmu berkolaborasi di GreenTech Campus Challenge 2026.',
+                'status' => RequestStatus::PENDING,
+                'expires_at' => $todayUtc->addDays(3)->setTime(16, 59),
+            ],
+            [
+                'team' => $team('Tim Quantix Prediksi'),
+                'receiver' => $user('mahasiswa7@teammatch.ac.id'),
+                'role' => 'ML Engineer',
+                'message' => 'Halo Salsabila, pengalaman NLP & ML kamu cocok sekali untuk optimasi model risiko di Tim Quantix Prediksi.',
+                'status' => RequestStatus::PENDING,
+                'expires_at' => $todayUtc->addDays(2)->setTime(16, 59),
+            ],
+            [
+                'team' => $team('Tim CloudForge Ops'),
+                'receiver' => $user('mahasiswa26@teammatch.ac.id'),
+                'role' => 'Frontend Engineer',
+                'message' => 'Halo Sekar, portofolio React & Next.js kamu sangat pas untuk dashboard observabilitas kami di COMPFEST.',
+                'status' => RequestStatus::PENDING,
+                'expires_at' => $todayUtc->addDays(3)->setTime(16, 59),
+            ],
+            [
+                'team' => $team('Tim MediBridge AI'),
+                'receiver' => $user('mahasiswa9@teammatch.ac.id'),
+                'role' => 'UI/UX Designer',
+                'message' => 'Halo Putri, maukah membantu merancang alur triase klinis yang ramah pengguna?',
+                'status' => RequestStatus::REJECTED,
+                'expires_at' => $todayUtc->addDays(2)->setTime(16, 59),
+            ],
+            [
+                'team' => $team('Tim DataPulse Analytics'),
+                'receiver' => $user('mahasiswa14@teammatch.ac.id'),
+                'role' => 'Data Engineer',
+                'message' => 'Halo Nabila, kami membutuhkan dukungan pipeline data untuk persiapan Satria Data.',
+                'status' => RequestStatus::EXPIRED,
+                'expires_at' => $todayUtc->subDays(1)->setTime(16, 59),
             ],
         ];
 
@@ -242,6 +386,54 @@ class DemoInteractionSeeder extends Seeder
                 'status' => RequestStatus::REJECTED,
                 'expires_at' => $todayUtc->subDays(1)->setTime(16, 59),
             ],
+            [
+                'team' => $team('Tim Quantix Prediksi'),
+                'lecturer' => $user('dosen5@teammatch.ac.id'),
+                'message' => 'Yth. Ibu Dr. Ratna Dewi Kartika, kami memohon bimbingan Ibu untuk riset analitik Satria Data 2026.',
+                'rejection_reason' => null,
+                'status' => RequestStatus::PENDING,
+                'expires_at' => $todayUtc->addDays(3)->setTime(16, 59),
+            ],
+            [
+                'team' => $team('Tim CloudForge Ops'),
+                'lecturer' => $user('dosen9@teammatch.ac.id'),
+                'message' => 'Yth. Bapak Dr. Rizky Ramadhan, kami dari Tim CloudForge Ops memohon kesediaan Bapak membimbing proyek arsitektur cloud kami di COMPFEST 2026.',
+                'rejection_reason' => null,
+                'status' => RequestStatus::PENDING,
+                'expires_at' => $todayUtc->addDays(3)->setTime(16, 59),
+            ],
+            [
+                'team' => $team('Tim DataPulse Analytics'),
+                'lecturer' => $user('dosen12@teammatch.ac.id'),
+                'message' => 'Yth. Ibu Dr. Kartika Sari, mohon bimbingan Ibu untuk pemodelan time-series Satria Data 2026.',
+                'rejection_reason' => null,
+                'status' => RequestStatus::ACCEPTED,
+                'expires_at' => $todayUtc->addDays(2)->setTime(16, 59),
+            ],
+            [
+                'team' => $team('Tim PlayVerse Studio'),
+                'lecturer' => $user('dosen9@teammatch.ac.id'),
+                'message' => 'Yth. Bapak Dr. Rizky Ramadhan, kami memohon bimbingan Bapak untuk aplikasi mobile gamifikasi Hology 2026.',
+                'rejection_reason' => null,
+                'status' => RequestStatus::ACCEPTED,
+                'expires_at' => $todayUtc->addDays(2)->setTime(16, 59),
+            ],
+            [
+                'team' => $team('Tim EcoTrack Campus'),
+                'lecturer' => $user('dosen10@teammatch.ac.id'),
+                'message' => 'Yth. Prof. Indah Lestari, mohon bimbingan Ibu untuk inovasi pemantauan energi GreenTech Campus Challenge 2026.',
+                'rejection_reason' => null,
+                'status' => RequestStatus::ACCEPTED,
+                'expires_at' => $todayUtc->addDays(2)->setTime(16, 59),
+            ],
+            [
+                'team' => $team('Tim KoperasiGo'),
+                'lecturer' => $user('dosen8@teammatch.ac.id'),
+                'message' => 'Yth. Bapak Dr. Eko Saputra, kami memohon bimbingan Bapak untuk validasi model bisnis KMI Expo 2026.',
+                'rejection_reason' => 'Kuota bimbingan penuh; silakan koordinasi dengan Pak Bagus Setiawan untuk strategi pitching.',
+                'status' => RequestStatus::REJECTED,
+                'expires_at' => $todayUtc->subDays(1)->setTime(16, 59),
+            ],
         ];
 
         $advisorRequests = [];
@@ -278,6 +470,16 @@ class DemoInteractionSeeder extends Seeder
             ['request_user' => 'mahasiswa2@teammatch.ac.id', 'candidate' => 'mahasiswa8@teammatch.ac.id', 'team' => 'Tim Karsa Nusantara'],
             ['request_user' => 'mahasiswa10@teammatch.ac.id', 'candidate' => 'mahasiswa8@teammatch.ac.id', 'team' => 'Tim AgroSense IoT'],
             ['request_user' => 'mahasiswa10@teammatch.ac.id', 'candidate' => 'mahasiswa11@teammatch.ac.id', 'team' => 'Tim AgroSense IoT'],
+            ['request_user' => 'mahasiswa6@teammatch.ac.id', 'candidate' => 'mahasiswa6@teammatch.ac.id', 'team' => 'Tim EcoTrack Campus'],
+            ['request_user' => 'mahasiswa6@teammatch.ac.id', 'candidate' => 'mahasiswa6@teammatch.ac.id', 'team' => 'Tim CloudForge Ops'],
+            ['request_user' => 'mahasiswa1@teammatch.ac.id', 'candidate' => 'mahasiswa1@teammatch.ac.id', 'team' => 'Tim MediBridge AI'],
+            ['request_user' => 'mahasiswa1@teammatch.ac.id', 'candidate' => 'mahasiswa1@teammatch.ac.id', 'team' => 'Tim DataPulse Analytics'],
+            ['request_user' => 'mahasiswa20@teammatch.ac.id', 'candidate' => 'mahasiswa20@teammatch.ac.id', 'team' => 'Tim MediBridge AI'],
+            ['request_user' => 'mahasiswa23@teammatch.ac.id', 'candidate' => 'mahasiswa23@teammatch.ac.id', 'team' => 'Tim KoperasiGo'],
+            ['request_user' => 'mahasiswa27@teammatch.ac.id', 'candidate' => 'mahasiswa27@teammatch.ac.id', 'team' => 'Tim KoperasiGo'],
+            ['request_user' => 'mahasiswa22@teammatch.ac.id', 'candidate' => 'mahasiswa6@teammatch.ac.id', 'team' => 'Tim DataPulse Analytics'],
+            ['request_user' => 'mahasiswa27@teammatch.ac.id', 'candidate' => 'mahasiswa26@teammatch.ac.id', 'team' => 'Tim CloudForge Ops'],
+            ['request_user' => 'mahasiswa3@teammatch.ac.id', 'candidate' => 'mahasiswa7@teammatch.ac.id', 'team' => 'Tim Quantix Prediksi'],
         ];
 
         foreach ($recommendationPairs as $pair) {
@@ -318,6 +520,12 @@ class DemoInteractionSeeder extends Seeder
         $educraft = $team('Tim EduCraft');
         $vision = $team('Tim VisionAI');
         $agro = $team('Tim AgroSense IoT');
+        $datapulse = $team('Tim DataPulse Analytics');
+        $ecotrack = $team('Tim EcoTrack Campus');
+        $cloudforge = $team('Tim CloudForge Ops');
+        $playverse = $team('Tim PlayVerse Studio');
+        $koperasigo = $team('Tim KoperasiGo');
+        $quantix = $team('Tim Quantix Prediksi');
 
         $notificationsData = [
             [
@@ -463,6 +671,78 @@ class DemoInteractionSeeder extends Seeder
                     'entity_id' => $advisorRequests['Tim EduCraft:dosen3@teammatch.ac.id']->id,
                 ],
                 'read_at' => $todayUtc->subDay()->setTime(14, 0),
+            ],
+            [
+                'user' => $user('mahasiswa6@teammatch.ac.id'),
+                'type' => 'invitation_received',
+                'title' => "Undangan Bergabung dari {$datapulse->name}",
+                'message' => "Tiara Kusuma Dewi mengundang kamu bergabung sebagai Dashboard Developer di {$datapulse->name}.",
+                'data' => [
+                    'url' => '/recruitment?tab=invitations',
+                    'entity_type' => 'invitation',
+                    'entity_id' => $invitations['Tim DataPulse Analytics:mahasiswa6@teammatch.ac.id']->id,
+                ],
+                'read_at' => null,
+            ],
+            [
+                'user' => $user('mahasiswa6@teammatch.ac.id'),
+                'type' => 'invitation_received',
+                'title' => "Undangan Bergabung dari {$koperasigo->name}",
+                'message' => "Bima Arya Wijaya mengundang kamu bergabung sebagai Fullstack Developer di {$koperasigo->name}.",
+                'data' => [
+                    'url' => '/recruitment?tab=invitations',
+                    'entity_type' => 'invitation',
+                    'entity_id' => $invitations['Tim KoperasiGo:mahasiswa6@teammatch.ac.id']->id,
+                ],
+                'read_at' => null,
+            ],
+            [
+                'user' => $user('mahasiswa1@teammatch.ac.id'),
+                'type' => 'invitation_received',
+                'title' => "Undangan Bergabung dari {$playverse->name}",
+                'message' => "Ilham Pratama mengundang kamu bergabung sebagai Backend Developer di {$playverse->name}.",
+                'data' => [
+                    'url' => '/recruitment?tab=invitations',
+                    'entity_type' => 'invitation',
+                    'entity_id' => $invitations['Tim PlayVerse Studio:mahasiswa1@teammatch.ac.id']->id,
+                ],
+                'read_at' => null,
+            ],
+            [
+                'user' => $user('mahasiswa21@teammatch.ac.id'),
+                'type' => 'join_request_received',
+                'title' => "Lamaran Baru untuk {$ecotrack->name}",
+                'message' => "Bagas Pratama Wibowo melamar posisi Backend & Cloud Engineer pada tim {$ecotrack->name}.",
+                'data' => [
+                    'url' => "/teams/{$ecotrack->id}?tab=recruitment",
+                    'entity_type' => 'join_request',
+                    'entity_id' => $joinRequests['Tim EcoTrack Campus:mahasiswa6@teammatch.ac.id']->id,
+                ],
+                'read_at' => null,
+            ],
+            [
+                'user' => $user('dosen5@teammatch.ac.id'),
+                'type' => 'advisor_request_received',
+                'title' => "Pengajuan Pembimbingan dari {$quantix->name}",
+                'message' => "Aulia Zahra Khairunnisa mengajukan pembimbingan untuk tim {$quantix->name}.",
+                'data' => [
+                    'url' => '/lecturer/advisor-requests',
+                    'entity_type' => 'advisor_request',
+                    'entity_id' => $advisorRequests['Tim Quantix Prediksi:dosen5@teammatch.ac.id']->id,
+                ],
+                'read_at' => null,
+            ],
+            [
+                'user' => $user('dosen9@teammatch.ac.id'),
+                'type' => 'advisor_request_received',
+                'title' => "Pengajuan Pembimbingan dari {$cloudforge->name}",
+                'message' => "Fajar Ramadhan mengajukan pembimbingan untuk tim {$cloudforge->name}.",
+                'data' => [
+                    'url' => '/lecturer/advisor-requests',
+                    'entity_type' => 'advisor_request',
+                    'entity_id' => $advisorRequests['Tim CloudForge Ops:dosen9@teammatch.ac.id']->id,
+                ],
+                'read_at' => null,
             ],
         ];
 
