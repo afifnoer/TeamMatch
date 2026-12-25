@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Skill;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreSkillRequest extends FormRequest
@@ -13,11 +15,15 @@ class StoreSkillRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $category = trim((string) $this->input('category', ''));
+        $rawName = $this->input('name', '');
+        $rawCategory = $this->input('category', '');
+
+        $name = is_string($rawName) ? (string) preg_replace('/\s+/', ' ', trim($rawName)) : '';
+        $category = is_string($rawCategory) ? trim($rawCategory) : '';
 
         $this->merge([
-            'name' => (string) preg_replace('/\s+/', ' ', trim((string) $this->input('name', ''))),
-            'category' => $category === '' ? null : $category,
+            'name' => $name,
+            'category' => $category === '' ? 'Lainnya' : $category,
         ]);
     }
 
@@ -27,8 +33,19 @@ class StoreSkillRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'min:2', 'max:100', 'unique:skills,name'],
-            'category' => ['nullable', 'string', 'max:80'],
+            'name' => [
+                'required',
+                'string',
+                'min:2',
+                'max:100',
+                'unique:skills,name',
+                static function (string $attribute, mixed $value, Closure $fail): void {
+                    if (is_string($value) && Skill::query()->whereRaw('LOWER(name) = ?', [mb_strtolower($value)])->exists()) {
+                        $fail('Keahlian dengan nama tersebut sudah ada.');
+                    }
+                },
+            ],
+            'category' => ['required', 'string', 'max:80'],
         ];
     }
 

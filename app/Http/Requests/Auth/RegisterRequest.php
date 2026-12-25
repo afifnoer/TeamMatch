@@ -14,12 +14,20 @@ class RegisterRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
+        $payload = [
             'name' => $this->normalizeWhitespace($this->input('name')),
-            'email' => strtolower(trim((string) $this->input('email', ''))),
-            'nim' => trim((string) $this->input('nim', '')),
             'prodi' => $this->normalizeWhitespace($this->input('prodi')),
-        ]);
+        ];
+
+        if (is_string($this->input('email'))) {
+            $payload['email'] = strtolower(trim($this->input('email')));
+        }
+
+        if (is_string($this->input('nim'))) {
+            $payload['nim'] = trim($this->input('nim'));
+        }
+
+        $this->merge($payload);
     }
 
     /**
@@ -58,6 +66,10 @@ class RegisterRequest extends FormRequest
 
     private function normalizeWhitespace(mixed $value): string
     {
-        return (string) preg_replace('/\s+/', ' ', trim((string) ($value ?? '')));
+        if (! is_string($value)) {
+            return '';
+        }
+
+        return (string) preg_replace('/\s+/', ' ', trim($value));
     }
 }

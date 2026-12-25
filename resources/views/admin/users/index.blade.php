@@ -19,15 +19,15 @@
 
     <div
         x-data="{
-            editModalOpen: false,
-            editUrl: '',
-            editName: '',
-            editEmail: '',
-            editRole: '',
-            editProdi: '',
-            editExpertise: '',
-            editAdvisingStatus: 'AVAILABLE',
-            editBio: '',
+            editModalOpen: {{ $errors->any() && old('edit_action_url') ? 'true' : 'false' }},
+            editUrl: @js(old('edit_action_url', '')),
+            editName: @js(old('name', '')),
+            editEmail: @js(old('email', '')),
+            editRole: @js(old('edit_user_role', '')),
+            editProdi: @js(old('prodi', '')),
+            editExpertise: @js(old('expertise', '')),
+            editAdvisingStatus: @js(old('advising_status', 'AVAILABLE')),
+            editBio: @js(old('bio', '')),
             openEditModal(user) {
                 this.editUrl = user.update_url;
                 this.editName = user.name;
@@ -277,20 +277,31 @@
                 <form method="POST" :action="editUrl">
                     @csrf
                     @method('PUT')
+                    <input type="hidden" name="edit_action_url" :value="editUrl">
+                    <input type="hidden" name="edit_user_role" :value="editRole">
                     <div class="space-y-4 p-5 sm:p-6">
                         <h3 class="text-base font-bold text-ink-primary">Edit Data Akun</h3>
 
                         <div>
                             <label for="edit_user_name" class="block text-xs font-semibold text-ink-primary">Nama Lengkap</label>
                             <input id="edit_user_name" name="name" type="text" x-model="editName" required class="mt-1.5 block h-10 w-full rounded-lg border border-border-subtle px-3 text-sm text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint">
+                            @error('name')
+                                <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                            @enderror
                         </div>
                         <div>
                             <label for="edit_user_email" class="block text-xs font-semibold text-ink-primary">Email</label>
                             <input id="edit_user_email" name="email" type="email" x-model="editEmail" required class="mt-1.5 block h-10 w-full rounded-lg border border-border-subtle px-3 text-sm text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint">
+                            @error('email')
+                                <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                            @enderror
                         </div>
                         <div>
                             <label for="edit_user_password" class="block text-xs font-semibold text-ink-primary">Password Baru (Opsional)</label>
                             <input id="edit_user_password" name="password" type="password" placeholder="Kosongkan jika tidak ingin mengubah" class="mt-1.5 block h-10 w-full rounded-lg border border-border-subtle px-3 text-sm text-ink-primary placeholder:text-slate-400 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint">
+                            @error('password')
+                                <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <template x-if="editRole === 'lecturer'">

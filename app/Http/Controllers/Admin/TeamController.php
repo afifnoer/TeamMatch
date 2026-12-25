@@ -33,10 +33,15 @@ class TeamController extends Controller
      */
     public function index(Request $request): View
     {
-        $search = trim((string) $request->query('q', ''));
-        $competitionId = $request->filled('competition_id') ? (int) $request->query('competition_id') : null;
-        $status = strtoupper(trim((string) $request->query('status', '')));
-        $hasAdvisor = trim((string) $request->query('has_advisor', ''));
+        $rawSearch = $request->query('q', '');
+        $rawCompetitionId = $request->query('competition_id');
+        $rawStatus = $request->query('status', '');
+        $rawHasAdvisor = $request->query('has_advisor', '');
+
+        $search = is_string($rawSearch) ? trim($rawSearch) : '';
+        $competitionId = is_scalar($rawCompetitionId) && (string) $rawCompetitionId !== '' ? (int) $rawCompetitionId : null;
+        $status = is_string($rawStatus) ? strtoupper(trim($rawStatus)) : '';
+        $hasAdvisor = is_string($rawHasAdvisor) ? trim($rawHasAdvisor) : '';
 
         $query = Team::query()
             ->with([
@@ -48,7 +53,7 @@ class TeamController extends Controller
             ->orderByDesc('created_at');
 
         if ($search !== '') {
-            $pattern = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $search).'%';
+            $pattern = '%'.addcslashes($search, '\\%_').'%';
             $query->where(static function ($nested) use ($pattern): void {
                 $nested->where('name', 'ilike', $pattern)
                     ->orWhereHas('leader', static fn ($q) => $q->where('name', 'ilike', $pattern))
@@ -124,9 +129,18 @@ class TeamController extends Controller
 
         $reason = (string) $request->validated('reason');
 
-        $notFound = DB::transaction(function () use ($team, $user): bool {
+        /** @var array{error: ?string, level: string, leader_id: int} $removeResult */
+        $removeResult = DB::transaction(function () use ($team, $user): array {
             /** @var Team $lockedTeam */
             $lockedTeam = Team::query()->whereKey($team->id)->lockForUpdate()->firstOrFail();
+
+            if ((int) $lockedTeam->leader_id === (int) $user->id) {
+                return [
+                    'error' => 'Ketua Tim tidak dapat dikeluarkan secara langsung. Gunakan aksi Bubarkan Tim jika tim bermasalah.',
+                    'level' => 'warning',
+                    'leader_id' => (int) $lockedTeam->leader_id,
+                ];
+            }
 
             /** @var TeamMember|null $membership */
             $membership = $lockedTeam->activeMembers()
@@ -134,7 +148,11 @@ class TeamController extends Controller
                 ->first();
 
             if ($membership === null) {
-                return true;
+                return [
+                    'error' => 'Pengguna tersebut bukan anggota aktif di tim ini.',
+                    'level' => 'error',
+                    'leader_id' => (int) $lockedTeam->leader_id,
+                ];
             }
 
             $membership->update([
@@ -144,11 +162,15 @@ class TeamController extends Controller
 
             $this->removeFromTeamConversation($lockedTeam, $user->id);
 
-            return false;
+            return [
+                'error' => null,
+                'level' => 'success',
+                'leader_id' => (int) $lockedTeam->leader_id,
+            ];
         });
 
-        if ($notFound) {
-            return back()->with('error', 'Pengguna tersebut bukan anggota aktif di tim ini.');
+        if ($removeResult['error'] !== null) {
+            return back()->with($removeResult['level'], $removeResult['error']);
         }
 
         $this->auditLogService->record(
@@ -184,7 +206,7 @@ class TeamController extends Controller
         );
 
         $this->notificationService->send(
-            user: $team->leader_id,
+            user: $removeResult['leader_id'],
             type: 'admin_member_removed',
             title: "Intervensi Admin pada {$team->name}",
             message: "Admin mengeluarkan {$user->name} dari tim {$team->name}. Alasan: {$reason}",
@@ -328,6 +350,9 @@ class TeamController extends Controller
 
         Cache::forget('landing:public_data');
         RecommendationCacheInvalidator::invalidateForCompetition($competitionId);
+        foreach ($summary['notify_ids'] as $affectedUserId) {
+            RecommendationCacheInvalidator::invalidateForUser($affectedUserId);
+        }
 
         if ($summary['notify_ids'] !== []) {
             $this->notificationService->sendMany(

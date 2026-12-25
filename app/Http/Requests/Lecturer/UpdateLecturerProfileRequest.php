@@ -17,21 +17,21 @@ class UpdateLecturerProfileRequest extends FormRequest
     {
         $payload = [];
 
-        if ($this->has('prodi')) {
-            $payload['prodi'] = (string) preg_replace('/\s+/', ' ', trim((string) $this->input('prodi')));
+        if (is_string($this->input('prodi'))) {
+            $payload['prodi'] = (string) preg_replace('/\s+/', ' ', trim($this->input('prodi')));
         }
 
-        if ($this->has('expertise')) {
-            $payload['expertise'] = trim((string) $this->input('expertise'));
+        if (is_string($this->input('expertise'))) {
+            $payload['expertise'] = trim($this->input('expertise'));
         }
 
-        if ($this->has('bio')) {
-            $bio = trim((string) $this->input('bio'));
+        if (is_string($this->input('bio'))) {
+            $bio = trim($this->input('bio'));
             $payload['bio'] = $bio === '' ? null : $bio;
         }
 
-        if ($this->has('advising_status')) {
-            $payload['advising_status'] = strtoupper(trim((string) $this->input('advising_status')));
+        if (is_string($this->input('advising_status'))) {
+            $payload['advising_status'] = strtoupper(trim($this->input('advising_status')));
         }
 
         if ($payload !== []) {

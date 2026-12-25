@@ -8,6 +8,7 @@ use App\Enums\RequestStatus;
 use App\Enums\TeamMemberStatus;
 use App\Enums\TeamStatus;
 use App\Exceptions\RecruitmentException;
+use App\Models\Conversation;
 use App\Models\ConversationMember;
 use App\Models\Invitation;
 use App\Models\JoinRequest;
@@ -137,32 +138,42 @@ class RecruitmentService
      */
     public function cancelJoinRequest(JoinRequest $joinRequest, User $student): JoinRequest
     {
-        if ($joinRequest->status !== RequestStatus::PENDING) {
-            throw new RecruitmentException('Hanya permintaan gabung berstatus menunggu (PENDING) yang dapat dibatalkan.', 'warning');
-        }
+        /** @var JoinRequest $cancelled */
+        $cancelled = DB::transaction(function () use ($joinRequest): JoinRequest {
+            /** @var JoinRequest $lockedRequest */
+            $lockedRequest = JoinRequest::query()
+                ->whereKey($joinRequest->id)
+                ->with('team')
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $joinRequest->loadMissing('team');
+            if ($lockedRequest->status !== RequestStatus::PENDING) {
+                throw new RecruitmentException('Hanya permintaan gabung berstatus menunggu (PENDING) yang dapat dibatalkan.', 'warning');
+            }
 
-        $joinRequest->update([
-            'status' => RequestStatus::CANCELLED,
-            'cancel_reason' => 'Dibatalkan oleh pemohon',
-        ]);
+            $lockedRequest->update([
+                'status' => RequestStatus::CANCELLED,
+                'cancel_reason' => 'Dibatalkan oleh pemohon',
+            ]);
 
-        if ($joinRequest->team) {
+            return $lockedRequest;
+        });
+
+        if ($cancelled->team) {
             $this->notificationService->send(
-                user: $joinRequest->team->leader_id,
+                user: $cancelled->team->leader_id,
                 type: 'join_request_cancelled',
-                title: "Lamaran Dibatalkan di {$joinRequest->team->name}",
-                message: "{$student->name} membatalkan permintaan gabung untuk posisi {$joinRequest->role_name}.",
+                title: "Lamaran Dibatalkan di {$cancelled->team->name}",
+                message: "{$student->name} membatalkan permintaan gabung untuk posisi {$cancelled->role_name}.",
                 data: [
-                    'url' => route('teams.show', ['team' => $joinRequest->team, 'tab' => 'recruitment'], false),
+                    'url' => route('teams.show', ['team' => $cancelled->team, 'tab' => 'recruitment'], false),
                     'entity_type' => 'join_request',
-                    'entity_id' => $joinRequest->id,
+                    'entity_id' => $cancelled->id,
                 ],
             );
         }
 
-        return $joinRequest;
+        return $cancelled;
     }
 
     /**
@@ -170,31 +181,41 @@ class RecruitmentService
      */
     public function rejectJoinRequest(JoinRequest $joinRequest, User $leader): JoinRequest
     {
-        if ($joinRequest->status !== RequestStatus::PENDING) {
-            throw new RecruitmentException('Permintaan gabung ini sudah diproses sebelumnya.', 'warning');
-        }
+        /** @var JoinRequest $rejected */
+        $rejected = DB::transaction(function () use ($joinRequest): JoinRequest {
+            /** @var JoinRequest $lockedRequest */
+            $lockedRequest = JoinRequest::query()
+                ->whereKey($joinRequest->id)
+                ->with('team')
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $joinRequest->loadMissing('team');
+            if ($lockedRequest->status !== RequestStatus::PENDING) {
+                throw new RecruitmentException('Permintaan gabung ini sudah diproses sebelumnya.', 'warning');
+            }
 
-        $joinRequest->update([
-            'status' => RequestStatus::REJECTED,
-        ]);
+            $lockedRequest->update([
+                'status' => RequestStatus::REJECTED,
+            ]);
 
-        $teamName = $joinRequest->team?->name ?? 'tim tujuan';
+            return $lockedRequest;
+        });
+
+        $teamName = $rejected->team?->name ?? 'tim tujuan';
 
         $this->notificationService->send(
-            user: $joinRequest->user_id,
+            user: $rejected->user_id,
             type: 'join_request_rejected',
             title: "Lamaran ke {$teamName} Ditolak",
-            message: "Ketua Tim {$teamName} menolak permintaan gabung kamu untuk posisi {$joinRequest->role_name}.",
+            message: "Ketua Tim {$teamName} menolak permintaan gabung kamu untuk posisi {$rejected->role_name}.",
             data: [
                 'url' => route('recruitment.index', ['tab' => 'applications'], false),
                 'entity_type' => 'join_request',
-                'entity_id' => $joinRequest->id,
+                'entity_id' => $rejected->id,
             ],
         );
 
-        return $joinRequest;
+        return $rejected;
     }
 
     /**
@@ -405,6 +426,15 @@ class RecruitmentService
             throw new RecruitmentException('Kandidat sudah tergabung aktif di tim lain pada kompetisi ini.');
         }
 
+        // Lazy-expire undangan PENDING yang sudah melewati expires_at agar ketua dapat mengundang ulang segera
+        Invitation::query()
+            ->where('team_id', $team->id)
+            ->where('receiver_id', $receiver->id)
+            ->where('status', RequestStatus::PENDING->value)
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<=', now())
+            ->update(['status' => RequestStatus::EXPIRED->value]);
+
         $hasPendingInvitation = Invitation::query()
             ->where('team_id', $team->id)
             ->where('receiver_id', $receiver->id)
@@ -474,31 +504,41 @@ class RecruitmentService
      */
     public function cancelInvitation(Invitation $invitation, User $leader): Invitation
     {
-        if ($invitation->status !== RequestStatus::PENDING) {
-            throw new RecruitmentException('Hanya undangan berstatus menunggu (PENDING) yang dapat dibatalkan.', 'warning');
-        }
+        /** @var Invitation $cancelled */
+        $cancelled = DB::transaction(function () use ($invitation): Invitation {
+            /** @var Invitation $lockedInvitation */
+            $lockedInvitation = Invitation::query()
+                ->whereKey($invitation->id)
+                ->with('team')
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $invitation->loadMissing('team');
+            if ($lockedInvitation->status !== RequestStatus::PENDING) {
+                throw new RecruitmentException('Hanya undangan berstatus menunggu (PENDING) yang dapat dibatalkan.', 'warning');
+            }
 
-        $invitation->update([
-            'status' => RequestStatus::CANCELLED,
-        ]);
+            $lockedInvitation->update([
+                'status' => RequestStatus::CANCELLED,
+            ]);
 
-        $teamName = $invitation->team?->name ?? 'tim pengundang';
+            return $lockedInvitation;
+        });
+
+        $teamName = $cancelled->team?->name ?? 'tim pengundang';
 
         $this->notificationService->send(
-            user: $invitation->receiver_id,
+            user: $cancelled->receiver_id,
             type: 'invitation_cancelled',
             title: "Undangan dari {$teamName} Dibatalkan",
-            message: "Ketua Tim {$teamName} membatalkan undangan untuk posisi {$invitation->role_name}.",
+            message: "Ketua Tim {$teamName} membatalkan undangan untuk posisi {$cancelled->role_name}.",
             data: [
                 'url' => route('recruitment.index', ['tab' => 'invitations'], false),
                 'entity_type' => 'invitation',
-                'entity_id' => $invitation->id,
+                'entity_id' => $cancelled->id,
             ],
         );
 
-        return $invitation;
+        return $cancelled;
     }
 
     /**
@@ -506,37 +546,50 @@ class RecruitmentService
      */
     public function rejectInvitation(Invitation $invitation, User $receiver): Invitation
     {
-        if ($invitation->status !== RequestStatus::PENDING) {
-            throw new RecruitmentException('Undangan ini sudah diproses sebelumnya.', 'warning');
-        }
-
-        if ($invitation->expires_at !== null && $invitation->expires_at->isPast()) {
-            $invitation->update(['status' => RequestStatus::EXPIRED]);
+        if ($invitation->status === RequestStatus::PENDING && $invitation->expires_at !== null && $invitation->expires_at->isPast()) {
+            Invitation::query()
+                ->whereKey($invitation->id)
+                ->where('status', RequestStatus::PENDING->value)
+                ->update(['status' => RequestStatus::EXPIRED->value]);
 
             throw new RecruitmentException('Undangan ini telah kedaluwarsa.', 'warning');
         }
 
-        $invitation->loadMissing('team');
+        /** @var Invitation $rejected */
+        $rejected = DB::transaction(function () use ($invitation): Invitation {
+            /** @var Invitation $lockedInvitation */
+            $lockedInvitation = Invitation::query()
+                ->whereKey($invitation->id)
+                ->with('team')
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $invitation->update([
-            'status' => RequestStatus::REJECTED,
-        ]);
+            if ($lockedInvitation->status !== RequestStatus::PENDING) {
+                throw new RecruitmentException('Undangan ini sudah diproses sebelumnya.', 'warning');
+            }
 
-        if ($invitation->team) {
+            $lockedInvitation->update([
+                'status' => RequestStatus::REJECTED,
+            ]);
+
+            return $lockedInvitation;
+        });
+
+        if ($rejected->team) {
             $this->notificationService->send(
-                user: $invitation->team->leader_id,
+                user: $rejected->team->leader_id,
                 type: 'invitation_rejected',
-                title: "Undangan Ditolak di {$invitation->team->name}",
-                message: "{$receiver->name} menolak undangan untuk posisi {$invitation->role_name}.",
+                title: "Undangan Ditolak di {$rejected->team->name}",
+                message: "{$receiver->name} menolak undangan untuk posisi {$rejected->role_name}.",
                 data: [
-                    'url' => route('teams.show', ['team' => $invitation->team, 'tab' => 'recruitment'], false),
+                    'url' => route('teams.show', ['team' => $rejected->team, 'tab' => 'recruitment'], false),
                     'entity_type' => 'invitation',
-                    'entity_id' => $invitation->id,
+                    'entity_id' => $rejected->id,
                 ],
             );
         }
 
-        return $invitation;
+        return $rejected;
     }
 
     /**
@@ -738,19 +791,24 @@ class RecruitmentService
 
     private function addToTeamConversation(Team $team, int $userId): void
     {
-        $conversationId = $team->conversation()->value('id');
+        $conversation = $team->conversation()->first();
 
-        if ($conversationId !== null) {
-            ConversationMember::query()->firstOrCreate(
-                [
-                    'conversation_id' => $conversationId,
-                    'user_id' => $userId,
-                ],
-                [
-                    'joined_at' => now(),
-                ]
+        if ($conversation === null) {
+            $conversation = Conversation::query()->firstOrCreate(
+                ['team_id' => $team->id],
+                ['competition_id' => $team->competition_id]
             );
         }
+
+        ConversationMember::query()->firstOrCreate(
+            [
+                'conversation_id' => $conversation->id,
+                'user_id' => $userId,
+            ],
+            [
+                'joined_at' => now(),
+            ]
+        );
     }
 
     /**
@@ -759,7 +817,7 @@ class RecruitmentService
      *
      * @return list<array{leader_id: int, team_id: int, team_name: string, student_name: string, kind: string}>
      */
-    private function autoCancelOtherPendingInSameCompetition(
+    public function autoCancelOtherPendingInSameCompetition(
         User $user,
         Team $acceptedTeam,
         ?int $excludeJoinRequestId,
@@ -824,7 +882,7 @@ class RecruitmentService
     /**
      * @param  list<array{leader_id: int, team_id: int, team_name: string, student_name: string, kind: string}>  $affectedNotifications
      */
-    private function dispatchAutoCancelNotifications(array $affectedNotifications): void
+    public function dispatchAutoCancelNotifications(array $affectedNotifications): void
     {
         foreach ($affectedNotifications as $item) {
             $label = $item['kind'] === 'join_request' ? 'Lamaran' : 'Undangan';

@@ -11,10 +11,12 @@ use App\Models\TeamMember;
 use App\Models\User;
 use App\Observers\AuditActivityObserver;
 use App\Services\RuleBasedRecommendationService;
+use App\View\Composers\AppLayoutComposer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -36,11 +38,15 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
-        RateLimiter::for('auth', function (Request $request): Limit {
-            $identifier = $request->user()?->id
-                ?? strtolower(trim((string) $request->input('email', 'guest')));
+        RateLimiter::for('auth', function (Request $request): array {
+            $rawEmail = $request->input('email', 'guest');
+            $emailPart = is_string($rawEmail) ? strtolower(trim($rawEmail)) : 'guest';
+            $identifier = $request->user()?->id ?? ($emailPart !== '' ? $emailPart : 'guest');
 
-            return Limit::perMinute(5)->by($identifier.'|'.$request->ip());
+            return [
+                Limit::perMinute(5)->by($identifier.'|'.$request->ip()),
+                Limit::perMinute(25)->by('ip|'.$request->ip()),
+            ];
         });
 
         RateLimiter::for('suggest', function (Request $request): Limit {
@@ -48,6 +54,26 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(60)->by($identifier);
         });
+
+        RateLimiter::for('chat', function (Request $request): Limit {
+            $identifier = (string) ($request->user()?->id ?: $request->ip());
+
+            return Limit::perMinute(30)->by('chat|'.$identifier);
+        });
+
+        RateLimiter::for('recruitment', function (Request $request): Limit {
+            $identifier = (string) ($request->user()?->id ?: $request->ip());
+
+            return Limit::perMinute(20)->by('recruitment|'.$identifier);
+        });
+
+        RateLimiter::for('uploads', function (Request $request): Limit {
+            $identifier = (string) ($request->user()?->id ?: $request->ip());
+
+            return Limit::perMinute(10)->by('uploads|'.$identifier);
+        });
+
+        View::composer('layouts.app', AppLayoutComposer::class);
 
         // TASK-051: Audit trail observer pada model domain kritikal (NFR-06)
         Competition::observe(AuditActivityObserver::class);

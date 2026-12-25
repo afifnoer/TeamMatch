@@ -506,9 +506,9 @@
         </div>
     </div>
 
-    <!-- Modal Gabung Tim (Siap terhubung penuh dengan Fase 6 JoinRequestController@store) -->
+    <!-- Modal Gabung Tim -->
     @if ($isJoinable)
-        <div x-data="{ open: false }" x-on:open-modal.window="if ($event.detail === 'join-team-modal') open = true"
+        <div x-data="{ open: {{ $errors->hasAny(['team_requirement_id', 'message']) ? 'true' : 'false' }} }" x-on:open-modal.window="if ($event.detail === 'join-team-modal') open = true"
             x-on:close-modal.window="if ($event.detail === 'join-team-modal') open = false"
             x-on:keydown.escape.window="open = false" x-show="open" x-cloak
             class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true"
@@ -568,8 +568,11 @@
                                 Posisi Target <span class="text-red-600">*</span>
                             </label>
                             <x-select id="join-requirement-id" name="team_requirement_id" :options="$joinRequirementOptions"
-                                :value="$initialJoinRequirementId" placeholder="Pilih posisi target" :required="!$canApplyGeneral" surface="canvas"
+                                :value="(string) old('team_requirement_id', $initialJoinRequirementId)" placeholder="Pilih posisi target" :required="!$canApplyGeneral" surface="canvas"
                                 class="mt-1.5" />
+                            @error('team_requirement_id')
+                                <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
@@ -578,7 +581,10 @@
                             </label>
                             <textarea id="join-message" name="message" rows="3" maxlength="500"
                                 placeholder="Ceritakan pengalaman singkat atau kontribusi yang siap kamu berikan..."
-                                class="mt-1.5 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2.5 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint"></textarea>
+                                class="mt-1.5 block w-full rounded-xl border border-border-subtle bg-surface-canvas px-3 py-2.5 text-sm text-ink-primary focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-mint">{{ old('message') }}</textarea>
+                            @error('message')
+                                <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div class="flex items-center justify-end gap-2.5 pt-2">
@@ -592,8 +598,7 @@
                         class="mt-4 rounded-xl border border-brand-light bg-brand-mint/40 p-4 text-xs leading-relaxed text-brand-dark">
                         <p class="font-semibold">Alur Pengiriman Lamaran (Join Request)</p>
                         <p class="mt-1">
-                            Form pemilihan posisi target sudah siap. Fitur pengiriman & persetujuan lamaran akan aktif penuh
-                            pada <strong>Fase 6 (Rekrutmen Anggota)</strong>.
+                            Pengajuan bergabung saat ini tidak tersedia untuk tim ini.
                         </p>
                     </div>
                     <div class="mt-5 flex justify-end">

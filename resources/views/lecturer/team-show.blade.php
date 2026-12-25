@@ -78,7 +78,7 @@
                         </a>
                     @else
                         <span class="inline-flex items-center rounded-xl border border-border-subtle bg-surface-canvas px-3.5 py-2 text-xs font-semibold text-ink-secondary">
-                            Chat Tim (Tersedia di Fase 9)
+                            Chat Tim Belum Tersedia
                         </span>
                     @endif
 

@@ -20,8 +20,8 @@ class RejectAdvisorRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if ($this->has('rejection_reason')) {
-            $trimmed = trim((string) $this->input('rejection_reason'));
+        if (is_string($this->input('rejection_reason'))) {
+            $trimmed = trim($this->input('rejection_reason'));
             $this->merge([
                 'rejection_reason' => $trimmed === '' ? null : $trimmed,
             ]);

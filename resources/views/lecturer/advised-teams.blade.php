@@ -126,7 +126,7 @@
                                     Buka Chat Tim
                                 </a>
                             @else
-                                <span class="text-[11px] text-ink-secondary">Ruang chat aktif di Fase 9</span>
+                                <span class="text-[11px] text-ink-secondary">Ruang chat belum tersedia</span>
                             @endif
 
                             <a

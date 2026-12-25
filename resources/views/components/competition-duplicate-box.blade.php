@@ -17,10 +17,12 @@
         matches: [],
         loading: false,
         dismissed: false,
+        errorText: '',
         controller: null,
         async fetchSuggestions() {
             const trimmed = this.query.trim();
             this.dismissed = false;
+            this.errorText = '';
 
             if (trimmed.length < 3) {
                 this.matches = [];
@@ -41,8 +43,11 @@
                     signal: this.controller.signal
                 });
 
-                if (!response.ok) {
+                if (!response.ok || response.redirected) {
                     this.matches = [];
+                    if (response.status === 429) {
+                        this.errorText = 'Terlalu banyak permintaan pengecekan duplikat. Tunggu sejenak.';
+                    }
                     return;
                 }
 
@@ -79,6 +84,8 @@
             </svg>
         </div>
     </div>
+
+    <p x-show="errorText !== ''" x-cloak x-text="errorText" class="text-[11px] font-medium text-amber-700"></p>
 
     <!-- Live Duplicate Suggestion Box (DESIGN §3) -->
     <div

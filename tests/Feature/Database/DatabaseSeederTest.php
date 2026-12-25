@@ -63,22 +63,22 @@ class DatabaseSeederTest extends TestCase
 
         $this->assertSame(30, $firstCounts['skills']);
         $this->assertSame(15, $firstCounts['interests']);
-        $this->assertSame(28, $firstCounts['users']);
+        $this->assertSame(44, $firstCounts['users']);
         $this->assertSame(2, $firstCounts['admins']);
-        $this->assertSame(8, $firstCounts['lecturers']);
-        $this->assertSame(18, $firstCounts['students']);
-        $this->assertSame(8, $firstCounts['lecturer_profiles']);
-        $this->assertSame(18, $firstCounts['student_profiles']);
-        $this->assertSame(12, $firstCounts['competitions']);
-        $this->assertSame(9, $firstCounts['teams']);
-        $this->assertGreaterThan(9, $firstCounts['team_members']);
-        $this->assertSame(9, $firstCounts['conversations']);
+        $this->assertSame(12, $firstCounts['lecturers']);
+        $this->assertSame(30, $firstCounts['students']);
+        $this->assertSame(12, $firstCounts['lecturer_profiles']);
+        $this->assertSame(30, $firstCounts['student_profiles']);
+        $this->assertSame(20, $firstCounts['competitions']);
+        $this->assertSame(20, $firstCounts['teams']);
+        $this->assertGreaterThan(20, $firstCounts['team_members']);
+        $this->assertSame(20, $firstCounts['conversations']);
         $this->assertGreaterThan(15, $firstCounts['messages']);
-        $this->assertSame(7, $firstCounts['join_requests']);
-        $this->assertSame(6, $firstCounts['invitations']);
-        $this->assertSame(6, $firstCounts['advisor_requests']);
-        $this->assertSame(10, $firstCounts['recommendations']);
-        $this->assertSame(12, $firstCounts['notifications']);
+        $this->assertSame(17, $firstCounts['join_requests']);
+        $this->assertSame(14, $firstCounts['invitations']);
+        $this->assertSame(12, $firstCounts['advisor_requests']);
+        $this->assertSame(20, $firstCounts['recommendations']);
+        $this->assertSame(18, $firstCounts['notifications']);
         $this->assertGreaterThanOrEqual(4, $firstCounts['activity_logs']);
 
         // Jalankan ulang seluruh seeder: seluruh tabel wajib tetap identik (idempotent)
@@ -127,26 +127,26 @@ class DatabaseSeederTest extends TestCase
         // Variasi profil mahasiswa: lengkap (>=70%), belum lengkap (<70%), NOT_AVAILABLE, dan non-aktif
         $this->assertGreaterThanOrEqual(2, StudentProfile::query()->where('profile_completion', '<', 70)->count());
         $this->assertGreaterThanOrEqual(1, StudentProfile::query()->where('availability_status', AvailabilityStatus::NOT_AVAILABLE->value)->count());
-        $this->assertSame(1, User::query()->where('role', UserRole::STUDENT->value)->where('is_active', false)->count());
+        $this->assertSame(2, User::query()->where('role', UserRole::STUDENT->value)->where('is_active', false)->count());
 
         // Variasi status dosen: AVAILABLE & FULL
-        $this->assertSame(6, LecturerProfile::query()->where('advising_status', AdvisingStatus::AVAILABLE->value)->count());
+        $this->assertSame(10, LecturerProfile::query()->where('advising_status', AdvisingStatus::AVAILABLE->value)->count());
         $this->assertSame(2, LecturerProfile::query()->where('advising_status', AdvisingStatus::FULL->value)->count());
 
         // Variasi kompetisi: OPEN verified, OPEN unverified, CLOSED, semua competition_type valid
-        $this->assertSame(10, Competition::query()->where('status', CompetitionStatus::OPEN->value)->count());
-        $this->assertSame(2, Competition::query()->where('status', CompetitionStatus::OPEN->value)->where('is_verified', false)->count());
-        $this->assertSame(2, Competition::query()->where('status', CompetitionStatus::CLOSED->value)->count());
+        $this->assertSame(16, Competition::query()->where('status', CompetitionStatus::OPEN->value)->count());
+        $this->assertSame(3, Competition::query()->where('status', CompetitionStatus::OPEN->value)->where('is_verified', false)->count());
+        $this->assertSame(4, Competition::query()->where('status', CompetitionStatus::CLOSED->value)->count());
 
         foreach (Competition::query()->get() as $competition) {
             $this->assertContains($competition->competition_type, $allowedCompetitionTypes);
         }
 
         // Variasi status tim: OPEN, FULL, CLOSED, COMPLETED + konsistensi BR-02, BR-09, BR-20
-        $this->assertSame(6, Team::query()->where('status', TeamStatus::OPEN->value)->count());
-        $this->assertSame(1, Team::query()->where('status', TeamStatus::FULL->value)->count());
-        $this->assertSame(1, Team::query()->where('status', TeamStatus::CLOSED->value)->count());
-        $this->assertSame(1, Team::query()->where('status', TeamStatus::COMPLETED->value)->count());
+        $this->assertSame(13, Team::query()->where('status', TeamStatus::OPEN->value)->count());
+        $this->assertSame(2, Team::query()->where('status', TeamStatus::FULL->value)->count());
+        $this->assertSame(2, Team::query()->where('status', TeamStatus::CLOSED->value)->count());
+        $this->assertSame(3, Team::query()->where('status', TeamStatus::COMPLETED->value)->count());
 
         foreach (Team::query()->with(['activeMembers', 'conversation.members'])->get() as $team) {
             $activeUserIds = $team->activeMembers->pluck('user_id')->all();

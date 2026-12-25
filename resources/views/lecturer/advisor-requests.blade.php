@@ -20,10 +20,10 @@
 
     <div
         x-data="{
-            rejectModalOpen: false,
-            rejectActionUrl: '',
-            rejectTeamName: '',
-            rejectionReason: '',
+            rejectModalOpen: {{ $errors->has('rejection_reason') && old('reject_action_url') ? 'true' : 'false' }},
+            rejectActionUrl: @js(old('reject_action_url', '')),
+            rejectTeamName: @js(old('reject_team_name', '')),
+            rejectionReason: @js(old('rejection_reason', '')),
             openRejectModal(url, teamName) {
                 this.rejectActionUrl = url;
                 this.rejectTeamName = teamName;
@@ -158,7 +158,9 @@
                                         type="button"
                                         variant="danger"
                                         size="sm"
-                                        @click="openRejectModal(@js(route('advisor-requests.reject', $req)), @js($team?->name ?? 'tim ini'))"
+                                        :data-reject-url="route('advisor-requests.reject', $req)"
+                                        :data-team-name="$team?->name ?? 'tim ini'"
+                                        @click="openRejectModal($el.dataset.rejectUrl, $el.dataset.teamName)"
                                     >
                                         Tolak
                                     </x-button>
@@ -249,6 +251,8 @@
 
                 <form method="POST" :action="rejectActionUrl" class="mt-4 space-y-4">
                     @csrf
+                    <input type="hidden" name="reject_action_url" :value="rejectActionUrl">
+                    <input type="hidden" name="reject_team_name" :value="rejectTeamName">
                     <div>
                         <label for="rejection_reason" class="block text-xs font-semibold text-ink-primary">
                             Alasan Penolakan (Opsional, maks. 300 karakter)
@@ -262,6 +266,9 @@
                             placeholder="Contoh: Jadwal bimbingan semester ini sedang penuh / topik kurang sesuai bidang riset."
                             class="mt-1.5 block w-full rounded-xl border border-border-subtle bg-white px-3.5 py-2.5 text-sm text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-mint"
                         ></textarea>
+                        @error('rejection_reason')
+                            <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div class="flex justify-end gap-2">

@@ -42,10 +42,12 @@ class ProfileCompletionService
      *     }>
      * }
      */
-    public function calculate(User $user): array
+    public function calculate(User $user, bool $useLoadedRelations = false): array
     {
         $minRequired = (int) config('teammatch.profile_completion_min', 70);
-        $profile = $user->studentProfile()->first();
+        $profile = ($useLoadedRelations && $user->relationLoaded('studentProfile'))
+            ? $user->studentProfile
+            : $user->studentProfile()->first();
 
         $hasBasicInfo = $profile !== null
             && $this->hasNonEmptyText($profile->nim)
@@ -54,16 +56,22 @@ class ProfileCompletionService
             && $profile->semester >= 1
             && $profile->semester <= 14;
 
-        $skillsCount = $user->userSkills()->count();
+        $skillsCount = $useLoadedRelations && $user->relationLoaded('userSkills')
+            ? $user->userSkills->count()
+            : ($useLoadedRelations && $user->relationLoaded('skills') ? $user->skills->count() : $user->userSkills()->count());
         $hasSkills = $skillsCount >= 1;
 
-        $interestsCount = $user->userInterests()->count();
+        $interestsCount = $useLoadedRelations && $user->relationLoaded('userInterests')
+            ? $user->userInterests->count()
+            : ($useLoadedRelations && $user->relationLoaded('interests') ? $user->interests->count() : $user->userInterests()->count());
         $hasInterests = $interestsCount >= 1;
 
         $hasAvailabilityStatus = $profile !== null
             && $profile->availability_status instanceof AvailabilityStatus;
 
-        $availabilitiesCount = $user->availabilities()->count();
+        $availabilitiesCount = $useLoadedRelations && $user->relationLoaded('availabilities')
+            ? $user->availabilities->count()
+            : $user->availabilities()->count();
         $hasAvailabilities = $availabilitiesCount >= 1;
 
         $hasBio = $profile !== null && $this->hasNonEmptyText($profile->bio);

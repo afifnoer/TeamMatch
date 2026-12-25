@@ -32,9 +32,13 @@ class CompetitionController extends Controller
      */
     public function index(Request $request): View
     {
-        $status = strtoupper(trim((string) $request->query('status', '')));
-        $verified = trim((string) $request->query('is_verified', ''));
-        $search = trim((string) $request->query('q', ''));
+        $rawStatus = $request->query('status', '');
+        $rawVerified = $request->query('is_verified', '');
+        $rawSearch = $request->query('q', '');
+
+        $status = is_string($rawStatus) ? strtoupper(trim($rawStatus)) : '';
+        $verified = is_string($rawVerified) ? trim($rawVerified) : '';
+        $search = is_string($rawSearch) ? trim($rawSearch) : '';
 
         $query = Competition::query()
             ->with('creator:id,name,role')
@@ -51,7 +55,7 @@ class CompetitionController extends Controller
         }
 
         if ($search !== '') {
-            $pattern = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $search).'%';
+            $pattern = '%'.addcslashes($search, '\\%_').'%';
             $query->where(static function ($nested) use ($pattern): void {
                 $nested->where('name', 'ilike', $pattern)
                     ->orWhere('organizer', 'ilike', $pattern)
@@ -152,10 +156,14 @@ class CompetitionController extends Controller
 
         $oldStatus = $competition->status->value;
 
-        /** @var array{affected_user_ids: list<int>} $summary */
+        /** @var array{already_closed: bool, affected_user_ids: list<int>} $summary */
         $summary = DB::transaction(function () use ($competition): array {
             /** @var Competition $lockedComp */
             $lockedComp = Competition::query()->whereKey($competition->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedComp->status === CompetitionStatus::CLOSED) {
+                return ['already_closed' => true, 'affected_user_ids' => []];
+            }
 
             $lockedComp->update([
                 'status' => CompetitionStatus::CLOSED,
@@ -182,8 +190,9 @@ class CompetitionController extends Controller
                 $pendingInvUsers = Invitation::query()
                     ->whereIn('team_id', $teamIds)
                     ->where('status', RequestStatus::PENDING->value)
-                    ->get(['sender_id', 'receiver_id'])
-                    ->flatMap(static fn (Invitation $i): array => [$i->sender_id, $i->receiver_id])
+                    ->with('team:id,leader_id')
+                    ->get(['team_id', 'sender_id', 'receiver_id'])
+                    ->flatMap(static fn (Invitation $i): array => [$i->team?->leader_id ?? $i->sender_id, $i->receiver_id])
                     ->all();
 
                 Invitation::query()
@@ -194,8 +203,9 @@ class CompetitionController extends Controller
                 $pendingAdvisorUsers = AdvisorRequest::query()
                     ->whereIn('team_id', $teamIds)
                     ->where('status', RequestStatus::PENDING->value)
-                    ->get(['sender_id', 'lecturer_id'])
-                    ->flatMap(static fn (AdvisorRequest $r): array => [$r->sender_id, $r->lecturer_id])
+                    ->with('team:id,leader_id')
+                    ->get(['team_id', 'sender_id', 'lecturer_id'])
+                    ->flatMap(static fn (AdvisorRequest $r): array => [$r->team?->leader_id ?? $r->sender_id, $r->lecturer_id])
                     ->all();
 
                 AdvisorRequest::query()
@@ -210,8 +220,12 @@ class CompetitionController extends Controller
                 ])));
             }
 
-            return ['affected_user_ids' => $affectedIds];
+            return ['already_closed' => false, 'affected_user_ids' => $affectedIds];
         });
+
+        if ($summary['already_closed']) {
+            return back()->with('info', "Kompetisi \"{$competition->name}\" sudah berstatus CLOSED.");
+        }
 
         $this->auditLogService->record(
             action: 'admin.competition.closed',

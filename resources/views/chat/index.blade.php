@@ -176,7 +176,7 @@
                     if (!this.readUrl) return;
                     const csrf = document.querySelector('meta[name=csrf-token]')?.getAttribute('content') ?? '';
                     try {
-                        await fetch(this.readUrl, {
+                        const res = await fetch(this.readUrl, {
                             method: 'POST',
                             headers: {
                                 'Accept': 'application/json',
@@ -184,6 +184,9 @@
                                 'X-Requested-With': 'XMLHttpRequest',
                             },
                         });
+                        if (res.status === 401) {
+                            window.location.reload();
+                        }
                     } catch (e) {
                         // silent fallback
                     }
@@ -211,9 +214,14 @@
                             body: JSON.stringify({ message: text }),
                         });
 
+                        if (response.redirected || response.status === 401 || response.status === 419) {
+                            this.errorMessage = 'Sesi Anda telah berakhir. Muat ulang halaman lalu masuk kembali untuk mengirim pesan.';
+                            return;
+                        }
+
                         const data = await response.json().catch(() => ({}));
 
-                        if (!response.ok) {
+                        if (!response.ok || !data?.id) {
                             this.errorMessage = data.message || 'Gagal mengirim pesan. Silakan coba lagi.';
                             return;
                         }
@@ -255,7 +263,17 @@
                     this.scrollToBottom();
 
                     if (window.Echo && this.activeConversationId) {
-                        this.realtimeConnected = true;
+                        const connection = window.Echo.connector?.pusher?.connection;
+                        if (connection) {
+                            this.realtimeConnected = connection.state === 'connected';
+                            connection.bind('connected', () => { this.realtimeConnected = true; });
+                            connection.bind('disconnected', () => { this.realtimeConnected = false; });
+                            connection.bind('unavailable', () => { this.realtimeConnected = false; });
+                            connection.bind('failed', () => { this.realtimeConnected = false; });
+                        } else {
+                            this.realtimeConnected = true;
+                        }
+
                         window.Echo.private('conversation.' + this.activeConversationId)
                             .listen('MessageSent', (event) => {
                                 this.appendMessage(event);

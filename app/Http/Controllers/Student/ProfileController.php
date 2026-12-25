@@ -37,7 +37,7 @@ class ProfileController extends Controller
             'availabilities',
         ]);
 
-        $completion = $this->completionService->calculate($user);
+        $completion = $this->completionService->calculate($user, useLoadedRelations: true);
 
         $skillsByCategory = Skill::query()
             ->orderBy('category')
@@ -130,6 +130,8 @@ class ProfileController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        $profile = $user->studentProfile()->firstOrFail();
+
         /** @var UploadedFile $file */
         $file = $request->file('photo');
 
@@ -139,12 +141,23 @@ class ProfileController extends Controller
         $storagePath = 'avatars/'.$filename;
 
         $disk = Storage::disk('local');
-        $disk->putFileAs('avatars', $file, $filename);
+        $storedReencoded = $this->storeSanitizedAvatar($disk, $file, $storagePath, $mimeType);
 
-        $profile = $user->studentProfile()->firstOrFail();
+        if (! $storedReencoded) {
+            $disk->putFileAs('avatars', $file, $filename);
+        }
+
         $oldPhoto = $profile->photo;
 
-        $profile->update(['photo' => $storagePath]);
+        try {
+            $profile->update(['photo' => $storagePath]);
+        } catch (\Throwable $e) {
+            if ($disk->exists($storagePath)) {
+                $disk->delete($storagePath);
+            }
+
+            throw $e;
+        }
 
         if ($oldPhoto !== null && $oldPhoto !== '' && $oldPhoto !== $storagePath && $disk->exists($oldPhoto)) {
             $disk->delete($oldPhoto);
@@ -157,6 +170,53 @@ class ProfileController extends Controller
             ->route('student.profile.edit')
             ->with('active_tab', 'profile')
             ->with('success', "Foto profil berhasil diperbarui! Kelengkapan profil Anda sekarang {$percentage}%.");
+    }
+
+    /**
+     * Re-encode gambar melalui GD untuk menghapus metadata EXIF/GPS bila ekstensi tersedia.
+     */
+    private function storeSanitizedAvatar(\Illuminate\Contracts\Filesystem\Filesystem $disk, UploadedFile $file, string $storagePath, string $mimeType): bool
+    {
+        if (! extension_loaded('gd')) {
+            return false;
+        }
+
+        $realPath = $file->getRealPath();
+        if (! is_string($realPath) || ! is_readable($realPath)) {
+            return false;
+        }
+
+        $image = match ($mimeType) {
+            'image/jpeg' => @imagecreatefromjpeg($realPath),
+            'image/png' => @imagecreatefrompng($realPath),
+            'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($realPath) : false,
+            default => false,
+        };
+
+        if ($image === false) {
+            return false;
+        }
+
+        ob_start();
+        $encoded = match ($mimeType) {
+            'image/jpeg' => @imagejpeg($image, null, 90),
+            'image/png' => (static function ($img): bool {
+                imagealphablending($img, false);
+                imagesavealpha($img, true);
+
+                return @imagepng($img, null, 6);
+            })($image),
+            'image/webp' => function_exists('imagewebp') ? @imagewebp($image, null, 88) : false,
+            default => false,
+        };
+        $binary = ob_get_clean();
+        imagedestroy($image);
+
+        if (! $encoded || ! is_string($binary) || $binary === '') {
+            return false;
+        }
+
+        return $disk->put($storagePath, $binary);
     }
 
     public function deletePhoto(Request $request): RedirectResponse

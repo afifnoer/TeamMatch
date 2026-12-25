@@ -31,6 +31,9 @@ return [
         'Teknik Elektro',
         'Desain Komunikasi Visual',
         'Manajemen',
+        'Teknik Industri',
+        'Ilmu Komunikasi',
+        'Statistika',
     ],
 
     'competition_types' => [

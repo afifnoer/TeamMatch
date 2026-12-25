@@ -22,6 +22,8 @@ use App\Models\TeamMember;
 use App\Models\TeamRequirement;
 use App\Models\User;
 use App\Services\AdvisorService;
+use App\Services\NotificationService;
+use App\Services\RecruitmentService;
 use App\Support\RecommendationCacheInvalidator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -37,6 +39,8 @@ class TeamController extends Controller
     public function __construct(
         private readonly RecommendationEngineInterface $recommendationEngine,
         private readonly AdvisorService $advisorService,
+        private readonly RecruitmentService $recruitmentService,
+        private readonly NotificationService $notificationService,
     ) {}
 
     /**
@@ -156,8 +160,8 @@ class TeamController extends Controller
         }
 
         try {
-            /** @var Team $team */
-            $team = DB::transaction(function () use ($user, $competition, $validated): Team {
+            /** @var array{team: Team, auto_cancelled: list<array{leader_id: int, team_id: int, team_name: string, student_name: string, kind: string}>} $team */
+            $team = DB::transaction(function () use ($user, $competition, $validated): array {
                 $team = Team::query()->create([
                     'competition_id' => $competition->id,
                     'leader_id' => $user->id,
@@ -223,7 +227,18 @@ class TeamController extends Controller
                     'joined_at' => now(),
                 ]);
 
-                return $team;
+                // BR-16: Batalkan permintaan gabung / undangan PENDING lain milik pembuat tim di kompetisi sama
+                $autoCancelledNotifications = $this->recruitmentService->autoCancelOtherPendingInSameCompetition(
+                    user: $user,
+                    acceptedTeam: $team,
+                    excludeJoinRequestId: null,
+                    excludeInvitationId: null,
+                );
+
+                return [
+                    'team' => $team,
+                    'auto_cancelled' => $autoCancelledNotifications,
+                ];
             });
         } catch (UniqueConstraintViolationException) {
             return back()
@@ -231,12 +246,16 @@ class TeamController extends Controller
                 ->with('error', 'Kamu sudah tergabung aktif di tim lain pada kompetisi ini.');
         }
 
+        /** @var Team $createdTeam */
+        $createdTeam = $team['team'];
+        $this->recruitmentService->dispatchAutoCancelNotifications($team['auto_cancelled']);
+
         Cache::forget('landing:public_data');
-        RecommendationCacheInvalidator::invalidateForTeam($team);
+        RecommendationCacheInvalidator::invalidateForTeam($createdTeam);
         RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         return redirect()
-            ->route('teams.show', $team)
+            ->route('teams.show', $createdTeam)
             ->with('success', 'Tim berhasil dibentuk! Ruang chat tim telah otomatis dibuat.');
     }
 
@@ -278,7 +297,8 @@ class TeamController extends Controller
             ? ['overview', 'settings', 'candidates', 'recruitment', 'advisor']
             : ['overview'];
 
-        $requestedTab = (string) $request->query('tab', 'overview');
+        $rawRequestedTab = $request->query('tab', 'overview');
+        $requestedTab = is_string($rawRequestedTab) ? $rawRequestedTab : 'overview';
         $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'overview';
 
         $incomingJoinRequests = collect();
@@ -333,8 +353,9 @@ class TeamController extends Controller
                 ->first(static fn ($req): bool => $req->status === RequestStatus::PENDING && ($req->expires_at === null || $req->expires_at->isFuture()));
 
             if ($activeTab === 'candidates') {
-                $requestedReqId = $request->filled('team_requirement_id')
-                    ? (int) $request->query('team_requirement_id')
+                $rawReqId = $request->query('team_requirement_id');
+                $requestedReqId = is_scalar($rawReqId) && (string) $rawReqId !== ''
+                    ? (int) $rawReqId
                     : null;
 
                 if ($requestedReqId !== null && $team->requirements->contains('id', $requestedReqId)) {
@@ -349,8 +370,10 @@ class TeamController extends Controller
             }
 
             if ($activeTab === 'advisor') {
-                $advisorSearch = trim((string) $request->query('q', $request->query('advisor_q', '')));
-                $advisorProdi = trim((string) $request->query('prodi', $request->query('advisor_prodi', '')));
+                $rawAdvisorSearch = $request->query('q', $request->query('advisor_q', ''));
+                $rawAdvisorProdi = $request->query('prodi', $request->query('advisor_prodi', ''));
+                $advisorSearch = is_string($rawAdvisorSearch) ? trim($rawAdvisorSearch) : '';
+                $advisorProdi = is_string($rawAdvisorProdi) ? trim($rawAdvisorProdi) : '';
 
                 $lecturers = $this->advisorService->listAvailableLecturers(
                     search: $advisorSearch !== '' ? $advisorSearch : null,
@@ -401,7 +424,20 @@ class TeamController extends Controller
 
         $errorMessage = DB::transaction(function () use ($request, $team, $validated): ?string {
             /** @var Team $lockedTeam */
-            $lockedTeam = Team::query()->whereKey($team->id)->lockForUpdate()->firstOrFail();
+            $lockedTeam = Team::query()
+                ->with('competition')
+                ->whereKey($team->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedTeam->status === TeamStatus::COMPLETED) {
+                return 'Tim yang sudah ditandai selesai tidak dapat diubah lagi.';
+            }
+
+            if ($lockedTeam->competition->status !== CompetitionStatus::OPEN) {
+                return 'Pendaftaran kompetisi ini sudah ditutup; pengaturan tim tidak lagi dapat diubah.';
+            }
+
             $activeCount = $lockedTeam->activeMembers()->count();
             $totalRequirementQuota = (int) $lockedTeam->requirements()->sum('quota');
 
@@ -414,6 +450,16 @@ class TeamController extends Controller
 
             if (($newMaxMembers - 1) < $totalRequirementQuota) {
                 return 'Jumlah anggota maksimal tidak mencukupi total kuota posisi yang sudah ditentukan.';
+            }
+
+            $hasAdvisorOrPendingRequest = $lockedTeam->advisor_id !== null
+                || $lockedTeam->advisorRequests()
+                    ->where('status', RequestStatus::PENDING->value)
+                    ->where(static fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                    ->exists();
+
+            if ($hasAdvisorOrPendingRequest && $newMinMembers > $activeCount) {
+                return "Jumlah anggota minimal tidak boleh melebihi anggota aktif saat ini ({$activeCount}) karena tim sudah memiliki Dosen Pembimbing atau pengajuan dosen yang sedang menunggu.";
             }
 
             // DEC-15 & BR-10: Jika max_members == active_members_count -> otomatis FULL.
@@ -487,16 +533,30 @@ class TeamController extends Controller
                 return back()->with('warning', 'Tim hanya dapat ditandai selesai setelah pendaftaran kompetisi ditutup (CLOSED).');
             }
 
-            DB::transaction(function () use ($team): void {
+            $blocked = DB::transaction(function () use ($team): ?string {
                 /** @var Team $lockedTeam */
-                $lockedTeam = Team::query()->whereKey($team->id)->lockForUpdate()->firstOrFail();
+                $lockedTeam = Team::query()->with('competition')->whereKey($team->id)->lockForUpdate()->firstOrFail();
+
+                if ($lockedTeam->status === TeamStatus::COMPLETED) {
+                    return 'Tim yang sudah ditandai selesai tidak dapat diubah statusnya lagi.';
+                }
+
+                if ($lockedTeam->competition->status !== CompetitionStatus::CLOSED) {
+                    return 'Tim hanya dapat ditandai selesai setelah pendaftaran kompetisi ditutup (CLOSED).';
+                }
 
                 $lockedTeam->update(['status' => TeamStatus::COMPLETED]);
 
                 // DEC-02: Pertahankan team_members.status = ACTIVE sebagai arsip riwayat,
                 // dan batalkan seluruh pending requests pada tim tersebut.
                 $this->cancelAllPendingRequests($lockedTeam, 'Tim telah ditandai selesai');
+
+                return null;
             });
+
+            if ($blocked !== null) {
+                return back()->with('warning', $blocked);
+            }
 
             Cache::forget('landing:public_data');
             RecommendationCacheInvalidator::invalidateForTeam($team);
@@ -512,23 +572,32 @@ class TeamController extends Controller
                 return back()->with('error', 'Pendaftaran kompetisi ini sudah ditutup; pembuatan tim dan rekrutmen tidak lagi tersedia.');
             }
 
-            $blockedByFull = DB::transaction(function () use ($team): bool {
+            $openError = DB::transaction(function () use ($team): ?string {
                 /** @var Team $lockedTeam */
-                $lockedTeam = Team::query()->whereKey($team->id)->lockForUpdate()->firstOrFail();
+                $lockedTeam = Team::query()->with('competition')->whereKey($team->id)->lockForUpdate()->firstOrFail();
+
+                if ($lockedTeam->status === TeamStatus::COMPLETED) {
+                    return 'Tim yang sudah ditandai selesai tidak dapat diubah statusnya lagi.';
+                }
+
+                if ($lockedTeam->competition->status !== CompetitionStatus::OPEN) {
+                    return 'Pendaftaran kompetisi ini sudah ditutup; pembuatan tim dan rekrutmen tidak lagi tersedia.';
+                }
+
                 $activeCount = $lockedTeam->activeMembers()->count();
 
                 // BR-10: Hanya boleh OPEN jika active_members < max_members
                 if ($activeCount >= $lockedTeam->max_members) {
-                    return true;
+                    return 'Kuota tim sudah penuh sehingga status tidak dapat dibuka kembali.';
                 }
 
                 $lockedTeam->update(['status' => TeamStatus::OPEN]);
 
-                return false;
+                return null;
             });
 
-            if ($blockedByFull) {
-                return back()->with('error', 'Kuota tim sudah penuh sehingga status tidak dapat dibuka kembali.');
+            if ($openError !== null) {
+                return back()->with('error', $openError);
             }
 
             Cache::forget('landing:public_data');
@@ -540,11 +609,22 @@ class TeamController extends Controller
         }
 
         // Target: CLOSED
-        DB::transaction(function () use ($team): void {
+        $closeError = DB::transaction(function () use ($team): ?string {
             /** @var Team $lockedTeam */
             $lockedTeam = Team::query()->whereKey($team->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedTeam->status === TeamStatus::COMPLETED) {
+                return 'Tim yang sudah ditandai selesai tidak dapat diubah statusnya lagi.';
+            }
+
             $lockedTeam->update(['status' => TeamStatus::CLOSED]);
+
+            return null;
         });
+
+        if ($closeError !== null) {
+            return back()->with('warning', $closeError);
+        }
 
         Cache::forget('landing:public_data');
         RecommendationCacheInvalidator::invalidateForTeam($team);
@@ -565,26 +645,83 @@ class TeamController extends Controller
             return back()->with('error', 'Tim yang sudah ditandai selesai tidak dapat dibubarkan.');
         }
 
-        $hasOtherMembers = DB::transaction(function () use ($team): bool {
+        $teamName = $team->name;
+        $teamId = $team->id;
+        $competitionId = $team->competition_id;
+        $leaderId = (int) $team->leader_id;
+
+        /** @var array{error: ?string, level: string, affected_user_ids: list<int>} $destroyResult */
+        $destroyResult = DB::transaction(function () use ($team): array {
             /** @var Team $lockedTeam */
             $lockedTeam = Team::query()->whereKey($team->id)->lockForUpdate()->firstOrFail();
 
-            if ($lockedTeam->activeMembers()->count() > 1) {
-                return true;
+            if ($lockedTeam->status === TeamStatus::COMPLETED) {
+                return [
+                    'error' => 'Tim yang sudah ditandai selesai tidak dapat dibubarkan.',
+                    'level' => 'error',
+                    'affected_user_ids' => [],
+                ];
             }
+
+            if ($lockedTeam->activeMembers()->count() > 1) {
+                return [
+                    'error' => 'Alihkan jabatan Ketua Tim ke anggota lain terlebih dahulu sebelum keluar atau keluarkan anggota lain sebelum membubarkan tim.',
+                    'level' => 'warning',
+                    'affected_user_ids' => [],
+                ];
+            }
+
+            $pendingApplicantIds = $lockedTeam->joinRequests()
+                ->where('status', RequestStatus::PENDING->value)
+                ->pluck('user_id')
+                ->all();
+            $pendingInviteeIds = $lockedTeam->invitations()
+                ->where('status', RequestStatus::PENDING->value)
+                ->pluck('receiver_id')
+                ->all();
+            $pendingLecturerIds = $lockedTeam->advisorRequests()
+                ->where('status', RequestStatus::PENDING->value)
+                ->pluck('lecturer_id')
+                ->all();
+
+            $affectedUserIds = array_values(array_unique(array_filter(array_map('intval', [
+                $lockedTeam->advisor_id,
+                ...$pendingApplicantIds,
+                ...$pendingInviteeIds,
+                ...$pendingLecturerIds,
+            ]))));
 
             $this->cancelAllPendingRequests($lockedTeam, 'Tim telah dibubarkan oleh ketua');
             $lockedTeam->delete();
 
-            return false;
+            return [
+                'error' => null,
+                'level' => 'success',
+                'affected_user_ids' => $affectedUserIds,
+            ];
         });
 
-        if ($hasOtherMembers) {
-            return back()->with('warning', 'Alihkan jabatan Ketua Tim ke anggota lain terlebih dahulu sebelum keluar atau keluarkan anggota lain sebelum membubarkan tim.');
+        if ($destroyResult['error'] !== null) {
+            return back()->with($destroyResult['level'], $destroyResult['error']);
         }
 
         Cache::forget('landing:public_data');
-        RecommendationCacheInvalidator::invalidateForCompetition($team->competition_id);
+        RecommendationCacheInvalidator::invalidateForCompetition($competitionId);
+        RecommendationCacheInvalidator::invalidateForUser($leaderId);
+
+        if ($destroyResult['affected_user_ids'] !== []) {
+            $this->notificationService->sendMany(
+                users: $destroyResult['affected_user_ids'],
+                type: 'team_disbanded',
+                title: "Tim {$teamName} Telah Dibubarkan",
+                message: "Ketua Tim telah membubarkan {$teamName}. Seluruh pengajuan atau pembimbingan terkait tim ini telah dihentikan.",
+                data: [
+                    'url' => route('dashboard', [], false),
+                    'entity_type' => 'team',
+                    'entity_id' => $teamId,
+                ],
+            );
+        }
 
         return redirect()
             ->route('teams.my')
@@ -633,9 +770,15 @@ class TeamController extends Controller
                 ->first();
 
             if ($interest === null) {
-                $interest = Interest::query()->create([
-                    'name' => $customName,
-                ]);
+                try {
+                    $interest = Interest::query()->create([
+                        'name' => $customName,
+                    ]);
+                } catch (UniqueConstraintViolationException) {
+                    $interest = Interest::query()
+                        ->whereRaw('LOWER(name) = ?', [mb_strtolower($customName)])
+                        ->firstOrFail();
+                }
             }
 
             $mergedIds[] = (int) $interest->id;

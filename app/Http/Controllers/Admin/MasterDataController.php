@@ -15,13 +15,14 @@ class MasterDataController extends Controller
      */
     public function index(Request $request): View
     {
+        $rawSearch = $request->query('q', '');
         $tab = $request->query('tab', 'skills') === 'interests' ? 'interests' : 'skills';
-        $search = trim((string) $request->query('q', ''));
+        $search = is_string($rawSearch) ? trim($rawSearch) : '';
 
         $skills = Skill::query()
             ->withCount(['userSkills', 'teamRequirementSkills'])
             ->when($search !== '' && $tab === 'skills', static function ($query) use ($search): void {
-                $pattern = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $search).'%';
+                $pattern = '%'.addcslashes($search, '\\%_').'%';
                 $query->where(static fn ($q) => $q->where('name', 'ilike', $pattern)->orWhere('category', 'ilike', $pattern));
             })
             ->orderBy('category')
@@ -31,7 +32,7 @@ class MasterDataController extends Controller
         $interests = Interest::query()
             ->withCount(['userInterests', 'teamInterests'])
             ->when($search !== '' && $tab === 'interests', static function ($query) use ($search): void {
-                $pattern = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $search).'%';
+                $pattern = '%'.addcslashes($search, '\\%_').'%';
                 $query->where('name', 'ilike', $pattern);
             })
             ->orderBy('name')
