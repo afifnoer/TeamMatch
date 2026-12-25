@@ -408,6 +408,430 @@ class DemoCompetitionTeamSeeder extends Seeder
                     ['sender' => 'dosen1@teammatch.ac.id', 'text' => 'Bangga dengan pencapaian kalian. Dokumentasi arsip tim ini bisa jadi referensi angkatan berikutnya.'],
                 ],
             ],
+            [
+                'competition' => $comp('Satria Data 2026 — Big Data Challenge'),
+                'leader' => $user('mahasiswa22@teammatch.ac.id'),
+                'advisor' => $user('dosen12@teammatch.ac.id'),
+                'name' => 'Tim DataPulse Analytics',
+                'description' => 'Membangun model forecasting inflasi pangan daerah berbasis data satelit dan harga pasar harian untuk Satria Data 2026.',
+                'min_members' => 2,
+                'max_members' => 4,
+                'status' => TeamStatus::OPEN,
+                'interests' => ['Data Science', 'Artificial Intelligence', 'FinTech'],
+                'availabilities' => [
+                    ['day' => DayOfWeek::TUESDAY, 'start_time' => '19:00:00', 'end_time' => '21:30:00'],
+                    ['day' => DayOfWeek::SATURDAY, 'start_time' => '09:00:00', 'end_time' => '12:00:00'],
+                ],
+                'requirements' => [
+                    [
+                        'role_name' => 'Data Engineer',
+                        'description' => 'Menyiapkan pipeline pembersihan data dan feature engineering berskala besar.',
+                        'quota' => 1,
+                        'skills' => ['Python', 'PostgreSQL', 'Data Science'],
+                    ],
+                    [
+                        'role_name' => 'Dashboard Developer',
+                        'description' => 'Membangun dashboard visualisasi interaktif hasil prediksi untuk presentasi juri.',
+                        'quota' => 1,
+                        'skills' => ['React', 'Tailwind CSS', 'REST API'],
+                    ],
+                    [
+                        'role_name' => 'Statistical Modeler',
+                        'description' => 'Validasi statistik dan penyusunan laporan ilmiah metode ensemble.',
+                        'quota' => 1,
+                        'skills' => ['Python', 'Machine Learning', 'NLP'],
+                    ],
+                ],
+                'members' => [
+                    ['user' => $user('mahasiswa28@teammatch.ac.id'), 'role_name' => 'Statistical Modeler'],
+                ],
+                'messages' => [
+                    ['sender' => 'mahasiswa22@teammatch.ac.id', 'text' => 'Halo Larasati! Baseline model ARIMA & LightGBM sudah berjalan dengan RMSE cukup rendah.'],
+                    ['sender' => 'dosen12@teammatch.ac.id', 'text' => 'Bagus, jangan lupa lakukan cross-validation berbasis waktu agar tidak terjadi kebocoran data.'],
+                ],
+            ],
+            [
+                'competition' => $comp('Satria Data 2026 — Big Data Challenge'),
+                'leader' => $user('mahasiswa3@teammatch.ac.id'),
+                'advisor' => null,
+                'name' => 'Tim Quantix Prediksi',
+                'description' => 'Eksplorasi analitik perilaku transaksi UMKM untuk memetakan potensi pembiayaan mikro berkelanjutan.',
+                'min_members' => 2,
+                'max_members' => 4,
+                'status' => TeamStatus::OPEN,
+                'interests' => ['Data Science', 'Artificial Intelligence', 'Business & Startup'],
+                'availabilities' => [
+                    ['day' => DayOfWeek::TUESDAY, 'start_time' => '18:30:00', 'end_time' => '21:00:00'],
+                    ['day' => DayOfWeek::THURSDAY, 'start_time' => '19:00:00', 'end_time' => '21:00:00'],
+                ],
+                'requirements' => [
+                    [
+                        'role_name' => 'ML Engineer',
+                        'description' => 'Optimasi model klasifikasi risiko dan interpretabilitas SHAP.',
+                        'quota' => 1,
+                        'skills' => ['Python', 'Machine Learning', 'NLP'],
+                    ],
+                    [
+                        'role_name' => 'Backend API Developer',
+                        'description' => 'Menyajikan endpoint inferensi model untuk simulasi juri.',
+                        'quota' => 1,
+                        'skills' => ['Laravel', 'REST API', 'Docker'],
+                    ],
+                    [
+                        'role_name' => 'Business Analyst',
+                        'description' => 'Menyusun rekomendasi kebijakan bisnis dari temuan data.',
+                        'quota' => 1,
+                        'skills' => ['Business Analysis', 'Public Speaking'],
+                    ],
+                ],
+                'members' => [
+                    ['user' => $user('mahasiswa25@teammatch.ac.id'), 'role_name' => 'Business Analyst'],
+                ],
+                'messages' => [
+                    ['sender' => 'mahasiswa3@teammatch.ac.id', 'text' => 'Selamat bergabung Bima! Mari kita sinkronkan metrik bisnis dengan target akurasi model.'],
+                ],
+            ],
+            [
+                'competition' => $comp('Hology 2026 — Game & Mobile App Innovation'),
+                'leader' => $user('mahasiswa23@teammatch.ac.id'),
+                'advisor' => $user('dosen9@teammatch.ac.id'),
+                'name' => 'Tim PlayVerse Studio',
+                'description' => 'Aplikasi mobile gamifikasi belajar bahasa daerah Indonesia dengan pengenalan suara dan papan peringkat interaktif.',
+                'min_members' => 2,
+                'max_members' => 4,
+                'status' => TeamStatus::OPEN,
+                'interests' => ['Mobile Development', 'Game & Multimedia', 'EdTech'],
+                'availabilities' => [
+                    ['day' => DayOfWeek::MONDAY, 'start_time' => '18:30:00', 'end_time' => '21:00:00'],
+                    ['day' => DayOfWeek::SATURDAY, 'start_time' => '10:00:00', 'end_time' => '13:00:00'],
+                ],
+                'requirements' => [
+                    [
+                        'role_name' => 'Backend Developer',
+                        'description' => 'Mengelola API progres belajar, autentikasi, dan leaderboard real-time.',
+                        'quota' => 1,
+                        'skills' => ['Laravel', 'PostgreSQL', 'REST API'],
+                    ],
+                    [
+                        'role_name' => 'UI/UX Researcher',
+                        'description' => 'Merancang alur gamifikasi dan uji keterpakaian pada pelajar SMA.',
+                        'quota' => 1,
+                        'skills' => ['Figma', 'UI/UX Research'],
+                    ],
+                    [
+                        'role_name' => 'Visual & Game Designer',
+                        'description' => 'Menyusun aset ilustrasi, badge, dan design system aplikasi.',
+                        'quota' => 1,
+                        'skills' => ['Figma', 'Design System'],
+                    ],
+                ],
+                'members' => [
+                    ['user' => $user('mahasiswa24@teammatch.ac.id'), 'role_name' => 'Visual & Game Designer'],
+                ],
+                'messages' => [
+                    ['sender' => 'mahasiswa23@teammatch.ac.id', 'text' => 'Prototipe Flutter modul kuis audio sudah bisa dicoba di emulator Android.'],
+                    ['sender' => 'mahasiswa24@teammatch.ac.id', 'text' => 'Aset karakter maskot Nusantara versi pertama sudah saya unggah di Figma!'],
+                ],
+            ],
+            [
+                'competition' => $comp('KMI Expo 2026 — Digital Startup Business Plan'),
+                'leader' => $user('mahasiswa25@teammatch.ac.id'),
+                'advisor' => $user('dosen11@teammatch.ac.id'),
+                'name' => 'Tim KoperasiGo',
+                'description' => 'Platform SaaS digitalisasi pembukuan dan rantai pasok koperasi mahasiswa serta UMKM kampus.',
+                'min_members' => 2,
+                'max_members' => 4,
+                'status' => TeamStatus::OPEN,
+                'interests' => ['Business & Startup', 'FinTech', 'Web Development'],
+                'availabilities' => [
+                    ['day' => DayOfWeek::TUESDAY, 'start_time' => '19:00:00', 'end_time' => '21:00:00'],
+                    ['day' => DayOfWeek::THURSDAY, 'start_time' => '19:00:00', 'end_time' => '21:00:00'],
+                ],
+                'requirements' => [
+                    [
+                        'role_name' => 'Fullstack Developer',
+                        'description' => 'Membangun MVP dashboard kasir dan laporan keuangan koperasi.',
+                        'quota' => 1,
+                        'skills' => ['Laravel', 'PHP', 'PostgreSQL'],
+                    ],
+                    [
+                        'role_name' => 'Mobile Developer',
+                        'description' => 'Aplikasi pendamping pemesanan anggota koperasi berbasis Flutter.',
+                        'quota' => 1,
+                        'skills' => ['Flutter', 'REST API'],
+                    ],
+                    [
+                        'role_name' => 'Product Designer',
+                        'description' => 'Riset alur transaksi pengurus koperasi dan pembuatan pitch deck.',
+                        'quota' => 1,
+                        'skills' => ['Figma', 'UI/UX Research', 'Public Speaking'],
+                    ],
+                ],
+                'members' => [
+                    ['user' => $user('mahasiswa20@teammatch.ac.id'), 'role_name' => 'Product Designer'],
+                ],
+                'messages' => [
+                    ['sender' => 'mahasiswa25@teammatch.ac.id', 'text' => 'Hasil wawancara 5 koperasi kampus menunjukkan kendala utama di pencatatan stok harian.'],
+                    ['sender' => 'dosen11@teammatch.ac.id', 'text' => 'Temuan lapangan yang kuat. Jadikan studi kasus tersebut sebagai pembuka pitch deck kalian.'],
+                ],
+            ],
+            [
+                'competition' => $comp('GreenTech Campus Challenge 2026'),
+                'leader' => $user('mahasiswa21@teammatch.ac.id'),
+                'advisor' => $user('dosen10@teammatch.ac.id'),
+                'name' => 'Tim EcoTrack Campus',
+                'description' => 'Sistem pemantauan konsumsi listrik gedung kampus dan pemilahan sampah pintar berbasis sensor IoT.',
+                'min_members' => 2,
+                'max_members' => 4,
+                'status' => TeamStatus::OPEN,
+                'interests' => ['Sustainability & GreenTech', 'Internet of Things', 'Web Development'],
+                'availabilities' => [
+                    ['day' => DayOfWeek::MONDAY, 'start_time' => '19:00:00', 'end_time' => '21:00:00'],
+                    ['day' => DayOfWeek::SATURDAY, 'start_time' => '09:30:00', 'end_time' => '12:30:00'],
+                ],
+                'requirements' => [
+                    [
+                        'role_name' => 'Backend & Cloud Engineer',
+                        'description' => 'Menerima stream data sensor MQTT/REST dan menyimpannya ke PostgreSQL.',
+                        'quota' => 1,
+                        'skills' => ['Docker', 'PostgreSQL', 'REST API'],
+                    ],
+                    [
+                        'role_name' => 'Business Analyst',
+                        'description' => 'Menghitung estimasi penghematan energi dan dampak karbon tahunan.',
+                        'quota' => 1,
+                        'skills' => ['Business Analysis', 'Scientific Writing'],
+                    ],
+                    [
+                        'role_name' => 'Frontend Dashboard Engineer',
+                        'description' => 'Menampilkan grafik pemakaian energi real-time per gedung kampus.',
+                        'quota' => 1,
+                        'skills' => ['React', 'Next.js', 'Tailwind CSS'],
+                    ],
+                ],
+                'members' => [
+                    ['user' => $user('mahasiswa26@teammatch.ac.id'), 'role_name' => 'Frontend Dashboard Engineer'],
+                ],
+                'messages' => [
+                    ['sender' => 'mahasiswa21@teammatch.ac.id', 'text' => 'Sensor arus PZEM-004T sudah berhasil membaca beban listrik lab secara stabil.'],
+                    ['sender' => 'mahasiswa26@teammatch.ac.id', 'text' => 'Siap Rendy, halaman dashboard monitoring dengan grafik harian sedang saya integrasikan.'],
+                ],
+            ],
+            [
+                'competition' => $comp('HealthTech Innovation Sprint 2026'),
+                'leader' => $user('mahasiswa19@teammatch.ac.id'),
+                'advisor' => $user('dosen5@teammatch.ac.id'),
+                'name' => 'Tim MediBridge AI',
+                'description' => 'Asisten triase gejala awal dan penjadwalan rujukan klinik mahasiswa berbasis AI yang menjaga privasi pasien.',
+                'min_members' => 2,
+                'max_members' => 4,
+                'status' => TeamStatus::OPEN,
+                'interests' => ['HealthTech', 'Artificial Intelligence', 'Software Engineering'],
+                'availabilities' => [
+                    ['day' => DayOfWeek::MONDAY, 'start_time' => '19:00:00', 'end_time' => '21:30:00'],
+                    ['day' => DayOfWeek::WEDNESDAY, 'start_time' => '19:00:00', 'end_time' => '21:30:00'],
+                ],
+                'requirements' => [
+                    [
+                        'role_name' => 'Frontend Developer',
+                        'description' => 'Antarmuka konsultasi cepat dan ringkasan riwayat medis untuk pasien.',
+                        'quota' => 1,
+                        'skills' => ['React', 'Tailwind CSS', 'TypeScript'],
+                    ],
+                    [
+                        'role_name' => 'UI/UX Designer',
+                        'description' => 'Merancang alur triase yang tenang, jelas, dan ramah aksesibilitas.',
+                        'quota' => 1,
+                        'skills' => ['Figma', 'UI/UX Research'],
+                    ],
+                    [
+                        'role_name' => 'Health Data Scientist',
+                        'description' => 'Membangun klasifikasi tingkat urgensi gejala berbasis data klinis anonim.',
+                        'quota' => 1,
+                        'skills' => ['Python', 'Data Science', 'Machine Learning'],
+                    ],
+                ],
+                'members' => [
+                    ['user' => $user('mahasiswa22@teammatch.ac.id'), 'role_name' => 'Health Data Scientist'],
+                ],
+                'messages' => [
+                    ['sender' => 'mahasiswa19@teammatch.ac.id', 'text' => 'Service API Go untuk enkripsi data rujukan sudah siap diuji coba bersama model Python.'],
+                ],
+            ],
+            [
+                'competition' => $comp('COMPFEST 2026 — Software Engineering Competition'),
+                'leader' => $user('mahasiswa27@teammatch.ac.id'),
+                'advisor' => null,
+                'name' => 'Tim CloudForge Ops',
+                'description' => 'Platform manajemen deployment dan observabilitas ringan untuk proyek tugas akhir dan organisasi kampus.',
+                'min_members' => 2,
+                'max_members' => 4,
+                'status' => TeamStatus::OPEN,
+                'interests' => ['Software Engineering', 'Web Development', 'Cybersecurity'],
+                'availabilities' => [
+                    ['day' => DayOfWeek::TUESDAY, 'start_time' => '18:30:00', 'end_time' => '21:00:00'],
+                    ['day' => DayOfWeek::THURSDAY, 'start_time' => '18:30:00', 'end_time' => '21:00:00'],
+                ],
+                'requirements' => [
+                    [
+                        'role_name' => 'Frontend Engineer',
+                        'description' => 'Dashboard log deployment, status container, dan metrik CPU/RAM.',
+                        'quota' => 1,
+                        'skills' => ['React', 'TypeScript', 'Tailwind CSS'],
+                    ],
+                    [
+                        'role_name' => 'DevOps Engineer',
+                        'description' => 'Orkestrasi Docker, reverse proxy, dan pipeline CI/CD otomatis.',
+                        'quota' => 1,
+                        'skills' => ['Docker', 'Linux & CI/CD', 'Cloud Architecture'],
+                    ],
+                    [
+                        'role_name' => 'Systems Architect',
+                        'description' => 'Merancang komunikasi agen pemantau berbasis Go & REST API.',
+                        'quota' => 1,
+                        'skills' => ['Go', 'PostgreSQL', 'REST API'],
+                    ],
+                ],
+                'members' => [
+                    ['user' => $user('mahasiswa19@teammatch.ac.id'), 'role_name' => 'Systems Architect'],
+                ],
+                'messages' => [
+                    ['sender' => 'mahasiswa27@teammatch.ac.id', 'text' => 'Selamat datang Farhan! Kita tinggal lengkapi posisi Frontend dan DevOps sebelum pengajuan pembimbing.'],
+                ],
+            ],
+            [
+                'competition' => $comp('Garuda FinTech Hackathon 2026'),
+                'leader' => $user('mahasiswa26@teammatch.ac.id'),
+                'advisor' => $user('dosen12@teammatch.ac.id'),
+                'name' => 'Tim FinSight Micro',
+                'description' => 'Aplikasi analitik arus kas otomatis dan rekomendasi pembiayaan syariah untuk pelaku usaha mikro.',
+                'min_members' => 3,
+                'max_members' => 3,
+                'status' => TeamStatus::FULL,
+                'interests' => ['FinTech', 'Web Development', 'Business & Startup'],
+                'availabilities' => [
+                    ['day' => DayOfWeek::SATURDAY, 'start_time' => '09:00:00', 'end_time' => '13:00:00'],
+                ],
+                'requirements' => [
+                    [
+                        'role_name' => 'Backend Developer',
+                        'description' => 'Integrasi open-banking sandbox dan pencatatan mutasi otomatis.',
+                        'quota' => 1,
+                        'skills' => ['Laravel', 'PostgreSQL'],
+                    ],
+                    [
+                        'role_name' => 'Financial Product Analyst',
+                        'description' => 'Validasi skema skor kredit dan simulasi arus kas UMKM.',
+                        'quota' => 1,
+                        'skills' => ['Business Analysis', 'Public Speaking'],
+                    ],
+                ],
+                'members' => [
+                    ['user' => $user('mahasiswa27@teammatch.ac.id'), 'role_name' => 'Backend Developer'],
+                    ['user' => $user('mahasiswa25@teammatch.ac.id'), 'role_name' => 'Financial Product Analyst'],
+                ],
+                'messages' => [
+                    ['sender' => 'mahasiswa26@teammatch.ac.id', 'text' => 'Formasi 3/3 Tim FinSight Micro sudah lengkap! Siap menuju sesi hackathon akhir pekan ini.'],
+                ],
+            ],
+            [
+                'competition' => $comp('UX Indonesia Student Designathon 2026'),
+                'leader' => $user('mahasiswa20@teammatch.ac.id'),
+                'advisor' => $user('dosen7@teammatch.ac.id'),
+                'name' => 'Tim PixelCraft UX',
+                'description' => 'Redesign layanan transportasi publik kampus yang inklusif bagi penyandang disabilitas netra dan motorik.',
+                'min_members' => 2,
+                'max_members' => 3,
+                'status' => TeamStatus::CLOSED,
+                'interests' => ['UI/UX Design', 'EdTech', 'Game & Multimedia'],
+                'availabilities' => [
+                    ['day' => DayOfWeek::THURSDAY, 'start_time' => '18:30:00', 'end_time' => '21:00:00'],
+                ],
+                'requirements' => [
+                    [
+                        'role_name' => 'Visual Interaction Designer',
+                        'description' => 'Pembuatan komponen aksesibel dan prototipe interaktif Figma.',
+                        'quota' => 1,
+                        'skills' => ['Figma', 'Design System'],
+                    ],
+                ],
+                'members' => [
+                    ['user' => $user('mahasiswa24@teammatch.ac.id'), 'role_name' => 'Visual Interaction Designer'],
+                ],
+                'messages' => [
+                    ['sender' => 'mahasiswa20@teammatch.ac.id', 'text' => 'Rekrutmen ditutup sementara karena kita fokus ke tahap usability testing dengan 8 responden.'],
+                ],
+            ],
+            [
+                'competition' => $comp('COMPFEST 2025 — Arsip Data Analytics'),
+                'leader' => $user('mahasiswa6@teammatch.ac.id'),
+                'advisor' => $user('dosen5@teammatch.ac.id'),
+                'name' => 'Tim Arsip Analitik 25',
+                'description' => 'Tim finalis COMPFEST Data Analytics 2025 dengan studi kasus optimasi distribusi logistik rantai dingin.',
+                'min_members' => 3,
+                'max_members' => 3,
+                'status' => TeamStatus::COMPLETED,
+                'interests' => ['Data Science', 'Artificial Intelligence', 'Software Engineering'],
+                'availabilities' => [
+                    ['day' => DayOfWeek::SATURDAY, 'start_time' => '10:00:00', 'end_time' => '13:00:00'],
+                ],
+                'requirements' => [
+                    [
+                        'role_name' => 'NLP & ML Specialist',
+                        'description' => 'Analisis anomali sensor suhu dan prediksi keterlambatan pengiriman.',
+                        'quota' => 1,
+                        'skills' => ['Python', 'Machine Learning'],
+                    ],
+                    [
+                        'role_name' => 'Statistical Analyst',
+                        'description' => 'Pengujian hipotesis dan penyusunan narasi data untuk final.',
+                        'quota' => 1,
+                        'skills' => ['Python', 'Data Science'],
+                    ],
+                ],
+                'members' => [
+                    ['user' => $user('mahasiswa7@teammatch.ac.id'), 'role_name' => 'NLP & ML Specialist'],
+                    ['user' => $user('mahasiswa28@teammatch.ac.id'), 'role_name' => 'Statistical Analyst'],
+                ],
+                'messages' => [
+                    ['sender' => 'mahasiswa6@teammatch.ac.id', 'text' => 'Terima kasih Salsabila, Larasati, dan Bu Ratna atas kolaborasi luar biasa di COMPFEST 2025!'],
+                ],
+            ],
+            [
+                'competition' => $comp('LIDM 2025 — Arsip Inovasi Pembelajaran'),
+                'leader' => $user('mahasiswa4@teammatch.ac.id'),
+                'advisor' => $user('dosen7@teammatch.ac.id'),
+                'name' => 'Tim EduSpark 25',
+                'description' => 'Platform micro-learning interaktif untuk literasi numerasi siswa SMP yang meraih penghargaan finalis LIDM 2025.',
+                'min_members' => 3,
+                'max_members' => 3,
+                'status' => TeamStatus::COMPLETED,
+                'interests' => ['EdTech', 'UI/UX Design', 'Web Development'],
+                'availabilities' => [
+                    ['day' => DayOfWeek::SUNDAY, 'start_time' => '10:00:00', 'end_time' => '13:00:00'],
+                ],
+                'requirements' => [
+                    [
+                        'role_name' => 'Backend Architect',
+                        'description' => 'Manajemen modul pembelajaran dan pelaporan progres guru.',
+                        'quota' => 1,
+                        'skills' => ['Laravel', 'PostgreSQL'],
+                    ],
+                    [
+                        'role_name' => 'UI Illustrator',
+                        'description' => 'Desain antarmuka ramah siswa dan sistem lencana pencapaian.',
+                        'quota' => 1,
+                        'skills' => ['Figma', 'Design System'],
+                    ],
+                ],
+                'members' => [
+                    ['user' => $user('mahasiswa1@teammatch.ac.id'), 'role_name' => 'Backend Architect'],
+                    ['user' => $user('mahasiswa9@teammatch.ac.id'), 'role_name' => 'UI Illustrator'],
+                ],
+                'messages' => [
+                    ['sender' => 'mahasiswa4@teammatch.ac.id', 'text' => 'Kompetisi LIDM 2025 resmi selesai! Semua materi presentasi sudah saya arsipkan.'],
+                ],
+            ],
         ];
 
         foreach ($teamsData as $index => $item) {

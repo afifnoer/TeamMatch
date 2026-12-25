@@ -118,6 +118,38 @@ class LecturerSeeder extends Seeder
                 'advising_status' => AdvisingStatus::FULL,
                 'bio' => 'Mentor inkubator bisnis mahasiswa dan juri kompetisi startup tingkat nasional.',
             ],
+            [
+                'email' => 'dosen9@teammatch.ac.id',
+                'name' => 'Dr. Rizky Ramadhan, M.Kom.',
+                'prodi' => 'Teknik Informatika',
+                'expertise' => 'Mobile Development, Cloud Architecture, Distributed Systems',
+                'advising_status' => AdvisingStatus::AVAILABLE,
+                'bio' => 'Pembina tim pengembangan aplikasi mobile lintas platform dan arsitektur cloud.',
+            ],
+            [
+                'email' => 'dosen10@teammatch.ac.id',
+                'name' => 'Prof. Indah Lestari, M.T.',
+                'prodi' => 'Teknik Industri',
+                'expertise' => 'Smart Supply Chain, Sustainability, GreenTech, Business Analysis',
+                'advising_status' => AdvisingStatus::AVAILABLE,
+                'bio' => 'Peneliti sistem industri berkelanjutan dan pembimbing PKM-PI serta kompetisi inovasi hijau.',
+            ],
+            [
+                'email' => 'dosen11@teammatch.ac.id',
+                'name' => 'Bagus Setiawan, S.I.Kom., M.I.Kom.',
+                'prodi' => 'Ilmu Komunikasi',
+                'expertise' => 'Public Speaking, Pitching Strategy, Digital Campaign, EdTech',
+                'advising_status' => AdvisingStatus::AVAILABLE,
+                'bio' => 'Pembimbing presentasi pitch deck dan strategi komunikasi produk mahasiswa.',
+            ],
+            [
+                'email' => 'dosen12@teammatch.ac.id',
+                'name' => 'Dr. Kartika Sari, M.Stat.',
+                'prodi' => 'Statistika',
+                'expertise' => 'Data Science, Econometrics, Predictive Modeling, FinTech',
+                'advising_status' => AdvisingStatus::AVAILABLE,
+                'bio' => 'Pembimbing tim Satria Data dan kompetisi analitik kuantitatif tingkat nasional.',
+            ],
         ];
 
         foreach ($lecturers as $item) {
