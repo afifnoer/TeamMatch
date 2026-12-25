@@ -20,9 +20,6 @@
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <x-badge variant="success">Manajemen Tim</x-badge>
-                        <span class="text-xs font-medium text-ink-secondary tabular-nums">
-                            {{ $activeTeams->count() }} Tim Aktif &middot; {{ $completedTeams->count() }} Riwayat Selesai
-                        </span>
                     </div>
                     <h1 class="mt-2 text-xl font-bold tracking-tight text-ink-primary lg:text-2xl">
                         Tim Saya

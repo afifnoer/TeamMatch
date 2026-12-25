@@ -24,9 +24,6 @@
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <x-badge variant="success">Pusat Rekrutmen</x-badge>
-                        <span class="text-xs font-medium text-ink-secondary tabular-nums">
-                            {{ $pendingInvitationsCount }} Undangan Masuk &middot; {{ $pendingApplicationsCount }} Lamaran Menunggu
-                        </span>
                     </div>
                     <h1 class="mt-2 text-xl font-bold tracking-tight text-ink-primary lg:text-2xl">
                         Rekrutmen Anggota
