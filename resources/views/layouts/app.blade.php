@@ -23,7 +23,6 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-surface-canvas font-sans text-ink-primary antialiased selection:bg-brand-mint selection:text-brand-dark">
-    <div id="tm-nav-progress" aria-hidden="true"></div>
     @php
         use App\Enums\RequestStatus;
         use App\Enums\UserRole;
