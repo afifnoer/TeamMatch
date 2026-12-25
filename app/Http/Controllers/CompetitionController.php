@@ -312,13 +312,28 @@ class CompetitionController extends Controller
         ]);
     }
 
-    public function edit(Competition $competition): View
+    public function edit(Request $request, Competition $competition): View
     {
         Gate::authorize('update', $competition);
+
+        $fromParam = $request->query('from');
+        $referer = (string) $request->headers->get('referer', '');
+        $isFromAdmin = ($request->user()?->isAdmin() ?? false)
+            && (
+                (is_string($fromParam) && $fromParam === 'admin')
+                || str_contains($referer, '/admin/competitions')
+            );
 
         return view('competitions.edit', [
             'competition' => $competition,
             'competitionTypes' => config('teammatch.competition_types', []),
+            'isFromAdmin' => $isFromAdmin,
+            'backUrl' => $isFromAdmin
+                ? route('admin.competitions.index')
+                : route('competitions.show', $competition),
+            'backLabel' => $isFromAdmin
+                ? 'Kembali ke Manajemen Kompetisi'
+                : 'Kembali ke Detail Lomba',
         ]);
     }
 
@@ -363,8 +378,13 @@ class CompetitionController extends Controller
         Cache::forget('landing:public_data');
         RecommendationCacheInvalidator::invalidateForCompetition($competition->id);
 
+        $rawFrom = $request->input('from');
+        $redirectToAdmin = ($request->user()?->isAdmin() ?? false)
+            && is_string($rawFrom)
+            && $rawFrom === 'admin';
+
         return redirect()
-            ->route('competitions.show', $competition)
+            ->to($redirectToAdmin ? route('admin.competitions.index') : route('competitions.show', $competition))
             ->with('success', 'Perubahan data kompetisi berhasil disimpan.');
     }
 

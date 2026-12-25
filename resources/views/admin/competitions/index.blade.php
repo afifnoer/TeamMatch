@@ -188,7 +188,7 @@
                                                 Perpanjang
                                             </x-button>
 
-                                            <x-button :href="route('competitions.edit', $competition)" variant="secondary" size="xs">
+                                            <x-button :href="route('competitions.edit', ['competition' => $competition, 'from' => 'admin'])" variant="secondary" size="xs">
                                                 Edit
                                             </x-button>
 

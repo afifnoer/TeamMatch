@@ -404,4 +404,63 @@ class AdminPanelTest extends TestCase
         $this->expectException(LogicException::class);
         $log->update(['action' => 'tampered']);
     }
+
+    public function test_admin_competition_edit_navigation_returns_to_admin_competitions_list(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $student = $this->createStudent();
+        $competition = Competition::factory()->open()->create([
+            'created_by' => $student->id,
+            'name' => 'Lomba Navigasi Admin 2026',
+        ]);
+
+        $adminIndexUrl = route('admin.competitions.index');
+        $detailUrl = route('competitions.show', $competition);
+
+        // 1. Halaman daftar Manajemen & Moderasi Kompetisi menyertakan ?from=admin pada tombol Edit
+        $this->actingAs($admin)
+            ->get($adminIndexUrl)
+            ->assertOk()
+            ->assertSee(route('competitions.edit', ['competition' => $competition, 'from' => 'admin']), false);
+
+        // 2. Form Edit dibuka dari Admin menampilkan breadcrumb, tombol Kembali, Batal, dan hidden input ke /admin/competitions
+        $this->actingAs($admin)
+            ->get(route('competitions.edit', ['competition' => $competition, 'from' => 'admin']))
+            ->assertOk()
+            ->assertSee('Manajemen Kompetisi')
+            ->assertSee('Kembali ke Manajemen Kompetisi')
+            ->assertSee('href="'.$adminIndexUrl.'"', false)
+            ->assertSee('<input type="hidden" name="from" value="admin">', false);
+
+        // 3. Simpan Perubahan dari konteks Admin kembali ke /admin/competitions
+        $this->actingAs($admin)
+            ->put(route('competitions.update', $competition), [
+                'from' => 'admin',
+                'name' => 'Lomba Navigasi Admin 2026 Updated',
+                'organizer' => $competition->organizer,
+                'competition_type' => $competition->competition_type,
+                'description' => 'Deskripsi lengkap kompetisi hasil edit dari panel admin.',
+                'registration_end' => now('Asia/Jakarta')->addDays(15)->format('Y-m-d\TH:i'),
+                'location' => 'Bandung',
+            ])
+            ->assertRedirect($adminIndexUrl)
+            ->assertSessionHas('success');
+
+        $this->assertSame('Lomba Navigasi Admin 2026 Updated', $competition->fresh()->name);
+
+        // 4. Non-admin (pembuat lomba) yang mengakses ?from=admin tetap kembali ke Detail Lomba (tidak bocor ke rute Admin)
+        $this->actingAs($student)
+            ->get(route('competitions.edit', ['competition' => $competition, 'from' => 'admin']))
+            ->assertOk()
+            ->assertSee('Kembali ke Detail Lomba')
+            ->assertSee('href="'.$detailUrl.'"', false)
+            ->assertDontSee('<input type="hidden" name="from" value="admin">', false);
+
+        // 5. Admin mengakses form edit langsung tanpa ?from=admin tetap kembali ke Detail Lomba
+        $this->actingAs($admin)
+            ->get(route('competitions.edit', $competition))
+            ->assertOk()
+            ->assertSee('Kembali ke Detail Lomba')
+            ->assertSee('href="'.$detailUrl.'"', false);
+    }
 }
