@@ -17,34 +17,39 @@ class DashboardController extends Controller
 {
     public function index(Request $request): View
     {
-        $totalTeams = Team::query()->count();
-        $advisedTeams = Team::query()->whereNotNull('advisor_id')->count();
+        $teamAgg = Team::query()
+            ->selectRaw('COUNT(*) as total_teams, COUNT(advisor_id) as advised_teams')
+            ->first();
+        $totalTeams = (int) ($teamAgg?->total_teams ?? 0);
+        $advisedTeams = (int) ($teamAgg?->advised_teams ?? 0);
+
+        $userAgg = User::query()
+            ->selectRaw(
+                'SUM(CASE WHEN role = ? AND is_active = true THEN 1 ELSE 0 END) as students_count, '
+                .'SUM(CASE WHEN role = ? AND is_active = true THEN 1 ELSE 0 END) as lecturers_count, '
+                .'SUM(CASE WHEN role = ? AND is_active = true THEN 1 ELSE 0 END) as admins_count, '
+                .'SUM(CASE WHEN is_active = false THEN 1 ELSE 0 END) as inactive_users_count',
+                [UserRole::STUDENT->value, UserRole::LECTURER->value, UserRole::ADMIN->value]
+            )
+            ->first();
+
+        $compAgg = Competition::query()
+            ->selectRaw(
+                'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as open_count, '
+                .'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as closed_count, '
+                .'SUM(CASE WHEN is_verified = true THEN 1 ELSE 0 END) as verified_count',
+                [CompetitionStatus::OPEN->value, CompetitionStatus::CLOSED->value]
+            )
+            ->first();
 
         $stats = [
-            'students_count' => User::query()
-                ->where('role', UserRole::STUDENT->value)
-                ->where('is_active', true)
-                ->count(),
-            'lecturers_count' => User::query()
-                ->where('role', UserRole::LECTURER->value)
-                ->where('is_active', true)
-                ->count(),
-            'admins_count' => User::query()
-                ->where('role', UserRole::ADMIN->value)
-                ->where('is_active', true)
-                ->count(),
-            'inactive_users_count' => User::query()
-                ->where('is_active', false)
-                ->count(),
-            'open_competitions_count' => Competition::query()
-                ->where('status', CompetitionStatus::OPEN->value)
-                ->count(),
-            'closed_competitions_count' => Competition::query()
-                ->where('status', CompetitionStatus::CLOSED->value)
-                ->count(),
-            'verified_competitions_count' => Competition::query()
-                ->where('is_verified', true)
-                ->count(),
+            'students_count' => (int) ($userAgg?->students_count ?? 0),
+            'lecturers_count' => (int) ($userAgg?->lecturers_count ?? 0),
+            'admins_count' => (int) ($userAgg?->admins_count ?? 0),
+            'inactive_users_count' => (int) ($userAgg?->inactive_users_count ?? 0),
+            'open_competitions_count' => (int) ($compAgg?->open_count ?? 0),
+            'closed_competitions_count' => (int) ($compAgg?->closed_count ?? 0),
+            'verified_competitions_count' => (int) ($compAgg?->verified_count ?? 0),
             'teams_count' => $totalTeams,
             'advised_teams_count' => $advisedTeams,
             'advised_teams_percentage' => $totalTeams > 0

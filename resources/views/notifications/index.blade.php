@@ -75,7 +75,7 @@
                     @php
                         $isUnread = $notification->read_at === null;
                         $targetUrl = is_array($notification->data) ? ($notification->data['url'] ?? null) : null;
-                        $hasValidUrl = is_string($targetUrl) && str_starts_with($targetUrl, '/') && ! str_starts_with($targetUrl, '//');
+                        $hasValidUrl = is_string($targetUrl) && str_starts_with($targetUrl, '/') && ! str_starts_with($targetUrl, '//') && ! str_starts_with($targetUrl, '/\\');
                     @endphp
 
                     <div class="flex flex-col gap-3 p-5 transition sm:flex-row sm:items-start sm:justify-between {{ $isUnread ? 'bg-brand-mint/25' : 'bg-white' }}">

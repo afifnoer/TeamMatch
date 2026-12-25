@@ -13,9 +13,9 @@ class AdminEmergencyActionRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if ($this->has('reason')) {
+        if (is_string($this->input('reason'))) {
             $this->merge([
-                'reason' => trim((string) $this->input('reason')),
+                'reason' => trim($this->input('reason')),
             ]);
         }
     }

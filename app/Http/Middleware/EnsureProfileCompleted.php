@@ -26,12 +26,18 @@ class EnsureProfileCompleted
         $completion = (int) ($user->studentProfile?->profile_completion ?? 0);
 
         if ($completion < $minCompletion) {
+            $message = "Lengkapi profilmu hingga minimal {$minCompletion}% terlebih dahulu untuk melanjutkan.";
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 403);
+            }
+
             $targetRoute = Route::has('student.profile.edit')
                 ? route('student.profile.edit')
                 : route('student.dashboard');
 
             return redirect($targetRoute)
-                ->with('warning', "Lengkapi profilmu hingga minimal {$minCompletion}% terlebih dahulu untuk melanjutkan.");
+                ->with('warning', $message);
         }
 
         return $next($request);

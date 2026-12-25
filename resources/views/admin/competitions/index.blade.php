@@ -19,10 +19,10 @@
 
     <div
         x-data="{
-            extendModalOpen: false,
-            extendActionUrl: '',
-            extendCompName: '',
-            extendDeadline: '',
+            extendModalOpen: {{ $errors->has('registration_end') && old('extend_action_url') ? 'true' : 'false' }},
+            extendActionUrl: @js(old('extend_action_url', '')),
+            extendCompName: @js(old('extend_comp_name', '')),
+            extendDeadline: @js(old('registration_end', '')),
             openExtendModal(url, name, currentValue) {
                 this.extendActionUrl = url;
                 this.extendCompName = name;
@@ -247,6 +247,8 @@
                 <form method="POST" :action="extendActionUrl">
                     @csrf
                     @method('PATCH')
+                    <input type="hidden" name="extend_action_url" :value="extendActionUrl">
+                    <input type="hidden" name="extend_comp_name" :value="extendCompName">
                     <div class="p-5 sm:p-6">
                         <h3 class="text-base font-bold text-ink-primary">Perpanjang Batas Pendaftaran</h3>
                         <p class="mt-1 text-xs leading-relaxed text-ink-secondary">

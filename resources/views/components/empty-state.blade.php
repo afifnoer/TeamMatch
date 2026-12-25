@@ -17,8 +17,11 @@
     <h3 class="text-sm font-semibold text-ink-primary">{{ $title }}</h3>
     <p class="mt-1 max-w-sm text-xs leading-relaxed text-ink-secondary">{{ $description }}</p>
 
-    @if ($slot->isNotEmpty())
+    @if ($slot->isNotEmpty() || isset($actions))
         <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+            @isset($actions)
+                {{ $actions }}
+            @endisset
             {{ $slot }}
         </div>
     @endif

@@ -27,8 +27,9 @@ class PasswordResetController extends Controller
     {
         $status = Password::sendResetLink($request->only('email'));
 
-        if ($status === Password::RESET_LINK_SENT) {
-            return back()->with('success', 'Tautan reset kata sandi telah dikirim ke email Anda. Silakan periksa kotak masuk.');
+        // Respons seragam untuk RESET_LINK_SENT & INVALID_USER guna mencegah enumerasi akun
+        if (in_array($status, [Password::RESET_LINK_SENT, Password::INVALID_USER], true)) {
+            return back()->with('success', 'Jika email terdaftar di sistem kami, tautan reset kata sandi telah dikirim. Silakan periksa kotak masuk Anda.');
         }
 
         return back()
@@ -38,9 +39,11 @@ class PasswordResetController extends Controller
 
     public function resetForm(Request $request, string $token): View
     {
+        $rawEmail = $request->query('email', '');
+
         return view('auth.reset-password', [
             'token' => $token,
-            'email' => (string) $request->query('email', ''),
+            'email' => is_string($rawEmail) ? $rawEmail : '',
         ]);
     }
 

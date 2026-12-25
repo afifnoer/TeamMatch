@@ -11,9 +11,11 @@ use App\Models\Competition;
 use App\Models\Interest;
 use App\Models\Skill;
 use App\Models\Team;
+use App\Models\TeamMember;
 use App\Models\User;
 use App\Services\CompetitionDuplicateService;
 use App\Support\DateTimeHelper;
+use App\Support\RecommendationCacheInvalidator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -30,10 +32,14 @@ class CompetitionController extends Controller
 
     public function index(Request $request): View
     {
-        $tab = $request->query('tab', 'open') === 'closed' ? 'closed' : 'open';
+        $rawTab = $request->query('tab', 'open');
+        $rawSearch = $request->query('q', '');
+        $rawType = $request->query('type', '');
+
+        $tab = $rawTab === 'closed' ? 'closed' : 'open';
         $status = $tab === 'closed' ? CompetitionStatus::CLOSED : CompetitionStatus::OPEN;
-        $search = trim((string) $request->query('q', ''));
-        $selectedType = trim((string) $request->query('type', ''));
+        $search = is_string($rawSearch) ? trim($rawSearch) : '';
+        $selectedType = is_string($rawType) ? trim($rawType) : '';
 
         $query = Competition::query()
             ->select([
@@ -72,8 +78,13 @@ class CompetitionController extends Controller
 
         $competitions = $query->paginate(12)->withQueryString();
 
-        $openCount = Competition::query()->where('status', CompetitionStatus::OPEN->value)->count();
-        $closedCount = Competition::query()->where('status', CompetitionStatus::CLOSED->value)->count();
+        $statusCounts = Competition::query()
+            ->selectRaw('status, COUNT(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $openCount = (int) ($statusCounts[CompetitionStatus::OPEN->value] ?? 0);
+        $closedCount = (int) ($statusCounts[CompetitionStatus::CLOSED->value] ?? 0);
 
         $competitionTypes = Competition::query()
             ->select('competition_type')
@@ -97,7 +108,8 @@ class CompetitionController extends Controller
      */
     public function checkDuplicate(Request $request): JsonResponse
     {
-        $rawQuery = trim((string) $request->query('q', ''));
+        $rawParam = $request->query('q', '');
+        $rawQuery = is_string($rawParam) ? trim($rawParam) : '';
         $matches = $this->duplicateService->suggestSimilar($rawQuery, 5);
 
         return response()->json([
@@ -204,10 +216,14 @@ class CompetitionController extends Controller
             'teams as open_teams_count' => static fn ($q) => $q->where('status', TeamStatus::OPEN->value),
         ]);
 
+        $rawRoleFilter = $request->query('role_name', '');
+        $rawSkillId = $request->query('skill_id');
+        $rawInterestId = $request->query('interest_id');
+
         $statusFilter = $request->query('status', 'open') === 'all' ? 'all' : 'open';
-        $roleFilter = trim((string) $request->query('role_name', ''));
-        $skillId = $request->filled('skill_id') ? (int) $request->query('skill_id') : null;
-        $interestId = $request->filled('interest_id') ? (int) $request->query('interest_id') : null;
+        $roleFilter = is_string($rawRoleFilter) ? trim($rawRoleFilter) : '';
+        $skillId = is_scalar($rawSkillId) && (string) $rawSkillId !== '' ? (int) $rawSkillId : null;
+        $interestId = is_scalar($rawInterestId) && (string) $rawInterestId !== '' ? (int) $rawInterestId : null;
         $hasSlot = $request->boolean('has_slot');
 
         $teamsQuery = Team::query()
@@ -345,6 +361,7 @@ class CompetitionController extends Controller
         }
 
         Cache::forget('landing:public_data');
+        RecommendationCacheInvalidator::invalidateForCompetition($competition->id);
 
         return redirect()
             ->route('competitions.show', $competition)
@@ -355,8 +372,22 @@ class CompetitionController extends Controller
     {
         Gate::authorize('delete', $competition);
 
+        $competitionId = $competition->id;
+        $affectedMemberIds = TeamMember::query()
+            ->where('competition_id', $competitionId)
+            ->where('status', TeamMemberStatus::ACTIVE->value)
+            ->pluck('user_id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
         $competition->delete();
         Cache::forget('landing:public_data');
+        RecommendationCacheInvalidator::invalidateForCompetition($competitionId);
+        foreach ($affectedMemberIds as $memberId) {
+            RecommendationCacheInvalidator::invalidateForUser($memberId);
+        }
 
         return redirect()
             ->route('competitions.index')

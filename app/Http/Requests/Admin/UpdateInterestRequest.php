@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Interest;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,8 +16,10 @@ class UpdateInterestRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $rawName = $this->input('name', '');
+
         $this->merge([
-            'name' => (string) preg_replace('/\s+/', ' ', trim((string) $this->input('name', ''))),
+            'name' => is_string($rawName) ? (string) preg_replace('/\s+/', ' ', trim($rawName)) : '',
         ]);
     }
 
@@ -27,9 +30,30 @@ class UpdateInterestRequest extends FormRequest
     {
         /** @var Interest|null $interest */
         $interest = $this->route('interest');
+        $interestId = $interest?->id;
 
         return [
-            'name' => ['required', 'string', 'min:2', 'max:100', Rule::unique('interests', 'name')->ignore($interest?->id)],
+            'name' => [
+                'required',
+                'string',
+                'min:2',
+                'max:100',
+                Rule::unique('interests', 'name')->ignore($interestId),
+                static function (string $attribute, mixed $value, Closure $fail) use ($interestId): void {
+                    if (! is_string($value)) {
+                        return;
+                    }
+
+                    $exists = Interest::query()
+                        ->whereRaw('LOWER(name) = ?', [mb_strtolower($value)])
+                        ->when($interestId !== null, static fn ($q) => $q->where('id', '!=', $interestId))
+                        ->exists();
+
+                    if ($exists) {
+                        $fail('Minat dengan nama tersebut sudah ada.');
+                    }
+                },
+            ],
         ];
     }
 

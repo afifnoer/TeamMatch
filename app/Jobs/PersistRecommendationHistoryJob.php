@@ -3,8 +3,10 @@
 namespace App\Jobs;
 
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class PersistRecommendationHistoryJob implements ShouldQueue
 {
@@ -47,6 +49,20 @@ class PersistRecommendationHistoryJob implements ShouldQueue
             'created_at' => $item['created_at'],
         ], $this->records);
 
-        DB::table('recommendations')->insert($rows);
+        try {
+            DB::table('recommendations')->insert($rows);
+        } catch (QueryException $e) {
+            // Fallback per-baris bila salah satu entitas (tim/user/lomba) dihapus setelah job di-dispatch
+            foreach ($rows as $row) {
+                try {
+                    DB::table('recommendations')->insert($row);
+                } catch (QueryException) {
+                    Log::debug('Skipped stale recommendation history record.', [
+                        'team_id' => $row['team_id'],
+                        'candidate_user_id' => $row['candidate_user_id'],
+                    ]);
+                }
+            }
+        }
     }
 }
