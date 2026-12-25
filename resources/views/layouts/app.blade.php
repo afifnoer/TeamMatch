@@ -23,6 +23,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-surface-canvas font-sans text-ink-primary antialiased selection:bg-brand-mint selection:text-brand-dark">
+    <div id="tm-nav-progress" aria-hidden="true"></div>
     @php
         use App\Enums\RequestStatus;
         use App\Enums\UserRole;
@@ -270,7 +271,7 @@
         <aside
             data-desktop-sidebar
             :class="sidebarCollapsed ? 'w-[76px]' : 'w-64'"
-            class="sidebar-surface relative hidden w-64 shrink-0 flex-col border-r border-[#0B331B] text-white transition-[width] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] md:sticky md:top-0 md:flex md:h-screen"
+            class="vt-sidebar sidebar-surface relative hidden w-64 shrink-0 flex-col border-r border-[#0B331B] text-white transition-[width] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] md:sticky md:top-0 md:flex md:h-screen"
             aria-label="Navigasi Sidebar"
         >
             <!-- Subtle Micro-Dot Texture Overlay -->
@@ -341,7 +342,8 @@
                                     :class="sidebarCollapsed
                                         ? 'mx-auto h-10 w-10 justify-center px-0'
                                         : 'w-full justify-between gap-2.5 px-3 py-2 {{ $isActive ? 'before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-full before:bg-brand-light' : '' }}'"
-                                    class="group relative flex items-center rounded-xl text-[13.5px] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light focus-visible:ring-offset-2 focus-visible:ring-offset-brand-dark {{ $isActive ? 'bg-brand-primary font-semibold text-white shadow-xs ring-1 ring-inset ring-white/15' : ($routeExists ? 'font-medium text-emerald-50/85 hover:bg-white/[0.09] hover:text-white active:scale-[0.99]' : 'font-medium text-emerald-200/40') }}"
+                                    class="group relative flex items-center rounded-xl text-[13.5px] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light focus-visible:ring-offset-2 focus-visible:ring-offset-brand-dark {{ $isActive ? 'vt-active-pill bg-brand-primary font-semibold text-white shadow-xs ring-1 ring-inset ring-white/15' : ($routeExists ? 'font-medium text-emerald-50/85 hover:bg-white/[0.1] hover:text-white active:scale-[0.98]' : 'font-medium text-emerald-200/40') }}"
+                                    @if ($routeExists) data-smooth-nav @endif
                                 >
                                     <span class="flex min-w-0 items-center" :class="sidebarCollapsed ? '' : 'gap-2.5'">
                                         <x-nav-icon
@@ -660,7 +662,7 @@
         <!-- Main Column -->
         <div class="flex min-w-0 flex-1 flex-col">
             <!-- Solid Clean Topbar (h-16, aligned with Sidebar) -->
-            <header class="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border-subtle bg-white px-4 sm:px-6">
+            <header class="vt-topbar sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border-subtle bg-white px-4 sm:px-6">
                 <div class="flex min-w-0 flex-1 items-center gap-3">
                     <!-- Mobile Drawer Trigger -->
                     <button
@@ -907,7 +909,7 @@
             <x-toast />
 
             <!-- Page Body -->
-            <main class="min-w-0 flex-1 overflow-x-clip px-4 py-6 sm:px-6 lg:px-8 {{ count($mobileBottomItems) > 0 ? 'pb-24 md:pb-8' : '' }}">
+            <main class="vt-main min-w-0 flex-1 overflow-x-clip px-4 py-6 sm:px-6 lg:px-8 {{ count($mobileBottomItems) > 0 ? 'pb-24 md:pb-8' : '' }}">
                 <div class="mx-auto max-w-7xl">
                     @yield('content')
                 </div>
@@ -941,5 +943,31 @@
             @endforeach
         </nav>
     @endif
+
+    <script>
+        (function () {
+            document.addEventListener('click', function (event) {
+                if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                    return;
+                }
+                const link = event.target?.closest?.('a[data-smooth-nav]');
+                if (!link || link.target === '_blank' || link.hasAttribute('download')) {
+                    return;
+                }
+                const href = link.getAttribute('href');
+                if (!href || href === '#' || href.startsWith('javascript:')) {
+                    return;
+                }
+                if (link.getAttribute('aria-current') === 'page') {
+                    return;
+                }
+                document.documentElement.classList.add('tm-navigating');
+            });
+
+            window.addEventListener('pageshow', function () {
+                document.documentElement.classList.remove('tm-navigating');
+            });
+        })();
+    </script>
 </body>
 </html>
