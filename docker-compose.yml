@@ -180,6 +180,10 @@ services:
       POSTGRES_USER: ${DB_USERNAME:-teammatch}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in Dokploy Environment}
       TZ: UTC
+    ports:
+      # Private-only binding for DBeaver / admin access (loopback 127.0.0.1 by default,
+      # or set DB_BIND_ADDRESS=<tailscale-ip> in Dokploy). Uses 15434 to avoid conflicts with 5432, 15432, 15433.
+      - "${DB_BIND_ADDRESS:-127.0.0.1}:${DB_HOST_PORT:-15434}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
