@@ -21,7 +21,7 @@ class SecurityHeaders
         $response->headers->set('X-Frame-Options', 'DENY', false);
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()', false);
 
-        $referrerPolicy = ($request->is('reset-password/*') || $request->is('email/verify/*'))
+        $referrerPolicy = ($request->is('forgot-password*') || $request->is('reset-password*') || $request->is('email/verify/*'))
             ? 'no-referrer'
             : 'strict-origin-when-cross-origin';
         $response->headers->set('Referrer-Policy', $referrerPolicy, false);

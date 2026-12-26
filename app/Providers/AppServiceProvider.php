@@ -49,6 +49,38 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        RateLimiter::for('otp-send', function (Request $request): array {
+            $rawEmail = $request->input('email');
+            if (! is_string($rawEmail) || trim($rawEmail) === '') {
+                $rawEmail = $request->hasSession() ? $request->session()->get('password_reset.email', 'guest') : 'guest';
+            }
+
+            $emailKey = is_string($rawEmail) && trim($rawEmail) !== ''
+                ? strtolower(trim($rawEmail))
+                : 'guest';
+
+            return [
+                Limit::perMinutes(10, 3)->by('otp-send|email|'.$emailKey),
+                Limit::perMinutes(15, 10)->by('otp-send|ip|'.$request->ip()),
+            ];
+        });
+
+        RateLimiter::for('otp-verify', function (Request $request): array {
+            $rawEmail = $request->hasSession() ? $request->session()->get('password_reset.email') : null;
+            if (! is_string($rawEmail) || trim($rawEmail) === '') {
+                $rawEmail = $request->input('email', 'guest');
+            }
+
+            $emailKey = is_string($rawEmail) && trim($rawEmail) !== ''
+                ? strtolower(trim($rawEmail))
+                : 'guest';
+
+            return [
+                Limit::perMinute(5)->by('otp-verify|'.$emailKey.'|'.$request->ip()),
+                Limit::perMinutes(5, 20)->by('otp-verify|ip|'.$request->ip()),
+            ];
+        });
+
         RateLimiter::for('suggest', function (Request $request): Limit {
             $identifier = (string) ($request->user()?->id ?: $request->ip());
 
