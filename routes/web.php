@@ -58,11 +58,20 @@ Route::middleware('guest')->group(function (): void {
         ->name('login.store');
 
     Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
-    Route::post('/forgot-password', [PasswordResetController::class, 'sendLink'])
-        ->middleware('throttle:auth')
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendOtp'])
+        ->middleware('throttle:otp-send')
         ->name('password.email');
 
-    Route::get('/reset-password/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
+    Route::get('/forgot-password/verify-otp', [PasswordResetController::class, 'verifyOtpForm'])
+        ->name('password.otp.form');
+    Route::post('/forgot-password/verify-otp', [PasswordResetController::class, 'verifyOtp'])
+        ->middleware('throttle:otp-verify')
+        ->name('password.otp.verify');
+    Route::post('/forgot-password/resend-otp', [PasswordResetController::class, 'resendOtp'])
+        ->middleware('throttle:otp-send')
+        ->name('password.otp.resend');
+
+    Route::get('/reset-password', [PasswordResetController::class, 'resetForm'])->name('password.reset');
     Route::post('/reset-password', [PasswordResetController::class, 'update'])
         ->middleware('throttle:auth')
         ->name('password.update');

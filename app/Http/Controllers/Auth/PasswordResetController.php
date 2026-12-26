@@ -2,81 +2,201 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Exceptions\OtpDeliveryException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
-use App\Models\User;
-use Illuminate\Auth\Events\PasswordReset;
+use App\Http\Requests\Auth\VerifyPasswordResetOtpRequest;
+use App\Services\PasswordResetOtpService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 
 class PasswordResetController extends Controller
 {
+    private const SESSION_EMAIL = 'password_reset.email';
+
+    private const SESSION_VERIFIED_EMAIL = 'password_reset.verified_email';
+
+    private const SESSION_VERIFIED_TOKEN = 'password_reset.verified_token';
+
+    public function __construct(
+        private readonly PasswordResetOtpService $otpService,
+    ) {}
+
     public function request(): View
     {
         return view('auth.forgot-password');
     }
 
-    public function sendLink(ForgotPasswordRequest $request): RedirectResponse
+    public function sendOtp(ForgotPasswordRequest $request): RedirectResponse
     {
-        $status = Password::sendResetLink($request->only('email'));
+        $email = $this->otpService->normalizeEmail((string) $request->input('email'));
 
-        // Respons seragam untuk RESET_LINK_SENT & INVALID_USER guna mencegah enumerasi akun
-        if (in_array($status, [Password::RESET_LINK_SENT, Password::INVALID_USER], true)) {
-            return back()->with('success', 'Jika email terdaftar di sistem kami, tautan reset kata sandi telah dikirim. Silakan periksa kotak masuk Anda.');
+        $request->session()->forget([
+            self::SESSION_VERIFIED_EMAIL,
+            self::SESSION_VERIFIED_TOKEN,
+        ]);
+
+        try {
+            $result = $this->otpService->sendOtp($email, $request->ip());
+        } catch (OtpDeliveryException $exception) {
+            return back()
+                ->withInput($request->only('email'))
+                ->with('error', $exception->getMessage());
         }
 
-        return back()
-            ->withInput($request->only('email'))
-            ->withErrors(['email' => __($status)]);
+        $request->session()->put(self::SESSION_EMAIL, $email);
+
+        if ($result['status'] === 'cooldown') {
+            return redirect()
+                ->route('password.otp.form')
+                ->with('info', "Kode OTP sebelumnya baru saja dikirim. Silakan periksa email Anda atau tunggu {$result['cooldown']} detik untuk mengirim ulang.");
+        }
+
+        return redirect()
+            ->route('password.otp.form')
+            ->with('success', 'Jika email terdaftar dan aktif di sistem kami, kode OTP 6 digit telah dikirimkan. Kode berlaku selama 5 menit.');
     }
 
-    public function resetForm(Request $request, string $token): View
+    public function verifyOtpForm(Request $request): View|RedirectResponse
     {
-        $rawEmail = $request->query('email', '');
+        $email = $request->session()->get(self::SESSION_EMAIL);
+
+        if (! is_string($email) || trim($email) === '') {
+            return redirect()
+                ->route('password.request')
+                ->with('info', 'Silakan masukkan alamat email terdaftar Anda terlebih dahulu untuk menerima kode OTP.');
+        }
+
+        return view('auth.verify-otp', [
+            'email' => $email,
+            'cooldownRemaining' => $this->otpService->getCooldownRemainingSeconds($email),
+            'otpTtlMinutes' => PasswordResetOtpService::OTP_TTL_MINUTES,
+        ]);
+    }
+
+    public function verifyOtp(VerifyPasswordResetOtpRequest $request): RedirectResponse
+    {
+        $email = $request->session()->get(self::SESSION_EMAIL);
+
+        if (! is_string($email) || trim($email) === '') {
+            return redirect()
+                ->route('password.request')
+                ->with('warning', 'Sesi permintaan OTP tidak ditemukan. Silakan masukkan kembali alamat email Anda.');
+        }
+
+        $result = $this->otpService->verifyOtp($email, (string) $request->input('otp'));
+
+        if (! $result['valid']) {
+            return back()
+                ->withErrors(['otp' => $result['message'] ?? 'Kode OTP tidak valid.']);
+        }
+
+        $request->session()->put([
+            self::SESSION_VERIFIED_EMAIL => $email,
+            self::SESSION_VERIFIED_TOKEN => $result['reset_token'],
+        ]);
+
+        return redirect()
+            ->route('password.reset')
+            ->with('success', 'Kode OTP berhasil diverifikasi. Silakan buat kata sandi baru Anda.');
+    }
+
+    public function resendOtp(Request $request): RedirectResponse
+    {
+        $email = $request->session()->get(self::SESSION_EMAIL);
+
+        if (! is_string($email) || trim($email) === '') {
+            return redirect()
+                ->route('password.request')
+                ->with('warning', 'Sesi permintaan OTP tidak ditemukan. Silakan masukkan kembali alamat email Anda.');
+        }
+
+        try {
+            $result = $this->otpService->sendOtp($email, $request->ip());
+        } catch (OtpDeliveryException $exception) {
+            return redirect()
+                ->route('password.otp.form')
+                ->with('error', $exception->getMessage());
+        }
+
+        if ($result['status'] === 'cooldown') {
+            return redirect()
+                ->route('password.otp.form')
+                ->with('warning', "Mohon tunggu {$result['cooldown']} detik sebelum mengirim ulang kode OTP.");
+        }
+
+        $request->session()->forget([
+            self::SESSION_VERIFIED_EMAIL,
+            self::SESSION_VERIFIED_TOKEN,
+        ]);
+
+        return redirect()
+            ->route('password.otp.form')
+            ->with('success', 'Kode OTP baru telah dikirim jika email Anda terdaftar dan aktif. Kode OTP sebelumnya tidak lagi berlaku.');
+    }
+
+    public function resetForm(Request $request): View|RedirectResponse
+    {
+        $email = $request->session()->get(self::SESSION_VERIFIED_EMAIL);
+        $resetToken = $request->session()->get(self::SESSION_VERIFIED_TOKEN);
+
+        if (
+            ! is_string($email)
+            || ! is_string($resetToken)
+            || ! $this->otpService->hasValidResetSession($email, $resetToken)
+        ) {
+            $this->clearResetSession($request);
+
+            return redirect()
+                ->route('password.request')
+                ->with('warning', 'Sesi verifikasi OTP tidak valid atau telah kedaluwarsa. Silakan mulai ulang proses reset kata sandi.');
+        }
 
         return view('auth.reset-password', [
-            'token' => $token,
-            'email' => is_string($rawEmail) ? $rawEmail : '',
+            'email' => $email,
         ]);
     }
 
     public function update(ResetPasswordRequest $request): RedirectResponse
     {
-        $status = Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
-            function (User $user, string $password): void {
-                $user->forceFill([
-                    'password' => Hash::make($password),
-                    'remember_token' => Str::random(60),
-                    'password_changed_at' => now(),
-                ])->save();
+        $email = $request->session()->get(self::SESSION_VERIFIED_EMAIL);
+        $resetToken = $request->session()->get(self::SESSION_VERIFIED_TOKEN);
 
-                if (config('session.driver') === 'database') {
-                    $sessionTable = (string) config('session.table', 'sessions');
-                    if (Schema::hasTable($sessionTable)) {
-                        DB::table($sessionTable)->where('user_id', $user->id)->delete();
-                    }
-                }
+        if (! is_string($email) || ! is_string($resetToken)) {
+            $this->clearResetSession($request);
 
-                event(new PasswordReset($user));
-            }
-        );
-
-        if ($status === Password::PASSWORD_RESET) {
             return redirect()
-                ->route('login')
-                ->with('success', 'Kata sandi Anda berhasil diperbarui. Seluruh sesi lama telah dihentikan; silakan masuk kembali.');
+                ->route('password.request')
+                ->with('warning', 'Sesi verifikasi OTP tidak ditemukan. Silakan ulangi proses verifikasi OTP.');
         }
 
-        return back()
-            ->withInput($request->only('email'))
-            ->withErrors(['email' => __($status)]);
+        $user = $this->otpService->resetPassword(
+            email: $email,
+            resetToken: $resetToken,
+            newPassword: (string) $request->input('password'),
+        );
+
+        $this->clearResetSession($request);
+
+        if (! $user) {
+            return redirect()
+                ->route('password.request')
+                ->with('warning', 'Sesi reset kata sandi tidak valid atau sudah digunakan. Silakan minta kode OTP baru.');
+        }
+
+        return redirect()
+            ->route('login')
+            ->with('success', 'Kata sandi Anda berhasil diperbarui. Seluruh sesi lama telah dihentikan; silakan masuk kembali.');
+    }
+
+    private function clearResetSession(Request $request): void
+    {
+        $request->session()->forget([
+            self::SESSION_EMAIL,
+            self::SESSION_VERIFIED_EMAIL,
+            self::SESSION_VERIFIED_TOKEN,
+        ]);
     }
 }

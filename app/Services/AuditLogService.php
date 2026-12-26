@@ -24,6 +24,10 @@ class AuditLogService
         'token',
         'secret',
         'api_token',
+        'otp',
+        'otp_hash',
+        'reset_token',
+        'reset_token_hash',
     ];
 
     /**
