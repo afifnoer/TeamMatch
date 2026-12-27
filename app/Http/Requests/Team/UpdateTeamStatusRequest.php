@@ -23,9 +23,9 @@ class UpdateTeamStatusRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if ($this->has('status')) {
+        if (is_string($this->input('status'))) {
             $this->merge([
-                'status' => strtoupper(trim((string) $this->input('status'))),
+                'status' => strtoupper(trim($this->input('status'))),
             ]);
         }
     }

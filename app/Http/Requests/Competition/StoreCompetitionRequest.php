@@ -16,11 +16,13 @@ class StoreCompetitionRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $rawDescription = $this->input('description');
+
         $this->merge([
             'name' => $this->normalizeWhitespace($this->input('name')),
             'organizer' => $this->normalizeWhitespace($this->input('organizer')),
             'competition_type' => $this->normalizeWhitespace($this->input('competition_type')),
-            'description' => trim((string) ($this->input('description') ?? '')),
+            'description' => is_string($rawDescription) ? trim($rawDescription) : '',
             'location' => $this->trimOrNull($this->input('location')),
             'guide_url' => $this->trimOrNull($this->input('guide_url')),
         ]);
@@ -77,18 +79,22 @@ class StoreCompetitionRequest extends FormRequest
         ];
     }
 
-    private function normalizeWhitespace(mixed $value): string
+    protected function normalizeWhitespace(mixed $value): string
     {
-        return (string) preg_replace('/\s+/', ' ', trim((string) ($value ?? '')));
+        if (! is_string($value)) {
+            return '';
+        }
+
+        return (string) preg_replace('/\s+/', ' ', trim($value));
     }
 
-    private function trimOrNull(mixed $value): ?string
+    protected function trimOrNull(mixed $value): ?string
     {
-        if ($value === null) {
+        if (! is_string($value)) {
             return null;
         }
 
-        $trimmed = trim((string) $value);
+        $trimmed = trim($value);
 
         return $trimmed === '' ? null : $trimmed;
     }

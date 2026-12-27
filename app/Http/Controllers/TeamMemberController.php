@@ -42,9 +42,23 @@ class TeamMemberController extends Controller
             return back()->with('warning', 'Ketua Tim tidak dapat mengeluarkan diri sendiri. Alihkan jabatan ketua atau bubarkan tim jika sendirian.');
         }
 
-        $errorMessage = DB::transaction(function () use ($team, $user): ?string {
+        $actorId = (int) $request->user()->id;
+
+        $errorMessage = DB::transaction(function () use ($team, $user, $actorId): ?string {
             /** @var Team $lockedTeam */
             $lockedTeam = Team::query()->whereKey($team->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedTeam->status === TeamStatus::COMPLETED) {
+                return 'Tim yang sudah ditandai selesai tidak dapat diubah keanggotaannya.';
+            }
+
+            if ((int) $lockedTeam->leader_id !== $actorId) {
+                return 'Anda bukan lagi Ketua Tim ini.';
+            }
+
+            if ((int) $lockedTeam->leader_id === (int) $user->id) {
+                return 'Ketua Tim tidak dapat mengeluarkan diri sendiri. Alihkan jabatan ketua atau bubarkan tim jika sendirian.';
+            }
 
             /** @var TeamMember|null $membership */
             $membership = $lockedTeam->activeMembers()
@@ -123,9 +137,38 @@ class TeamMemberController extends Controller
             return back()->with('error', 'Pendaftaran kompetisi ini sudah ditutup; anggota tidak dapat keluar sendiri dari tim.');
         }
 
-        $notFound = DB::transaction(function () use ($team, $user): bool {
+        /** @var array{error: ?string, level: string, leader_id: int} $leaveResult */
+        $leaveResult = DB::transaction(function () use ($team, $user): array {
             /** @var Team $lockedTeam */
-            $lockedTeam = Team::query()->whereKey($team->id)->lockForUpdate()->firstOrFail();
+            $lockedTeam = Team::query()
+                ->with('competition')
+                ->whereKey($team->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) $lockedTeam->leader_id === (int) $user->id) {
+                return [
+                    'error' => 'Alihkan jabatan Ketua Tim ke anggota lain terlebih dahulu sebelum keluar.',
+                    'level' => 'warning',
+                    'leader_id' => (int) $lockedTeam->leader_id,
+                ];
+            }
+
+            if ($lockedTeam->status === TeamStatus::COMPLETED) {
+                return [
+                    'error' => 'Tim yang sudah ditandai selesai tidak dapat ditinggalkan.',
+                    'level' => 'error',
+                    'leader_id' => (int) $lockedTeam->leader_id,
+                ];
+            }
+
+            if ($lockedTeam->competition->status !== CompetitionStatus::OPEN) {
+                return [
+                    'error' => 'Pendaftaran kompetisi ini sudah ditutup; anggota tidak dapat keluar sendiri dari tim.',
+                    'level' => 'error',
+                    'leader_id' => (int) $lockedTeam->leader_id,
+                ];
+            }
 
             /** @var TeamMember|null $membership */
             $membership = $lockedTeam->activeMembers()
@@ -133,7 +176,11 @@ class TeamMemberController extends Controller
                 ->first();
 
             if ($membership === null) {
-                return true;
+                return [
+                    'error' => 'Keanggotaan aktif kamu di tim ini tidak ditemukan.',
+                    'level' => 'error',
+                    'leader_id' => (int) $lockedTeam->leader_id,
+                ];
             }
 
             $membership->update([
@@ -144,11 +191,15 @@ class TeamMemberController extends Controller
             $this->removeFromTeamConversation($lockedTeam, $user->id);
 
             // BR-10 & AC-05.3: Tim FULL tetap FULL hingga Ketua membuka ulang secara manual
-            return false;
+            return [
+                'error' => null,
+                'level' => 'success',
+                'leader_id' => (int) $lockedTeam->leader_id,
+            ];
         });
 
-        if ($notFound) {
-            return back()->with('error', 'Keanggotaan aktif kamu di tim ini tidak ditemukan.');
+        if ($leaveResult['error'] !== null) {
+            return back()->with($leaveResult['level'], $leaveResult['error']);
         }
 
         Cache::forget('landing:public_data');
@@ -156,7 +207,7 @@ class TeamMemberController extends Controller
         RecommendationCacheInvalidator::invalidateForUser($user->id);
 
         $this->notificationService->send(
-            user: $team->leader_id,
+            user: $leaveResult['leader_id'],
             type: 'member_left',
             title: "Anggota Keluar dari {$team->name}",
             message: "{$user->name} telah keluar sendiri dari {$team->name}.",
@@ -195,6 +246,14 @@ class TeamMemberController extends Controller
         $result = DB::transaction(function () use ($team, $currentLeaderId, $newLeaderId): array {
             /** @var Team $lockedTeam */
             $lockedTeam = Team::query()->whereKey($team->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedTeam->status === TeamStatus::COMPLETED) {
+                return ['error' => 'Jabatan ketua pada tim yang sudah selesai tidak dapat dialihkan.', 'name' => null];
+            }
+
+            if ((int) $lockedTeam->leader_id !== $currentLeaderId) {
+                return ['error' => 'Jabatan Ketua Tim telah berubah. Muat ulang halaman untuk melihat status terbaru.', 'name' => null];
+            }
 
             /** @var TeamMember|null $targetMembership */
             $targetMembership = $lockedTeam->activeMembers()

@@ -226,17 +226,26 @@
                     x-data="{
                         originalUrl: @js($avatarUrl),
                         previewUrl: @js($avatarUrl),
+                        objectUrl: null,
                         fileName: '',
                         hasPendingFile: false,
                         submitting: false,
                         onFileChange(event) {
                             const file = event.target.files[0];
                             if (!file) return;
+                            if (this.objectUrl) {
+                                URL.revokeObjectURL(this.objectUrl);
+                            }
                             this.fileName = file.name;
-                            this.previewUrl = URL.createObjectURL(file);
+                            this.objectUrl = URL.createObjectURL(file);
+                            this.previewUrl = this.objectUrl;
                             this.hasPendingFile = true;
                         },
                         cancelFile() {
+                            if (this.objectUrl) {
+                                URL.revokeObjectURL(this.objectUrl);
+                                this.objectUrl = null;
+                            }
                             this.fileName = '';
                             this.previewUrl = this.originalUrl;
                             this.hasPendingFile = false;

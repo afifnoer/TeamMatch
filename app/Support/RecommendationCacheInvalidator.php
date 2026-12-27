@@ -53,8 +53,13 @@ class RecommendationCacheInvalidator
 
     private static function bump(string $key): void
     {
-        $next = ((int) Cache::get($key, 1)) + 1;
-        Cache::forever($key, $next);
+        Cache::add($key, 1);
+        $incremented = Cache::increment($key);
+
+        if ($incremented === false) {
+            $next = ((int) Cache::get($key, 1)) + 1;
+            Cache::forever($key, $next);
+        }
     }
 
     private static function userKey(int $userId): string

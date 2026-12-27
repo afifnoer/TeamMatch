@@ -13,6 +13,7 @@ use App\Models\Skill;
 use App\Models\User;
 use App\Services\ProfileCompletionService;
 use App\Support\RecommendationCacheInvalidator;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -57,10 +58,16 @@ class ProfileAttributeController extends Controller
                     ->first();
 
                 if ($skill === null) {
-                    $skill = Skill::query()->create([
-                        'name' => $customName,
-                        'category' => 'Lainnya',
-                    ]);
+                    try {
+                        $skill = Skill::query()->create([
+                            'name' => $customName,
+                            'category' => 'Lainnya',
+                        ]);
+                    } catch (UniqueConstraintViolationException) {
+                        $skill = Skill::query()
+                            ->whereRaw('LOWER(name) = ?', [mb_strtolower($customName)])
+                            ->firstOrFail();
+                    }
                 }
 
                 if (! array_key_exists((int) $skill->id, $syncPayload)) {
@@ -98,9 +105,15 @@ class ProfileAttributeController extends Controller
                     ->first();
 
                 if ($interest === null) {
-                    $interest = Interest::query()->create([
-                        'name' => $customName,
-                    ]);
+                    try {
+                        $interest = Interest::query()->create([
+                            'name' => $customName,
+                        ]);
+                    } catch (UniqueConstraintViolationException) {
+                        $interest = Interest::query()
+                            ->whereRaw('LOWER(name) = ?', [mb_strtolower($customName)])
+                            ->firstOrFail();
+                    }
                 }
 
                 $mergedIds[] = (int) $interest->id;

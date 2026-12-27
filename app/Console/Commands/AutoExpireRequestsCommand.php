@@ -23,7 +23,7 @@ class AutoExpireRequestsCommand extends Command
         $expiredInvitations = Invitation::query()
             ->where('status', RequestStatus::PENDING->value)
             ->where('expires_at', '<=', $now)
-            ->with(['team:id,name', 'receiver:id,name'])
+            ->with(['team:id,name,leader_id', 'receiver:id,name'])
             ->get();
 
         foreach ($expiredInvitations as $invitation) {
@@ -42,7 +42,7 @@ class AutoExpireRequestsCommand extends Command
             $receiverName = $invitation->receiver?->name ?? 'kandidat';
 
             $notificationService->send(
-                user: $invitation->sender_id,
+                user: $invitation->team?->leader_id ?? $invitation->sender_id,
                 type: 'invitation_expired',
                 title: "Undangan ke {$receiverName} Kedaluwarsa",
                 message: "Undangan bergabung ke {$teamName} untuk {$receiverName} tidak direspons hingga batas waktu berakhir.",
@@ -57,7 +57,7 @@ class AutoExpireRequestsCommand extends Command
         $expiredAdvisorRequests = AdvisorRequest::query()
             ->where('status', RequestStatus::PENDING->value)
             ->where('expires_at', '<=', $now)
-            ->with(['team:id,name', 'lecturer:id,name'])
+            ->with(['team:id,name,leader_id', 'lecturer:id,name'])
             ->get();
 
         foreach ($expiredAdvisorRequests as $advisorRequest) {
@@ -76,7 +76,7 @@ class AutoExpireRequestsCommand extends Command
             $lecturerName = $advisorRequest->lecturer?->name ?? 'dosen tujuan';
 
             $notificationService->send(
-                user: $advisorRequest->sender_id,
+                user: $advisorRequest->team?->leader_id ?? $advisorRequest->sender_id,
                 type: 'advisor_request_expired',
                 title: "Pengajuan Pembimbingan ke {$lecturerName} Kedaluwarsa",
                 message: "Pengajuan pembimbingan tim {$teamName} kepada {$lecturerName} telah melewati batas waktu. Anda dapat mengajukan kembali ke dosen lain.",

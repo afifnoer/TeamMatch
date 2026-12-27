@@ -44,7 +44,8 @@ class ExploreTeamController extends Controller
             || $request->filled('status')
             || $request->boolean('has_slot');
 
-        $requestedTab = (string) $request->query('tab', '');
+        $rawTab = $request->query('tab', '');
+        $requestedTab = is_string($rawTab) ? $rawTab : '';
         $tab = $requestedTab !== ''
             ? ($requestedTab === 'all' ? 'all' : 'recommended')
             : ($hasExplicitAllFilters ? 'all' : 'recommended');
@@ -67,7 +68,8 @@ class ExploreTeamController extends Controller
             ->all();
 
         // Tab 1: Rekomendasi Untukmu (Mode A — default lintas semua kompetisi OPEN, atau filter per kompetisi)
-        $requestedCompetitionId = $request->filled('competition_id') ? (int) $request->query('competition_id') : null;
+        $rawCompId = $request->query('competition_id');
+        $requestedCompetitionId = is_scalar($rawCompId) && (string) $rawCompId !== '' ? (int) $rawCompId : null;
         /** @var Competition|null $selectedCompetition */
         $selectedCompetition = $requestedCompetitionId !== null
             ? $openCompetitions->firstWhere('id', $requestedCompetitionId)
@@ -100,14 +102,21 @@ class ExploreTeamController extends Controller
         }
 
         // Tab 2: Semua Tim (Filter lengkap SRS-FR-06, AC-06.1 default OPEN)
+        $rawQ = $request->query('q', '');
+        $rawRoleName = $request->query('role_name', '');
+        $rawSkillId = $request->query('skill_id');
+        $rawInterestId = $request->query('interest_id');
+        $rawProdi = $request->query('prodi', '');
+        $rawStatus = $request->query('status', 'open');
+
         $filters = [
-            'q' => trim((string) $request->query('q', '')),
-            'competition_id' => $request->filled('competition_id') ? (int) $request->query('competition_id') : null,
-            'role_name' => trim((string) $request->query('role_name', '')),
-            'skill_id' => $request->filled('skill_id') ? (int) $request->query('skill_id') : null,
-            'interest_id' => $request->filled('interest_id') ? (int) $request->query('interest_id') : null,
-            'prodi' => trim((string) $request->query('prodi', '')),
-            'status' => strtolower(trim((string) $request->query('status', 'open'))) === 'all' ? 'all' : 'open',
+            'q' => is_string($rawQ) ? trim($rawQ) : '',
+            'competition_id' => $requestedCompetitionId,
+            'role_name' => is_string($rawRoleName) ? trim($rawRoleName) : '',
+            'skill_id' => is_scalar($rawSkillId) && (string) $rawSkillId !== '' ? (int) $rawSkillId : null,
+            'interest_id' => is_scalar($rawInterestId) && (string) $rawInterestId !== '' ? (int) $rawInterestId : null,
+            'prodi' => is_string($rawProdi) ? trim($rawProdi) : '',
+            'status' => is_string($rawStatus) && strtolower(trim($rawStatus)) === 'all' ? 'all' : 'open',
             'has_slot' => $request->boolean('has_slot'),
         ];
 
@@ -128,7 +137,7 @@ class ExploreTeamController extends Controller
         }
 
         if ($filters['q'] !== '') {
-            $search = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $filters['q']).'%';
+            $search = '%'.addcslashes($filters['q'], '\\%_').'%';
             $teamsQuery->where(static function ($q) use ($search): void {
                 $q->where('name', 'ILIKE', $search)
                     ->orWhere('description', 'ILIKE', $search);
@@ -140,7 +149,7 @@ class ExploreTeamController extends Controller
         }
 
         if ($filters['role_name'] !== '') {
-            $roleSearch = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $filters['role_name']).'%';
+            $roleSearch = '%'.addcslashes($filters['role_name'], '\\%_').'%';
             $teamsQuery->whereHas('requirements', static fn ($q) => $q->where('role_name', 'ILIKE', $roleSearch));
         }
 
@@ -153,7 +162,7 @@ class ExploreTeamController extends Controller
         }
 
         if ($filters['prodi'] !== '') {
-            $prodiSearch = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $filters['prodi']).'%';
+            $prodiSearch = '%'.addcslashes($filters['prodi'], '\\%_').'%';
             $teamsQuery->whereHas('activeMembers.user.studentProfile', static fn ($q) => $q->where('prodi', 'ILIKE', $prodiSearch));
         }
 
@@ -169,6 +178,15 @@ class ExploreTeamController extends Controller
             ->orderByDesc('updated_at')
             ->paginate(12)
             ->withQueryString();
+
+        $teams->getCollection()->each(static function (Team $team): void {
+            $skills = $team->requirements
+                ->flatMap(static fn (TeamRequirement $req) => $req->skills)
+                ->unique('id')
+                ->values();
+
+            $team->setRelation('skills', $skills);
+        });
 
         return view('student.explore-teams', [
             'tab' => $tab,

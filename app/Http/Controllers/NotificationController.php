@@ -68,6 +68,7 @@ class NotificationController extends Controller
             && is_string($targetUrl)
             && str_starts_with($targetUrl, '/')
             && ! str_starts_with($targetUrl, '//')
+            && ! str_starts_with($targetUrl, '/\\')
         ) {
             return redirect($targetUrl);
         }

@@ -20,9 +20,9 @@ class StoreMessageRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if ($this->has('message')) {
+        if (is_string($this->input('message'))) {
             $this->merge([
-                'message' => trim((string) $this->input('message')),
+                'message' => trim($this->input('message')),
             ]);
         }
     }

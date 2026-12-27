@@ -21,6 +21,7 @@ class UploadProfilePhotoRequest extends FormRequest
                 'required',
                 'file',
                 'mimetypes:image/jpeg,image/png,image/webp',
+                'dimensions:max_width=4096,max_height=4096',
                 'max:2048',
             ],
         ];
@@ -35,6 +36,7 @@ class UploadProfilePhotoRequest extends FormRequest
             'photo.required' => 'Silakan pilih file foto profil terlebih dahulu.',
             'photo.file' => 'Unggahan harus berupa berkas yang valid.',
             'photo.mimetypes' => 'Format foto harus JPG, PNG, atau WebP yang valid.',
+            'photo.dimensions' => 'Dimensi foto profil maksimal 4096 x 4096 piksel.',
             'photo.max' => 'Ukuran foto profil maksimal 2 MB.',
         ];
     }

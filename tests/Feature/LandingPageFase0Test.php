@@ -28,7 +28,7 @@ class LandingPageFase0Test extends TestCase
         $response->assertSee('87% Match', false);
         $response->assertSee('Daftar Gratis', false);
         $response->assertSee('Lihat Detail Lomba', false);
-        $response->assertSee('10 lomba sedang buka', false);
+        $response->assertSee('16 lomba sedang buka', false);
         $response->assertSee('Lihat Semua Lomba', false);
         $response->assertDontSee('Info Akses Detail Lomba', false);
         $this->assertCount(6, $response->viewData('competitions'));

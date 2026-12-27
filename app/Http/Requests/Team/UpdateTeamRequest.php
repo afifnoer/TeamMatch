@@ -26,9 +26,10 @@ class UpdateTeamRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $rawDescription = $this->input('description');
         $payload = [
             'name' => $this->normalizeWhitespace($this->input('name')),
-            'description' => trim((string) ($this->input('description') ?? '')),
+            'description' => is_string($rawDescription) ? trim($rawDescription) : '',
         ];
 
         if (! $this->filled('min_members')) {
@@ -132,10 +133,11 @@ class UpdateTeamRequest extends FormRequest
                 );
             }
 
-            // DEC-15: jika sudah punya dosen aktif atau pengajuan dosen PENDING, min_members <= active_members_count
+            // DEC-15: jika sudah punya dosen aktif atau pengajuan dosen PENDING aktif, min_members <= active_members_count
             $hasAdvisorOrPendingRequest = $team->advisor_id !== null
                 || $team->advisorRequests()
                     ->where('status', RequestStatus::PENDING->value)
+                    ->where(static fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
                     ->exists();
 
             if ($hasAdvisorOrPendingRequest && $minMembers > $activeCount) {
@@ -172,7 +174,11 @@ class UpdateTeamRequest extends FormRequest
 
     private function normalizeWhitespace(mixed $value): string
     {
-        return (string) preg_replace('/\s+/', ' ', trim((string) ($value ?? '')));
+        if (! is_string($value)) {
+            return '';
+        }
+
+        return (string) preg_replace('/\s+/', ' ', trim($value));
     }
 
     /**

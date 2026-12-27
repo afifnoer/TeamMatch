@@ -17,10 +17,15 @@ class ActivityLogController extends Controller
      */
     public function index(Request $request): View
     {
-        $userId = $request->filled('user_id') ? (int) $request->query('user_id') : null;
-        $action = trim((string) $request->query('action', ''));
-        $dateFrom = trim((string) $request->query('date_from', ''));
-        $dateTo = trim((string) $request->query('date_to', ''));
+        $rawUserId = $request->query('user_id');
+        $rawAction = $request->query('action', '');
+        $rawDateFrom = $request->query('date_from', '');
+        $rawDateTo = $request->query('date_to', '');
+
+        $userId = is_scalar($rawUserId) && (string) $rawUserId !== '' ? (int) $rawUserId : null;
+        $action = is_string($rawAction) ? trim($rawAction) : '';
+        $dateFrom = is_string($rawDateFrom) ? trim($rawDateFrom) : '';
+        $dateTo = is_string($rawDateTo) ? trim($rawDateTo) : '';
 
         $query = ActivityLog::query()
             ->with('user:id,name,email,role')
@@ -32,23 +37,34 @@ class ActivityLogController extends Controller
         }
 
         if ($action !== '') {
-            $pattern = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $action).'%';
+            $pattern = '%'.addcslashes($action, '\\%_').'%';
             $query->where('action', 'ilike', $pattern);
         }
 
-        if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom) === 1) {
-            $fromUtc = CarbonImmutable::parse($dateFrom.' 00:00:00', DateTimeHelper::displayTimezone())->utc();
-            $query->where('created_at', '>=', $fromUtc);
+        $parsedDateFrom = $this->parseSafeDate($dateFrom);
+        if ($parsedDateFrom !== null) {
+            $query->where('created_at', '>=', $parsedDateFrom->startOfDay()->utc());
+        } else {
+            $dateFrom = '';
         }
 
-        if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo) === 1) {
-            $toUtc = CarbonImmutable::parse($dateTo.' 23:59:59', DateTimeHelper::displayTimezone())->utc();
-            $query->where('created_at', '<=', $toUtc);
+        $parsedDateTo = $this->parseSafeDate($dateTo);
+        if ($parsedDateTo !== null) {
+            $query->where('created_at', '<=', $parsedDateTo->endOfDay()->utc());
+        } else {
+            $dateTo = '';
         }
 
         $logs = $query->paginate(20)->withQueryString();
 
+        $actorIds = ActivityLog::query()
+            ->whereNotNull('user_id')
+            ->select('user_id')
+            ->distinct()
+            ->pluck('user_id');
+
         $actors = User::query()
+            ->whereIn('id', $actorIds)
             ->select(['id', 'name', 'role'])
             ->orderBy('name')
             ->get();
@@ -70,5 +86,24 @@ class ActivityLogController extends Controller
                 'date_to' => $dateTo,
             ],
         ]);
+    }
+
+    private function parseSafeDate(string $value): ?CarbonImmutable
+    {
+        if ($value === '' || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            return null;
+        }
+
+        try {
+            $parsed = CarbonImmutable::createFromFormat('!Y-m-d', $value, DateTimeHelper::displayTimezone());
+        } catch (\Throwable) {
+            return null;
+        }
+
+        if ($parsed === false || $parsed->format('Y-m-d') !== $value) {
+            return null;
+        }
+
+        return $parsed;
     }
 }

@@ -1,8 +1,11 @@
 <?php
 
+use App\Exceptions\AdvisorException;
+use App\Exceptions\RecruitmentException;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureProfileCompleted;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -31,6 +34,8 @@ return Application::configure(basePath: dirname(__DIR__))
         if ($trustedProxies !== null) {
             $middleware->trustProxies(at: $trustedProxies);
         }
+
+        $middleware->appendToGroup('web', SecurityHeaders::class);
 
         $middleware->alias([
             'active' => EnsureAccountActive::class,
@@ -64,5 +69,19 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (): string => route('dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->render(function (RecruitmentException $e, Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
+            return back()->with($e->flashLevel, $e->getMessage());
+        });
+
+        $exceptions->render(function (AdvisorException $e, Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
+            return back()->with($e->flashLevel, $e->getMessage());
+        });
     })->create();

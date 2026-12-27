@@ -12,6 +12,8 @@ use App\Models\LecturerProfile;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Services\ProfileCompletionService;
+use App\Support\RecommendationCacheInvalidator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +25,7 @@ class UserController extends Controller
 {
     public function __construct(
         private readonly AuditLogService $auditLogService,
+        private readonly ProfileCompletionService $profileCompletionService,
     ) {}
 
     /**
@@ -30,9 +33,13 @@ class UserController extends Controller
      */
     public function index(Request $request): View
     {
-        $role = strtolower(trim((string) $request->query('role', 'all')));
-        $search = trim((string) $request->query('q', ''));
-        $status = trim((string) $request->query('is_active', ''));
+        $rawRole = $request->query('role', 'all');
+        $rawSearch = $request->query('q', '');
+        $rawStatus = $request->query('is_active', '');
+
+        $role = is_string($rawRole) ? strtolower(trim($rawRole)) : 'all';
+        $search = is_string($rawSearch) ? trim($rawSearch) : '';
+        $status = is_string($rawStatus) ? trim($rawStatus) : '';
 
         $validRoles = [UserRole::STUDENT->value, UserRole::LECTURER->value, UserRole::ADMIN->value];
         if (! in_array($role, $validRoles, true)) {
@@ -55,7 +62,7 @@ class UserController extends Controller
         }
 
         if ($search !== '') {
-            $pattern = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $search).'%';
+            $pattern = '%'.addcslashes($search, '\\%_').'%';
             $query->where(static function ($nested) use ($pattern): void {
                 $nested->where('name', 'ilike', $pattern)
                     ->orWhere('email', 'ilike', $pattern)
@@ -66,11 +73,16 @@ class UserController extends Controller
 
         $users = $query->paginate(15)->withQueryString();
 
+        $roleCounts = User::query()
+            ->selectRaw('role, COUNT(*) as aggregate')
+            ->groupBy('role')
+            ->pluck('aggregate', 'role');
+
         $counts = [
-            'all' => User::query()->count(),
-            'student' => User::query()->where('role', UserRole::STUDENT->value)->count(),
-            'lecturer' => User::query()->where('role', UserRole::LECTURER->value)->count(),
-            'admin' => User::query()->where('role', UserRole::ADMIN->value)->count(),
+            'all' => (int) $roleCounts->sum(),
+            'student' => (int) ($roleCounts[UserRole::STUDENT->value] ?? 0),
+            'lecturer' => (int) ($roleCounts[UserRole::LECTURER->value] ?? 0),
+            'admin' => (int) ($roleCounts[UserRole::ADMIN->value] ?? 0),
         ];
 
         return view('admin.users.index', [
@@ -132,6 +144,8 @@ class UserController extends Controller
                     'availability_status' => AvailabilityStatus::AVAILABLE,
                     'profile_completion' => 0,
                 ]);
+
+                $this->profileCompletionService->recalculateAndSave($user);
             }
 
             return $user;
@@ -168,27 +182,36 @@ class UserController extends Controller
             'email' => $user->email,
         ];
 
-        DB::transaction(function () use ($user, $validated): void {
-            $updates = [
+        $passwordChanged = ! empty($validated['password']);
+
+        DB::transaction(function () use ($user, $validated, $passwordChanged): void {
+            $user->forceFill([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
-            ];
+            ]);
 
-            if (! empty($validated['password'])) {
-                $updates['password'] = $validated['password'];
-                $updates['password_changed_at'] = now();
-                $updates['remember_token'] = Str::random(60);
+            if ($passwordChanged) {
+                $user->forceFill([
+                    'password' => $validated['password'],
+                    'password_changed_at' => now(),
+                    'remember_token' => Str::random(60),
+                ]);
             }
 
-            $user->update($updates);
+            $user->save();
 
-            if ($user->isLecturer() && (! empty($validated['prodi']) || ! empty($validated['expertise']))) {
+            $hasLecturerFields = ! empty($validated['prodi'])
+                || ! empty($validated['expertise'])
+                || ! empty($validated['advising_status'])
+                || array_key_exists('bio', $validated);
+
+            if ($user->isLecturer() && $hasLecturerFields) {
                 LecturerProfile::query()->updateOrCreate(
                     ['user_id' => $user->id],
                     [
-                        'prodi' => $validated['prodi'] ?: ($user->lecturerProfile?->prodi ?? 'Teknik Informatika'),
-                        'expertise' => $validated['expertise'] ?: ($user->lecturerProfile?->expertise ?? '-'),
-                        'advising_status' => isset($validated['advising_status'])
+                        'prodi' => ! empty($validated['prodi']) ? $validated['prodi'] : ($user->lecturerProfile?->prodi ?? 'Teknik Informatika'),
+                        'expertise' => ! empty($validated['expertise']) ? $validated['expertise'] : ($user->lecturerProfile?->expertise ?? '-'),
+                        'advising_status' => ! empty($validated['advising_status'])
                             ? AdvisingStatus::from($validated['advising_status'])
                             : ($user->lecturerProfile?->advising_status ?? AdvisingStatus::AVAILABLE),
                         'bio' => array_key_exists('bio', $validated) ? $validated['bio'] : $user->lecturerProfile?->bio,
@@ -198,8 +221,19 @@ class UserController extends Controller
                 $user->studentProfile->update([
                     'prodi' => $validated['prodi'],
                 ]);
+                $this->profileCompletionService->recalculateAndSave($user);
             }
         });
+
+        if ($passwordChanged && config('session.driver') === 'database') {
+            DB::table(config('session.table', 'sessions'))
+                ->where('user_id', $user->id)
+                ->delete();
+        }
+
+        if ($user->isStudent()) {
+            RecommendationCacheInvalidator::invalidateForUser($user->id);
+        }
 
         $this->auditLogService->record(
             action: 'admin.user.updated',
@@ -228,18 +262,24 @@ class UserController extends Controller
         $oldActive = (bool) $user->is_active;
         $newActive = ! $oldActive;
 
-        $updates = ['is_active' => $newActive];
+        $user->forceFill(['is_active' => $newActive]);
         if (! $newActive) {
-            $updates['password_changed_at'] = now();
-            $updates['remember_token'] = Str::random(60);
+            $user->forceFill([
+                'password_changed_at' => now(),
+                'remember_token' => Str::random(60),
+            ]);
         }
 
-        $user->update($updates);
+        $user->save();
 
         if (! $newActive && config('session.driver') === 'database') {
             DB::table(config('session.table', 'sessions'))
                 ->where('user_id', $user->id)
                 ->delete();
+        }
+
+        if ($user->isStudent()) {
+            RecommendationCacheInvalidator::invalidateForUser($user->id);
         }
 
         $this->auditLogService->record(

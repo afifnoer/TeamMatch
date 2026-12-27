@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CompetitionStatus;
+use App\Enums\RequestStatus;
 use App\Enums\TeamStatus;
 use App\Http\Requests\Team\StoreTeamRequirementRequest;
 use App\Http\Requests\Team\UpdateTeamRequirementRequest;
@@ -180,6 +181,21 @@ class TeamRequirementController extends Controller
 
             if ($filledCount > 0) {
                 return "Posisi \"{$lockedRequirement->role_name}\" masih diisi oleh {$filledCount} anggota aktif sehingga tidak dapat dihapus.";
+            }
+
+            $hasPendingJoin = $lockedTeam->joinRequests()
+                ->where('team_requirement_id', $lockedRequirement->id)
+                ->where('status', RequestStatus::PENDING->value)
+                ->exists();
+
+            $hasPendingInvitation = $lockedTeam->invitations()
+                ->where('team_requirement_id', $lockedRequirement->id)
+                ->where('status', RequestStatus::PENDING->value)
+                ->where(static fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                ->exists();
+
+            if ($hasPendingJoin || $hasPendingInvitation) {
+                return "Posisi \"{$lockedRequirement->role_name}\" masih memiliki permintaan gabung atau undangan yang menunggu respons. Selesaikan atau batalkan permintaan tersebut terlebih dahulu sebelum menghapus posisi.";
             }
 
             $lockedRequirement->delete();

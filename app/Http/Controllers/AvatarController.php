@@ -13,9 +13,13 @@ class AvatarController extends Controller
      */
     public function show(User $user): BinaryFileResponse
     {
+        if (! $user->is_active && ! request()->user()?->isAdmin()) {
+            abort(404);
+        }
+
         $photoPath = $user->studentProfile?->photo;
 
-        if (! $photoPath) {
+        if (! is_string($photoPath) || $photoPath === '' || ! str_starts_with($photoPath, 'avatars/') || str_contains($photoPath, '..')) {
             abort(404);
         }
 
@@ -26,10 +30,16 @@ class AvatarController extends Controller
         }
 
         $fullPath = $disk->path($photoPath);
-        $mimeType = $disk->mimeType($photoPath) ?: 'application/octet-stream';
+        $mimeType = (string) ($disk->mimeType($photoPath) ?: '');
+
+        if (! in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            abort(404);
+        }
 
         $response = response()->file($fullPath, [
             'Content-Type' => $mimeType,
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
         ]);
 
         $response->setPrivate();

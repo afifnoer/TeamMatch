@@ -22,8 +22,8 @@ class ResignAdvisorRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if ($this->has('reason')) {
-            $trimmed = trim((string) $this->input('reason'));
+        if (is_string($this->input('reason'))) {
+            $trimmed = trim($this->input('reason'));
             $this->merge([
                 'reason' => $trimmed === '' ? null : $trimmed,
             ]);

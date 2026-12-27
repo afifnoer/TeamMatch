@@ -184,8 +184,7 @@
                         type="submit"
                         variant="primary"
                         size="md"
-                        x-bind:disabled="submitting"
-                        :disabled="$remainingQuota === 0"
+                        x-bind:disabled="submitting || {{ $remainingQuota === 0 ? 'true' : 'false' }}"
                     >
                         <span x-show="!submitting">Simpan &amp; Publikasikan Lomba</span>
                         <span x-show="submitting" x-cloak>Menyimpan...</span>

@@ -159,18 +159,24 @@ class ChatController extends Controller
             ->withCount('members')
             ->get();
 
-        // Hitung unread_count per percakapan berdasarkan conversation_members.last_read_at (DEC-01)
+        // Hitung seluruh unread_count per percakapan dalam 1 query JOIN (anti-N+1)
+        $unreadCountsByConversation = Message::query()
+            ->join('conversation_members', static function ($join) use ($user): void {
+                $join->on('conversation_members.conversation_id', '=', 'messages.conversation_id')
+                    ->where('conversation_members.user_id', '=', $user->id);
+            })
+            ->whereIn('messages.conversation_id', $conversationIds)
+            ->where('messages.sender_id', '!=', $user->id)
+            ->where(static function ($q): void {
+                $q->whereNull('conversation_members.last_read_at')
+                    ->orWhereColumn('messages.created_at', '>', 'conversation_members.last_read_at');
+            })
+            ->selectRaw('messages.conversation_id, COUNT(*) as unread_count')
+            ->groupBy('messages.conversation_id')
+            ->pluck('unread_count', 'conversation_id');
+
         foreach ($conversations as $conv) {
-            /** @var ConversationMember|null $membership */
-            $membership = $memberships->get($conv->id);
-            $lastReadAt = $membership?->last_read_at;
-
-            $unreadCount = Message::query()
-                ->where('conversation_id', $conv->id)
-                ->where('sender_id', '!=', $user->id)
-                ->when($lastReadAt !== null, static fn ($q) => $q->where('created_at', '>', $lastReadAt))
-                ->count();
-
+            $unreadCount = (int) ($unreadCountsByConversation[$conv->id] ?? 0);
             $latestMessage = $conv->messages->first();
             $conv->setAttribute('unread_count', $unreadCount);
             $conv->setAttribute('latest_message', $latestMessage);

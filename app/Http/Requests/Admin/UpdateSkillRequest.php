@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Skill;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,11 +16,15 @@ class UpdateSkillRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $category = trim((string) $this->input('category', ''));
+        $rawName = $this->input('name', '');
+        $rawCategory = $this->input('category', '');
+
+        $name = is_string($rawName) ? (string) preg_replace('/\s+/', ' ', trim($rawName)) : '';
+        $category = is_string($rawCategory) ? trim($rawCategory) : '';
 
         $this->merge([
-            'name' => (string) preg_replace('/\s+/', ' ', trim((string) $this->input('name', ''))),
-            'category' => $category === '' ? null : $category,
+            'name' => $name,
+            'category' => $category === '' ? 'Lainnya' : $category,
         ]);
     }
 
@@ -30,10 +35,31 @@ class UpdateSkillRequest extends FormRequest
     {
         /** @var Skill|null $skill */
         $skill = $this->route('skill');
+        $skillId = $skill?->id;
 
         return [
-            'name' => ['required', 'string', 'min:2', 'max:100', Rule::unique('skills', 'name')->ignore($skill?->id)],
-            'category' => ['nullable', 'string', 'max:80'],
+            'name' => [
+                'required',
+                'string',
+                'min:2',
+                'max:100',
+                Rule::unique('skills', 'name')->ignore($skillId),
+                static function (string $attribute, mixed $value, Closure $fail) use ($skillId): void {
+                    if (! is_string($value)) {
+                        return;
+                    }
+
+                    $exists = Skill::query()
+                        ->whereRaw('LOWER(name) = ?', [mb_strtolower($value)])
+                        ->when($skillId !== null, static fn ($q) => $q->where('id', '!=', $skillId))
+                        ->exists();
+
+                    if ($exists) {
+                        $fail('Keahlian dengan nama tersebut sudah ada.');
+                    }
+                },
+            ],
+            'category' => ['required', 'string', 'max:80'],
         ];
     }
 

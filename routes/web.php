@@ -58,11 +58,20 @@ Route::middleware('guest')->group(function (): void {
         ->name('login.store');
 
     Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
-    Route::post('/forgot-password', [PasswordResetController::class, 'sendLink'])
-        ->middleware('throttle:auth')
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendOtp'])
+        ->middleware('throttle:otp-send')
         ->name('password.email');
 
-    Route::get('/reset-password/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
+    Route::get('/forgot-password/verify-otp', [PasswordResetController::class, 'verifyOtpForm'])
+        ->name('password.otp.form');
+    Route::post('/forgot-password/verify-otp', [PasswordResetController::class, 'verifyOtp'])
+        ->middleware('throttle:otp-verify')
+        ->name('password.otp.verify');
+    Route::post('/forgot-password/resend-otp', [PasswordResetController::class, 'resendOtp'])
+        ->middleware('throttle:otp-send')
+        ->name('password.otp.resend');
+
+    Route::get('/reset-password', [PasswordResetController::class, 'resetForm'])->name('password.reset');
     Route::post('/reset-password', [PasswordResetController::class, 'update'])
         ->middleware('throttle:auth')
         ->name('password.update');
@@ -71,13 +80,15 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
-    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
-    Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
-        ->middleware('signed')
-        ->name('verification.verify');
-    Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
-        ->middleware('throttle:auth')
-        ->name('verification.send');
+    Route::middleware('active')->group(function (): void {
+        Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+        Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+            ->middleware(['signed', 'throttle:6,1'])
+            ->name('verification.verify');
+        Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
+            ->middleware('throttle:auth')
+            ->name('verification.send');
+    });
 });
 
 /*
@@ -98,6 +109,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::put('/student/profile', [StudentProfileController::class, 'update'])
             ->name('student.profile.update');
         Route::post('/student/profile/photo', [StudentProfileController::class, 'uploadPhoto'])
+            ->middleware('throttle:uploads')
             ->name('student.profile.photo.store');
         Route::delete('/student/profile/photo', [StudentProfileController::class, 'deletePhoto'])
             ->name('student.profile.photo.destroy');
@@ -179,6 +191,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::middleware(['verified', 'profile.completed'])->group(function (): void {
             Route::post('/teams/{team}/join-requests', [JoinRequestController::class, 'store'])
                 ->whereNumber('team')
+                ->middleware('throttle:recruitment')
                 ->name('join-requests.store');
             Route::post('/invitations/{invitation}/accept', [InvitationController::class, 'accept'])
                 ->whereNumber('invitation')
@@ -198,6 +211,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
             Route::post('/teams/{team}/invitations', [InvitationController::class, 'store'])
                 ->whereNumber('team')
+                ->middleware('throttle:recruitment')
                 ->name('invitations.store');
             Route::post('/invitations/{invitation}/reject', [InvitationController::class, 'reject'])
                 ->whereNumber('invitation')
@@ -213,6 +227,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             */
             Route::post('/teams/{team}/advisor-requests', [AdvisorRequestController::class, 'store'])
                 ->whereNumber('team')
+                ->middleware('throttle:recruitment')
                 ->name('advisor-requests.store');
             Route::post('/advisor-requests/{advisorRequest}/cancel', [AdvisorRequestController::class, 'cancel'])
                 ->whereNumber('advisorRequest')
@@ -236,6 +251,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             ->name('chat.show');
         Route::post('/chat/{conversation}/messages', [ChatController::class, 'storeMessage'])
             ->whereNumber('conversation')
+            ->middleware('throttle:chat')
             ->name('chat.messages.store');
         Route::post('/chat/{conversation}/read', [ChatController::class, 'markRead'])
             ->whereNumber('conversation')

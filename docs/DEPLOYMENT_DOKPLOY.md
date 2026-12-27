@@ -14,7 +14,7 @@ Stack `docker-compose.yml` menjalankan 6 container terisolasi:
 | `worker` | Image yang sama | Menjalankan `php artisan queue:work redis` (job notifikasi & histori rekomendasi) | `teammatch-internal` | Tidak diekspos |
 | `scheduler` | Image yang sama | Menjalankan `php artisan schedule:work` (`competitions:auto-close` & `requests:auto-expire`) | `teammatch-internal` | Tidak diekspos |
 | `reverb` | Image yang sama | Server WebSocket real-time (`php artisan reverb:start`) di internal `:8080` | `teammatch-internal` | Tidak diekspos |
-| `postgres` | `postgres:16-alpine` | Database utama (mendukung ekstensi `pg_trgm`, GIN index, partial unique index) | `teammatch-internal` | Tidak diekspos |
+| `postgres` | `postgres:16-alpine` | Database utama (mendukung ekstensi `pg_trgm`, GIN index, partial unique index) | `teammatch-internal` | `${DB_BIND_ADDRESS:-127.0.0.1}:${DB_HOST_PORT:-15434}:5432` *(privat)* |
 | `redis` | `redis:7-alpine` | Backend `cache`, `session`, dan `queue` (AOF + password + batas 128 MB) | `teammatch-internal` | Tidak diekspos |
 
 ### Persistent Volumes
@@ -160,7 +160,26 @@ su-exec www-data php artisan tinker --execute="
 
 ---
 
-## 7. Backup & Maintenance
+## 7. Akses Database via DBeaver, Backup & Maintenance
+
+### Akses PostgreSQL dari DBeaver (Tailscale / SSH Tunnel)
+Service `postgres` mengikat port host secara privat melalui `${DB_BIND_ADDRESS:-127.0.0.1}:${DB_HOST_PORT:-15434}:5432` (tidak terbuka ke internet publik dan tidak bentrok dengan port `15432`/`15433`).
+
+- **Mode A — Langsung lewat Tailscale (tanpa SSH Tunnel):**
+  1. Cek IP Tailscale VPS dengan `tailscale ip -4` (mis. `100.x.x.x`).
+  2. Di Dokploy Environment, set `DB_BIND_ADDRESS=<IP-Tailscale-VPS>` dan `DB_HOST_PORT=15434`, lalu **Redeploy**.
+  3. Di DBeaver (**PostgreSQL** → Tab **Main**):
+     - **Host:** `<IP-Tailscale-VPS>`
+     - **Port:** `15434`
+     - **Database / Username / Password:** sesuai `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` di Dokploy Environment.
+- **Mode B — Via SSH Tunnel (default paling ketat):**
+  1. Biarkan `DB_BIND_ADDRESS=127.0.0.1` dan `DB_HOST_PORT=15434` di Dokploy Environment.
+  2. Di DBeaver, aktifkan **Tab SSH → Use SSH Tunnel** ke IP Tailscale/publik VPS, lalu pada **Tab Main** isi **Host:** `127.0.0.1`, **Port:** `15434`.
+
+Verifikasi di VPS bahwa port hanya terikat ke IP privat (bukan `0.0.0.0`):
+```bash
+ss -tulpn | grep 15434
+```
 
 ### Backup PostgreSQL
 ```bash

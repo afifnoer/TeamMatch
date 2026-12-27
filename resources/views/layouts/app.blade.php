@@ -24,13 +24,7 @@
 </head>
 <body class="min-h-screen bg-surface-canvas font-sans text-ink-primary antialiased selection:bg-brand-mint selection:text-brand-dark">
     @php
-        use App\Enums\RequestStatus;
         use App\Enums\UserRole;
-        use App\Models\AdvisorRequest;
-        use App\Models\ConversationMember;
-        use App\Models\Invitation;
-        use App\Models\Message;
-        use App\Support\DateTimeHelper;
         use Illuminate\Support\Facades\Route;
 
         $authUser = auth()->user();
@@ -42,73 +36,13 @@
             UserRole::ADMIN => 'Panel Admin',
         };
 
-        $profileCompletion = $role === UserRole::STUDENT
-            ? (int) ($authUser?->studentProfile?->profile_completion ?? 0)
-            : 0;
+        $profileCompletion = (int) ($layoutProfileCompletion ?? 0);
         $minProfileCompletion = (int) config('teammatch.profile_completion_min', 70);
-
-        $unreadNotificationsCount = $authUser
-            ? $authUser->appNotifications()->whereNull('read_at')->count()
-            : 0;
-
-        $recentNotifications = $authUser
-            ? $authUser->appNotifications()->orderByDesc('created_at')->limit(5)->get()
-            : collect();
-
-        $pendingInvitationsBadge = ($authUser && $role === UserRole::STUDENT)
-            ? Invitation::query()
-                ->where('receiver_id', $authUser->id)
-                ->where('status', RequestStatus::PENDING->value)
-                ->where(static fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
-                ->count()
-            : 0;
-
-        $pendingAdvisorRequestsBadge = ($authUser && $role === UserRole::LECTURER)
-            ? AdvisorRequest::query()
-                ->where('lecturer_id', $authUser->id)
-                ->where('status', RequestStatus::PENDING->value)
-                ->where('expires_at', '>', now())
-                ->count()
-            : 0;
-
-        $unreadChatBadge = 0;
-        if ($authUser && in_array($role, [UserRole::STUDENT, UserRole::LECTURER], true)) {
-            $convMemberships = ConversationMember::query()
-                ->where('user_id', $authUser->id)
-                ->get(['conversation_id', 'last_read_at']);
-
-            if ($convMemberships->isNotEmpty()) {
-                $unreadChatBadge = Message::query()
-                    ->where('sender_id', '!=', $authUser->id)
-                    ->where(static function ($query) use ($convMemberships): void {
-                        foreach ($convMemberships as $cm) {
-                            $query->orWhere(static function ($sub) use ($cm): void {
-                                $sub->where('conversation_id', $cm->conversation_id);
-                                if ($cm->last_read_at !== null) {
-                                    $sub->where('created_at', '>', $cm->last_read_at);
-                                }
-                            });
-                        }
-                    })
-                    ->count();
-            }
-        }
-
-        $initialTopbarNotifications = $recentNotifications->map(static function ($notif): array {
-            $url = is_array($notif->data) && isset($notif->data['url']) && is_string($notif->data['url'])
-                ? $notif->data['url']
-                : null;
-
-            return [
-                'id' => (int) $notif->id,
-                'title' => (string) $notif->title,
-                'message' => (string) $notif->message,
-                'unread' => $notif->read_at === null,
-                'url' => ($url !== null && str_starts_with($url, '/')) ? $url : null,
-                'read_url' => Route::has('notifications.read') ? route('notifications.read', $notif) : '#',
-                'created_at_human' => DateTimeHelper::formatDateTimeWib($notif->created_at),
-            ];
-        })->values()->all();
+        $unreadNotificationsCount = (int) ($layoutUnreadNotificationsCount ?? 0);
+        $pendingInvitationsBadge = (int) ($layoutPendingInvitationsBadge ?? 0);
+        $pendingAdvisorRequestsBadge = (int) ($layoutPendingAdvisorRequestsBadge ?? 0);
+        $unreadChatBadge = (int) ($layoutUnreadChatBadge ?? 0);
+        $initialTopbarNotifications = $layoutInitialTopbarNotifications ?? [];
 
         $sidebarGroups = match ($role) {
             UserRole::STUDENT => [
@@ -725,7 +659,7 @@
                                                 this.unreadCount += 1;
                                             }
                                             if (!event?.id) return;
-                                            const safeUrl = (typeof event.url === 'string' && event.url.startsWith('/')) ? event.url : null;
+                                            const safeUrl = (typeof event.url === 'string' && event.url.startsWith('/') && !event.url.startsWith('//') && !event.url.startsWith('/\\')) ? event.url : null;
                                             const newItem = {
                                                 id: event.id,
                                                 title: event.title ?? 'Notifikasi Baru',
@@ -961,9 +895,14 @@
                     return;
                 }
                 document.documentElement.classList.add('tm-navigating');
+                window.clearTimeout(window.__tmNavTimer);
+                window.__tmNavTimer = window.setTimeout(function () {
+                    document.documentElement.classList.remove('tm-navigating');
+                }, 3000);
             });
 
             window.addEventListener('pageshow', function () {
+                window.clearTimeout(window.__tmNavTimer);
                 document.documentElement.classList.remove('tm-navigating');
             });
         })();

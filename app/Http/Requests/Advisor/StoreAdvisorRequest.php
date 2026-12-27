@@ -23,8 +23,8 @@ class StoreAdvisorRequest extends FormRequest
     {
         $payload = [];
 
-        if ($this->has('message')) {
-            $payload['message'] = trim((string) $this->input('message'));
+        if (is_string($this->input('message'))) {
+            $payload['message'] = trim($this->input('message'));
         }
 
         if ($this->has('expires_in_days') && $this->input('expires_in_days') === '') {

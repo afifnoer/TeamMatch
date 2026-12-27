@@ -44,7 +44,12 @@ class AutoCloseCompetitionsCommand extends Command
                     ->lockForUpdate()
                     ->first();
 
-                if ($competition === null || $competition->status !== CompetitionStatus::OPEN) {
+                if (
+                    $competition === null
+                    || $competition->status !== CompetitionStatus::OPEN
+                    || $competition->registration_end === null
+                    || $competition->registration_end->isFuture()
+                ) {
                     return [
                         'closed' => false,
                         'competition_name' => '',
@@ -87,15 +92,16 @@ class AutoCloseCompetitionsCommand extends Command
                             ]);
                     }
 
-                    // DEC-07: Pending invitations -> EXPIRED
+                    // DEC-07: Pending invitations -> EXPIRED (notifikasi ke ketua tim aktif saat ini)
                     $pendingInvitations = Invitation::query()
                         ->whereIn('team_id', $teamIds)
                         ->where('status', RequestStatus::PENDING->value)
-                        ->get(['id', 'sender_id', 'receiver_id']);
+                        ->with('team:id,leader_id')
+                        ->get(['id', 'team_id', 'sender_id', 'receiver_id']);
 
                     if ($pendingInvitations->isNotEmpty()) {
                         $invitationUserIds = $pendingInvitations
-                            ->flatMap(static fn (Invitation $inv): array => [(int) $inv->sender_id, (int) $inv->receiver_id])
+                            ->flatMap(static fn (Invitation $inv): array => [(int) ($inv->team?->leader_id ?? $inv->sender_id), (int) $inv->receiver_id])
                             ->unique()
                             ->values()
                             ->all();
@@ -107,15 +113,16 @@ class AutoCloseCompetitionsCommand extends Command
                             ]);
                     }
 
-                    // DEC-07: Pending advisor_requests -> EXPIRED
+                    // DEC-07: Pending advisor_requests -> EXPIRED (notifikasi ke ketua tim aktif saat ini)
                     $pendingAdvisorRequests = AdvisorRequest::query()
                         ->whereIn('team_id', $teamIds)
                         ->where('status', RequestStatus::PENDING->value)
-                        ->get(['id', 'sender_id', 'lecturer_id']);
+                        ->with('team:id,leader_id')
+                        ->get(['id', 'team_id', 'sender_id', 'lecturer_id']);
 
                     if ($pendingAdvisorRequests->isNotEmpty()) {
                         $advisorUserIds = $pendingAdvisorRequests
-                            ->flatMap(static fn (AdvisorRequest $req): array => [(int) $req->sender_id, (int) $req->lecturer_id])
+                            ->flatMap(static fn (AdvisorRequest $req): array => [(int) ($req->team?->leader_id ?? $req->sender_id), (int) $req->lecturer_id])
                             ->unique()
                             ->values()
                             ->all();

@@ -74,7 +74,9 @@ class RuleBasedRecommendationService implements RecommendationEngineInterface
          *     updated_at_ts: int
          * }> $cachedRows
          */
-        $cachedRows = Cache::remember($cacheKey, now()->addSeconds($ttlSeconds), function () use ($student, $competition, $limit, &$preloadedTeamsById): array {
+        $wasCacheMiss = false;
+        $cachedRows = Cache::remember($cacheKey, now()->addSeconds($ttlSeconds), function () use ($student, $competition, $limit, &$preloadedTeamsById, &$wasCacheMiss): array {
+            $wasCacheMiss = true;
             // Candidate Filtering SQL (PRD §7.1, AC-10.2) + Eager Loading konstan (NFR-02 anti-N+1)
             $candidateTeams = Team::query()
                 ->where('competition_id', $competition->id)
@@ -120,6 +122,8 @@ class RuleBasedRecommendationService implements RecommendationEngineInterface
             $teamIds = array_column($cachedRows, 'team_id');
             $preloadedTeamsById = Team::query()
                 ->whereIn('id', $teamIds)
+                ->where('status', TeamStatus::OPEN->value)
+                ->whereHas('competition', static fn ($q) => $q->where('status', CompetitionStatus::OPEN->value))
                 ->with([
                     'competition:id,name,organizer,competition_type,status,registration_end,is_verified',
                     'requirements' => static fn ($q) => $q->with('skills:id,name')->withCount('activeMembers'),
@@ -148,17 +152,19 @@ class RuleBasedRecommendationService implements RecommendationEngineInterface
             ->filter()
             ->values();
 
-        $this->dispatchHistoryRecords(
-            requestUserId: $student->id,
-            competitionId: $competition->id,
-            records: $results->map(static fn (array $item): array => [
-                'team_id' => (int) $item['team_id'],
-                'candidate_user_id' => $student->id,
-                'score' => (float) $item['score'],
-                'breakdown' => $item['breakdown'],
-                'explanation' => $item['reasons'],
-            ])->all(),
-        );
+        if ($wasCacheMiss) {
+            $this->dispatchHistoryRecords(
+                requestUserId: $student->id,
+                competitionId: $competition->id,
+                records: $results->map(static fn (array $item): array => [
+                    'team_id' => (int) $item['team_id'],
+                    'candidate_user_id' => $student->id,
+                    'score' => (float) $item['score'],
+                    'breakdown' => $item['breakdown'],
+                    'explanation' => $item['reasons'],
+                ])->all(),
+            );
+        }
 
         return $results;
     }
@@ -205,7 +211,9 @@ class RuleBasedRecommendationService implements RecommendationEngineInterface
          *     updated_at_ts: int
          * }> $cachedRows
          */
-        $cachedRows = Cache::remember($cacheKey, now()->addSeconds($ttlSeconds), function () use ($student, $limit, &$preloadedTeamsById): array {
+        $wasCacheMiss = false;
+        $cachedRows = Cache::remember($cacheKey, now()->addSeconds($ttlSeconds), function () use ($student, $limit, &$preloadedTeamsById, &$wasCacheMiss): array {
+            $wasCacheMiss = true;
             // BR-01: kecualikan seluruh kompetisi tempat mahasiswa sudah memiliki keanggotaan aktif
             $joinedCompetitionIds = $student->teamMemberships()
                 ->where('status', TeamMemberStatus::ACTIVE->value)
@@ -260,6 +268,8 @@ class RuleBasedRecommendationService implements RecommendationEngineInterface
             $teamIds = array_column($cachedRows, 'team_id');
             $preloadedTeamsById = Team::query()
                 ->whereIn('id', $teamIds)
+                ->where('status', TeamStatus::OPEN->value)
+                ->whereHas('competition', static fn ($q) => $q->where('status', CompetitionStatus::OPEN->value))
                 ->with([
                     'competition:id,name,organizer,competition_type,status,registration_end,is_verified',
                     'requirements' => static fn ($q) => $q->with('skills:id,name')->withCount('activeMembers'),
@@ -289,18 +299,20 @@ class RuleBasedRecommendationService implements RecommendationEngineInterface
             ->filter()
             ->values();
 
-        $this->dispatchHistoryRecords(
-            requestUserId: $student->id,
-            competitionId: null,
-            records: $results->map(static fn (array $item): array => [
-                'team_id' => (int) $item['team_id'],
-                'competition_id' => (int) $item['competition_id'],
-                'candidate_user_id' => $student->id,
-                'score' => (float) $item['score'],
-                'breakdown' => $item['breakdown'],
-                'explanation' => $item['reasons'],
-            ])->all(),
-        );
+        if ($wasCacheMiss) {
+            $this->dispatchHistoryRecords(
+                requestUserId: $student->id,
+                competitionId: null,
+                records: $results->map(static fn (array $item): array => [
+                    'team_id' => (int) $item['team_id'],
+                    'competition_id' => (int) $item['competition_id'],
+                    'candidate_user_id' => $student->id,
+                    'score' => (float) $item['score'],
+                    'breakdown' => $item['breakdown'],
+                    'explanation' => $item['reasons'],
+                ])->all(),
+            );
+        }
 
         return $results;
     }
@@ -324,7 +336,7 @@ class RuleBasedRecommendationService implements RecommendationEngineInterface
             return collect();
         }
 
-        if ($team->status === TeamStatus::COMPLETED) {
+        if ($team->status !== TeamStatus::OPEN) {
             return collect();
         }
 
@@ -346,7 +358,9 @@ class RuleBasedRecommendationService implements RecommendationEngineInterface
          *     updated_at_ts: int
          * }> $cachedRows
          */
-        $cachedRows = Cache::remember($cacheKey, now()->addSeconds($ttlSeconds), function () use ($team, $teamRequirementId, $limit, &$preloadedStudentsById): array {
+        $wasCacheMiss = false;
+        $cachedRows = Cache::remember($cacheKey, now()->addSeconds($ttlSeconds), function () use ($team, $teamRequirementId, $limit, &$preloadedStudentsById, &$wasCacheMiss): array {
+            $wasCacheMiss = true;
             $minCompletion = (int) config('teammatch.profile_completion_min', 70);
 
             // Candidate Filtering SQL (PRD §7.1, AC-10.1, DEC-17, SR-03 bebas PII)
@@ -397,6 +411,7 @@ class RuleBasedRecommendationService implements RecommendationEngineInterface
             $preloadedStudentsById = User::query()
                 ->select(['id', 'name', 'role', 'is_active', 'updated_at'])
                 ->whereIn('id', $studentIds)
+                ->where('is_active', true)
                 ->with([
                     'studentProfile:id,user_id,prodi,semester,photo,bio,availability_status,experience,portfolio_url,profile_completion',
                     'skills:id,name',
@@ -423,17 +438,19 @@ class RuleBasedRecommendationService implements RecommendationEngineInterface
             ->filter()
             ->values();
 
-        $this->dispatchHistoryRecords(
-            requestUserId: $team->leader_id,
-            competitionId: $team->competition_id,
-            records: $results->map(static fn (array $item): array => [
-                'team_id' => $team->id,
-                'candidate_user_id' => (int) $item['candidate_user_id'],
-                'score' => (float) $item['score'],
-                'breakdown' => $item['breakdown'],
-                'explanation' => $item['reasons'],
-            ])->all(),
-        );
+        if ($wasCacheMiss) {
+            $this->dispatchHistoryRecords(
+                requestUserId: $team->leader_id,
+                competitionId: $team->competition_id,
+                records: $results->map(static fn (array $item): array => [
+                    'team_id' => $team->id,
+                    'candidate_user_id' => (int) $item['candidate_user_id'],
+                    'score' => (float) $item['score'],
+                    'breakdown' => $item['breakdown'],
+                    'explanation' => $item['reasons'],
+                ])->all(),
+            );
+        }
 
         return $results;
     }

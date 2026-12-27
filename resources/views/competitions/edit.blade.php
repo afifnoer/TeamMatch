@@ -1,12 +1,15 @@
 @extends('layouts.app')
 
 @section('title', 'Edit Kompetisi — TeamMatch')
-@section('breadcrumb', 'Kompetisi / Edit Lomba')
+@section('breadcrumb', ($isFromAdmin ?? false) ? 'Manajemen Kompetisi / Edit Lomba' : 'Kompetisi / Edit Lomba')
 
 @section('content')
     @php
         use App\Support\DateTimeHelper;
 
+        $isFromAdmin = (bool) ($isFromAdmin ?? false);
+        $backUrl = $backUrl ?? route('competitions.show', $competition);
+        $backLabel = $backLabel ?? 'Kembali ke Detail Lomba';
         $registrationEndInput = old(
             'registration_end',
             DateTimeHelper::formatForInput($competition->registration_end)
@@ -22,8 +25,8 @@
                 </p>
             </div>
 
-            <x-button :href="route('competitions.show', $competition)" variant="secondary" size="sm">
-                &larr; Kembali ke Detail Lomba
+            <x-button :href="$backUrl" variant="secondary" size="sm">
+                &larr; {{ $backLabel }}
             </x-button>
         </div>
 
@@ -37,6 +40,9 @@
             >
                 @csrf
                 @method('PUT')
+                @if ($isFromAdmin)
+                    <input type="hidden" name="from" value="admin">
+                @endif
 
                 <div>
                     <label for="name" class="block text-xs font-semibold text-ink-primary">
@@ -158,7 +164,7 @@
                 </div>
 
                 <div class="flex items-center justify-end gap-2.5 border-t border-border-subtle pt-4">
-                    <x-button :href="route('competitions.show', $competition)" variant="secondary" size="md">
+                    <x-button :href="$backUrl" variant="secondary" size="md">
                         Batal
                     </x-button>
                     <x-button type="submit" variant="primary" size="md" x-bind:disabled="submitting">

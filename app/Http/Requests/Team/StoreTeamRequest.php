@@ -18,10 +18,16 @@ class StoreTeamRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $rawDescription = $this->input('description');
+        $rawInitialStatus = $this->input('initial_status');
+        $initialStatus = is_string($rawInitialStatus) && trim($rawInitialStatus) !== ''
+            ? strtoupper(trim($rawInitialStatus))
+            : TeamStatus::OPEN->value;
+
         $payload = [
-            'name' => $this->normalizeWhitespace($this->input('name')),
-            'description' => trim((string) ($this->input('description') ?? '')),
-            'initial_status' => strtoupper(trim((string) ($this->input('initial_status') ?: TeamStatus::OPEN->value))),
+            'name' => is_string($this->input('name')) ? $this->normalizeWhitespace($this->input('name')) : $this->input('name'),
+            'description' => is_string($rawDescription) ? trim($rawDescription) : $rawDescription,
+            'initial_status' => $initialStatus,
         ];
 
         if (! $this->filled('min_members')) {

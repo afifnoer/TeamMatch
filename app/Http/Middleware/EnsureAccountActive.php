@@ -28,9 +28,15 @@ class EnsureAccountActive
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
+            $message = 'Akun Anda telah dinonaktifkan. Silakan hubungi pengelola platform.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 401);
+            }
+
             return redirect()
                 ->route('login')
-                ->with('error', 'Akun Anda telah dinonaktifkan. Silakan hubungi pengelola platform.');
+                ->with('error', $message);
         }
 
         $authenticatedAt = $request->session()->get('auth.authenticated_at');
@@ -43,9 +49,15 @@ class EnsureAccountActive
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
+                $message = 'Kata sandi Anda telah diubah. Silakan masuk kembali dengan kata sandi baru.';
+
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => $message], 401);
+                }
+
                 return redirect()
                     ->route('login')
-                    ->with('warning', 'Kata sandi Anda telah diubah. Silakan masuk kembali dengan kata sandi baru.');
+                    ->with('warning', $message);
             }
         }
 

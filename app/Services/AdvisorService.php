@@ -50,7 +50,7 @@ class AdvisorService
                 });
             })
             ->when($cleanSearch !== '', static function ($query) use ($cleanSearch): void {
-                $pattern = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $cleanSearch).'%';
+                $pattern = '%'.addcslashes($cleanSearch, '\\%_').'%';
 
                 $query->where(static function ($nested) use ($pattern): void {
                     $nested->where('name', 'ilike', $pattern)
@@ -201,31 +201,41 @@ class AdvisorService
      */
     public function cancelRequest(AdvisorRequest $request, User $leader): AdvisorRequest
     {
-        if ($request->status !== RequestStatus::PENDING) {
-            throw new AdvisorException('Hanya pengajuan pembimbingan berstatus menunggu (PENDING) yang dapat dibatalkan.', 'warning');
-        }
+        /** @var AdvisorRequest $cancelled */
+        $cancelled = DB::transaction(function () use ($request): AdvisorRequest {
+            /** @var AdvisorRequest $lockedRequest */
+            $lockedRequest = AdvisorRequest::query()
+                ->whereKey($request->id)
+                ->with('team')
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $request->loadMissing('team');
+            if ($lockedRequest->status !== RequestStatus::PENDING) {
+                throw new AdvisorException('Hanya pengajuan pembimbingan berstatus menunggu (PENDING) yang dapat dibatalkan.', 'warning');
+            }
 
-        $request->update([
-            'status' => RequestStatus::CANCELLED,
-        ]);
+            $lockedRequest->update([
+                'status' => RequestStatus::CANCELLED,
+            ]);
 
-        $teamName = $request->team?->name ?? 'tim pengaju';
+            return $lockedRequest;
+        });
+
+        $teamName = $cancelled->team?->name ?? 'tim pengaju';
 
         $this->notificationService->send(
-            user: $request->lecturer_id,
+            user: $cancelled->lecturer_id,
             type: 'advisor_request_cancelled',
             title: "Pengajuan Bimbingan Dibatalkan oleh {$teamName}",
             message: "{$leader->name} membatalkan pengajuan pembimbingan dari tim {$teamName}.",
             data: [
                 'url' => $this->resolveRouteUrl('lecturer.requests.index', [], '/lecturer/advisor-requests'),
                 'entity_type' => 'advisor_request',
-                'entity_id' => $request->id,
+                'entity_id' => $cancelled->id,
             ],
         );
 
-        return $request;
+        return $cancelled;
     }
 
     /**
@@ -272,6 +282,15 @@ class AdvisorService
 
             if ($lockedTeam->advisor_id !== null) {
                 throw new AdvisorException('Tim ini sudah memiliki Dosen Pembimbing aktif.', 'warning');
+            }
+
+            // BR-17: Re-validasi syarat minimal anggota di dalam lock sebelum menyetujui bimbingan
+            $activeCount = $lockedTeam->activeMembers()->count();
+            if ($activeCount < $lockedTeam->min_members) {
+                throw new AdvisorException(
+                    "Jumlah anggota aktif tim ({$activeCount}) belum mencapai batas minimal ({$lockedTeam->min_members} orang) sehingga pengajuan tidak dapat diterima.",
+                    'warning'
+                );
             }
 
             $lockedRequest->update([
@@ -323,13 +342,12 @@ class AdvisorService
     public function rejectRequest(AdvisorRequest $request, User $lecturer, ?string $reason = null): AdvisorRequest
     {
         if ($request->status === RequestStatus::PENDING && $request->expires_at !== null && $request->expires_at->isPast()) {
-            $request->update(['status' => RequestStatus::EXPIRED]);
+            AdvisorRequest::query()
+                ->whereKey($request->id)
+                ->where('status', RequestStatus::PENDING->value)
+                ->update(['status' => RequestStatus::EXPIRED->value]);
 
             throw new AdvisorException('Pengajuan pembimbingan ini telah kedaluwarsa.', 'warning');
-        }
-
-        if ($request->status !== RequestStatus::PENDING) {
-            throw new AdvisorException('Pengajuan pembimbingan ini sudah diproses sebelumnya.', 'warning');
         }
 
         $cleanReason = $reason !== null ? trim($reason) : null;
@@ -337,32 +355,46 @@ class AdvisorService
             $cleanReason = null;
         }
 
-        $request->loadMissing('team');
+        /** @var AdvisorRequest $rejected */
+        $rejected = DB::transaction(function () use ($request, $cleanReason): AdvisorRequest {
+            /** @var AdvisorRequest $lockedRequest */
+            $lockedRequest = AdvisorRequest::query()
+                ->whereKey($request->id)
+                ->with('team')
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $request->update([
-            'status' => RequestStatus::REJECTED,
-            'rejection_reason' => $cleanReason,
-        ]);
+            if ($lockedRequest->status !== RequestStatus::PENDING) {
+                throw new AdvisorException('Pengajuan pembimbingan ini sudah diproses sebelumnya.', 'warning');
+            }
 
-        if ($request->team !== null) {
+            $lockedRequest->update([
+                'status' => RequestStatus::REJECTED,
+                'rejection_reason' => $cleanReason,
+            ]);
+
+            return $lockedRequest;
+        });
+
+        if ($rejected->team !== null) {
             $notifMessage = $cleanReason !== null
-                ? "{$lecturer->name} menolak pengajuan pembimbingan tim {$request->team->name}. Alasan: {$cleanReason}"
-                : "{$lecturer->name} menolak pengajuan pembimbingan tim {$request->team->name}. Kamu dapat mengajukan ke dosen pembimbing lain.";
+                ? "{$lecturer->name} menolak pengajuan pembimbingan tim {$rejected->team->name}. Alasan: {$cleanReason}"
+                : "{$lecturer->name} menolak pengajuan pembimbingan tim {$rejected->team->name}. Kamu dapat mengajukan ke dosen pembimbing lain.";
 
             $this->notificationService->send(
-                user: $request->team->leader_id,
+                user: $rejected->team->leader_id,
                 type: 'advisor_request_rejected',
-                title: "Pengajuan Pembimbingan {$request->team->name} Ditolak",
+                title: "Pengajuan Pembimbingan {$rejected->team->name} Ditolak",
                 message: $notifMessage,
                 data: [
-                    'url' => $this->resolveRouteUrl('teams.show', ['team' => $request->team, 'tab' => 'advisor'], "/teams/{$request->team->id}?tab=advisor"),
+                    'url' => $this->resolveRouteUrl('teams.show', ['team' => $rejected->team, 'tab' => 'advisor'], "/teams/{$rejected->team->id}?tab=advisor"),
                     'entity_type' => 'advisor_request',
-                    'entity_id' => $request->id,
+                    'entity_id' => $rejected->id,
                 ],
             );
         }
 
-        return $request;
+        return $rejected;
     }
 
     /**

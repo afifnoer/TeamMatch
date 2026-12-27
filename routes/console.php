@@ -15,3 +15,7 @@ Schedule::command('competitions:auto-close')
 Schedule::command('requests:auto-expire')
     ->everyFifteenMinutes()
     ->withoutOverlapping();
+
+Schedule::command('auth:purge-expired-otps')
+    ->hourly()
+    ->withoutOverlapping();
